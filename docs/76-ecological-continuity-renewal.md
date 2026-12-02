@@ -16,7 +16,8 @@ histories across the landscape?
   - the matter ledger (exact);
   - residue within a living resident's reach;
   - the record's recession and regrowth.
-- **Script:** `scratchpad/rn/renew.mjs` (temporary; the rules are stated below in full).
+- **Script:** `research/post-review/renew.mjs` (the rules patched in; stated below in full). Since doc 77 they are in
+  the app (`lib/lifecycle.js` `RENEW`), and `research/post-review/renewal.mjs` reproduces this doc's V2 and V2W exactly.
 
 ## 1. Why the existing ecology ends
 

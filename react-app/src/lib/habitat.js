@@ -2796,6 +2796,10 @@ SPACES.ahab9 = { ...SPACES.ahab8, key: 'ahab9', title: 'Accreted Habitat · fina
 // and record, with a hierarchy across tiles read from the history's structure: each mature core's primaries (its
 // peaks, once per `spacing` m, taller with its extent, along its axis), secondaries subordinate to them, rising
 // frills only along the halos' ridges.)
+// (ahab11, docs/77: C03's renewal on ahab9, an experiment; ahab9 stays the final version. From arrival on, establishment
+// and seedlings in place of the birth rule (lib/lifecycle.js RENEW), with Study 32's contour weathering. The world
+// before arrival, morphology, material and record are ahab9's.)
+SPACES.ahab11 = { ...SPACES.ahab9, key: 'ahab11', title: 'Accreted Habitat · renewal (experiment)', renew: { weather: true } }
 SPACES.ahab10 = { ...SPACES.ahab9, key: 'ahab10', title: 'Accreted Habitat · long-term hierarchy (experiment)', accreted: { ...SPACES.ahab9.accreted, kit: 8, hier: { primaryH: [1.3, 2.25], extent: [3, 18], spacing: 3.6, perPrimary: 6, maxPrimaries: 4, grade: [0.55, 0.22], secondarySpace: 0.9, lean: 0.4 } } }
 SPACES.ahab7c = { ...SPACES.ahab5, key: 'ahab7c', title: 'Accreted Habitat · free membranes: whorl (experiment)', accreted: { drift: [0.6, 0.8], kit: 7, mv: 'whorl', maxTopM: 2.3, trial: TRIAL7 } }
 

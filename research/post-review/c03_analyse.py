@@ -1,93 +1,71 @@
-import json, numpy as np
+import json, glob, os, numpy as np
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
-from scipy import ndimage
-m = json.load(open('meta.json')); s = json.load(open('series.json'))
-N, size, T = m['res'], m['size'], m['tiles']; cell = size / N; th = m['thresholds']
-def ld(k, t): return np.fromfile(f'cp/{k}_{t:03d}.bin', dtype=np.float32)
-def field(M):  # the app's maturity from a record grid (box within `near`, then box-mean r=2, log calibration)
-    M = M.reshape(N, N).astype(np.float64); r = max(1, round(0.5 / cell))
-    A = ndimage.uniform_filter(M, size=2 * r + 1, mode='constant') * (2 * r + 1) ** 2
-    B = ndimage.uniform_filter(A, size=5, mode='nearest')
-    return np.where(B > 0, np.log1p(B / th['a']) / np.log1p(th['mref'] / th['a']), 0)
-def tiles_of(mat):
-    out = np.zeros((T, T)); k = int(round(th.get('tile', 1.5) / cell)) if False else None
-    for j in range(N):
-        tj = int(((j + .5) * cell) // 1.5)
-        row = mat[j]
-        for ti in range(T):
-            i0, i1 = int(ti * 1.5 / cell), int(min(N, (ti + 1) * 1.5 / cell))
-            if tj < T and i0 < N: out[tj, ti] = max(out[tj, ti], row[i0:i1].max() if i1 > i0 else 0)
+runs = {}
+for f in sorted(glob.glob('rn_*_s*.json')):
+    d = json.load(open(f)); runs[(d['MODE'], d['SEED'])] = d
+CP = [40, 120, 240, 480]
+ACTIVE = ('holding', 'forming', 'receding', 'releasing')
+def summary(d):
+    S = d['series']; res = d['residents']
+    born = [r for r in res if (r.get('born') or 0) > 0 and not r.get('before')]
+    out = {}
+    for m in CP:
+        if m >= len(S): continue
+        s = S[m]; t = m * 60
+        act = sum(s['st'].get(k, 0) for k in ACTIVE); dor = s['st'].get('dormant', 0)
+        b = [r for r in born if r['born'] <= t]; e = [r for r in res if r.get('ended') is not None and 0 < r['ended'] <= t]
+        g = s['ledger']; cp = d['checkpoints'].get(str(m), {})
+        out[m] = dict(active=act, dormant=dor, births=len(b), deaths=len(e), maxgen=max([r['gen'] for r in b], default=0),
+                      bodies=g['bodies'], residual=g['residual'], contours=g['contours'], flight=g['flight'], lost=g['lost'], transit=g['transit'], total=g['total'],
+                      accessible=cp.get('accessible'), nearAny=cp.get('nearAny'), collective=s['collective'], drops=s['drops'], regains=s['regains'])
+    # newborn viability (after arrival)
+    formed = [r.get('formed') for r in born if r.get('formed') is not None]
+    life = [((r['ended'] if r.get('ended') is not None else len(S) * 60) - r['born']) / 60 for r in born]
+    out['newborns'] = dict(n=len(born), formed_median=float(np.median(formed)) if formed else None, formed_below_dormancy=sum(1 for f in formed if f < 0.4), releases=sum(r.get('releases', 0) for r in born), woke=sum(r.get('woke', 0) for r in born), life_median_min=float(np.median(life)) if life else None, gens={g: sum(1 for r in born if r['gen'] == g) for g in sorted({r['gen'] for r in born})})
+    # per colony: births, max gen, alive at 4 h / 8 h, last alive, recolonisation (births after a gap with none alive)
+    cols = {}
+    for c in d['colonies']:
+        k = c['index']; alive = [s['alive'].get(str(k), s['alive'].get(k, 0)) for s in S]
+        bs = [r for r in born if r['colony'] == k]
+        last = max([i for i, a in enumerate(alive) if a > 0], default=None)
+        gaps = 0; was0 = False
+        for i, a in enumerate(alive):
+            if a == 0: was0 = True
+            elif was0: gaps += 1; was0 = False
+        cols[k] = dict(births=len(bs), maxgen=max([r['gen'] for r in bs], default=0), alive4h=alive[min(240, len(alive) - 1)], alive8h=alive[-1], lastAliveMin=last, recolonised=gaps)
+    out['colonies'] = cols
     return out
-CPS = [0, 40, 120, 240, 480]
-cols = m['colonies']
-# --- time series figure
-mins = [x['minute'] for x in s]
-fig, ax = plt.subplots(2, 2, figsize=(14, 7.5), dpi=110)
-a = ax[0, 0]; a.plot(mins, [x['R'] for x in s], color='#6a5acd'); a.set_title('Matter lying on the ground (all colonies)'); a.set_xlabel('minutes after arrival'); a.set_ylabel('matter')
-a = ax[0, 1]
-keys = ['holding', 'receding', 'dormant', 'ended']; colors = ['#7b68ee', '#b0a4e8', '#9aa6c8', '#c9a0a8']
-Y = np.array([[x['stages'].get(k, 0) for x in s] for k in keys]); a.stackplot(mins, Y, labels=keys, colors=colors); a.legend(loc='upper right', fontsize=8); a.set_title('Residents by stage (12 born after arrival, last at 2:32; all ended by 3:59)'); a.set_xlabel('minutes')
-a = ax[1, 0]
-for k, lab, c in [(0, 'skin ≥0.24', '#c8c3e6'), (1, 'rising ≥0.35', '#9b8fd6'), (2, 'collective ≥0.70', '#e0a45a'), (3, 'late ≥0.88', '#b5651d')]:
-    a.plot(mins, [x['tiles'][k] for x in s], label=lab, color=c, lw=2)
-a.legend(fontsize=8); a.set_title('Tiles (1.5 m) by the state their record has reached'); a.set_xlabel('minutes')
-a = ax[1, 1]
-a.semilogy(mins, [max(1, x['L']) for x in s], label='record as implemented (capped at matter × 1800 s)', color='#6a5acd', lw=2)
-a.semilogy(mins, [max(1, x['Ucf']) for x in s], label='counterfactual: matter × its age (no cap)', color='#c08040', lw=2, ls='--')
-a2 = a.twinx(); a2.plot(mins, [x['cappedFrac'] for x in s], color='#999', lw=1); a2.set_ylabel('share of cells at the cap', color='#777'); a2.set_ylim(0, 1.05)
-a.legend(fontsize=8, loc='lower right'); a.set_title('The record (matter·s, all cells)'); a.set_xlabel('minutes')
-for a in ax.flat: a.axvline(240, color='#bbb', lw=0.8, ls=':')
-plt.tight_layout(); plt.savefig('fig_series.png'); plt.close()
-# --- maps
-ext = [-size / 2, size / 2, size / 2, -size / 2]
-fig, ax = plt.subplots(2, 3, figsize=(16.5, 11), dpi=100)
-panels = [(t, 'mat') for t in CPS] + [(480, 'cf')]
-mats = {}
-for a, (t, kind) in zip(ax.flat, panels):
-    mat = ld('mat', t).reshape(N, N) if kind == 'mat' else field(ld('U', t))
-    mats[(t, kind)] = mat
-    a.imshow(np.clip(mat, 0, 1.6), extent=ext, cmap='magma', vmin=0, vmax=1.6, interpolation='nearest')
-    a.contour(np.linspace(-size/2, size/2, N), np.linspace(-size/2, size/2, N), mat, levels=[th['rise'], th['collective'], th['late']], colors=['#8888ff', '#ffb347', '#ffffff'], linewidths=0.6)
-    rs = json.load(open(f'cp/res_{t:03d}.json'))
-    for r in rs:
-        c = {'ended': '#999999', 'dormant': '#66ccff', 'holding': '#66ff99', 'receding': '#ccff66'}.get(r['stage'], '#ffffff')
-        a.plot(r['x'], r['z'], 'o', ms=3, color=c)
-    for c in cols: a.text(c['x'], c['z'] - 1.6, str(c['index']), color='w', fontsize=8, ha='center')
-    a.set_xlim(-22, 22); a.set_ylim(22, -22)
-    a.set_title(('maturity (as implemented) at ' if kind == 'mat' else 'COUNTERFACTUAL: no cap, at ') + (f'{t // 60} h {t % 60:02d}' if t else 'arrival'), fontsize=10)
-plt.tight_layout(); plt.savefig('fig_maps.png'); plt.close()
-# --- tile-level statistics
-def comps(mask):
-    lab, k = ndimage.label(mask, structure=np.ones((3, 3)))
-    sizes = sorted(np.bincount(lab.ravel())[1:].tolist(), reverse=True) if k else []
-    return k, sizes, lab
-TM = {t: ld('tile', t).reshape(T, T) for t in [0, 10, 20, 40, 60, 80, 100, 120, 180, 240, 300, 360, 420, 480]}
-print('\nCONNECTIVITY (collective tiles, 8-neighbour):')
-for t in [40, 120, 240, 480]:
-    k, sz, _ = comps(TM[t] >= th['collective']); k2, sz2, _ = comps(TM[t] >= th['rise'])
-    print(f'  {t:3d} min: collective {int((TM[t] >= th["collective"]).sum())} tiles in {k} groups, largest {sz[:6]}; rising-or-more {k2} groups, largest {sz2[:5]}')
-cf_tiles = tiles_of(mats[(480, 'cf')])
-k, sz, _ = comps(cf_tiles >= th['collective']); print(f'  480 counterfactual: collective {int((cf_tiles >= th["collective"]).sum())} tiles in {k} groups, largest {sz[:6]}; ≥1.0: {int((cf_tiles >= 1).sum())}; ≥1.3: {int((cf_tiles >= 1.3).sum())}')
-print('\nPERSISTENCE (collective tiles):')
-ts = [40, 60, 80, 100, 120, 180, 240, 480]
-for a_, b_ in zip(ts, ts[1:]):
-    A_, B_ = TM[a_] >= th['collective'], TM[b_] >= th['collective']
-    print(f'  {a_:3d}->{b_:3d}: kept {int((A_ & B_).sum())}, lost {int((A_ & ~B_).sum())}, new {int((~A_ & B_).sum())}')
-ever = np.zeros((T, T), bool)
-for t in ts: ever |= TM[t] >= th['collective']
-print(f'  ever collective (at checkpoints) {int(ever.sum())}; collective at 8 h {int((TM[480] >= th["collective"]).sum())}')
-# --- per colony (tiles nearest each colony within 6 m)
-xs = (np.arange(T) + 0.5) * 1.5 - size / 2
-TX, TZ = np.meshgrid(xs, xs)
-dist = np.stack([np.hypot(TX - c['x'], TZ - c['z']) for c in cols]); near = dist.argmin(0); within = dist.min(0) < 6
-res8 = json.load(open('cp/res_480.json')); R = ld('resid', 480).reshape(N, N)
-cx = (np.arange(N) + .5) * cell - size / 2; CX, CZ = np.meshgrid(cx, cx)
-print('\nPER COLONY: index, pre-arrival age s, residents (all ended by 4 h), collective tiles @40/@120/@240/@480, late @480, max maturity @480, matter within 6 m @480')
-for k, c in enumerate(cols):
-    msk = (near == k) & within
-    nres = sum(1 for r in res8 if r['c'] == c['index'])
-    coll = [int((TM[t][msk] >= th['collective']).sum()) for t in [40, 120, 240, 480]]
-    late = int((TM[480][msk] >= th['late']).sum()); mx = float(TM[480][msk].max()) if msk.any() else 0
-    mat_ = float(R[np.hypot(CX - c['x'], CZ - c['z']) < 6].sum())
-    print(f'  c{c["index"]:2d} age {c["age"]:4.0f}  residents {nres:2d}  collective {coll}  late {late}  max {mx:.2f}  matter {mat_:.2f}')
-np.save('cf_tiles_480.npy', cf_tiles)
+SUM = {k: summary(d) for k, d in runs.items()}
+json.dump({f'{m}_s{s}': v for (m, s), v in SUM.items()}, open('summary.json', 'w'), default=str, indent=1)
+# print compact table
+for (m, s), v in sorted(SUM.items()):
+    print(f'== {m} seed {s}: newborns {v["newborns"]}')
+    for t in CP:
+        if t in v: x = v[t]; print(f'   {t:3d} min: active {x["active"]:2d} dormant {x["dormant"]:2d} births {x["births"]:3d} deaths {x["deaths"]:3d} maxgen {x["maxgen"]} | bodies {x["bodies"]:.2f} residual {x["residual"]:.2f} contours {x["contours"]:.2f} total {x["total"]:.4f} | accessible {x["accessible"]} nearAny {x["nearAny"]} | coll {x["collective"]} drops {x["drops"]} regains {x["regains"]}')
+    alive8 = sum(1 for c in v['colonies'].values() if c['alive8h'] > 0); rec = sum(c['recolonised'] for c in v['colonies'].values())
+    print(f'   colonies alive at 8 h: {alive8}/13; recolonisation events: {rec}')
+# figure: alive (active+dormant) and births over time, three modes, three seeds
+fig, ax = plt.subplots(1, 3, figsize=(18, 5), dpi=100)
+colors = {'base': '#8888aa', 'renew': '#d0b08a', 'renewW': '#9ac0b8', 'seed': '#d0702c', 'seedW': '#1c8d7a'}
+for (m, s), d in runs.items():
+    S = d['series']; mins = [x['minute'] for x in S]
+    act = [sum(x['st'].get(k, 0) for k in ACTIVE) for x in S]; alive = [sum(x['alive'].values()) for x in S]
+    ax[0].plot(mins, alive, color=colors[m], lw=1.6 if s == 0 else 0.8, alpha=0.9 if s == 0 else 0.6, label=f'{m}' if s == 0 else None)
+    ax[1].plot(mins, act, color=colors[m], lw=1.6 if s == 0 else 0.8, alpha=0.9 if s == 0 else 0.6)
+    born = sorted(r['born'] / 60 for r in d['residents'] if (r.get('born') or 0) > 0 and not r.get('before'))
+    ax[2].step(born, range(1, len(born) + 1), color=colors[m], lw=1.6 if s == 0 else 0.8, alpha=0.9 if s == 0 else 0.6, where='post')
+ax[0].set_title('Residents alive (not ended)'); ax[1].set_title('Active (holding, forming, releasing)'); ax[2].set_title('Births after arrival (cumulative)')
+for a in ax: a.set_xlabel('minutes after arrival'); a.axvline(240, color='#ccc', lw=0.8, ls=':')
+ax[0].legend(); plt.tight_layout(); plt.savefig('fig_population.png'); plt.close()
+# figure: per-colony alive over time (seed 0), base vs renew vs renewW
+fig, ax = plt.subplots(3, 1, figsize=(16, 9), dpi=100, sharex=True)
+for a, m in zip(ax, ['base', 'seed', 'seedW']):
+    if (m, 0) not in runs: continue
+    d = runs[(m, 0)]; S = d['series']; ks = [c['index'] for c in d['colonies']]
+    M = np.array([[x['alive'].get(str(k), x['alive'].get(k, 0)) for x in S] for k in ks])
+    a.imshow(M, aspect='auto', cmap='magma', vmin=0, vmax=4, interpolation='nearest'); a.set_yticks(range(len(ks))); a.set_yticklabels([f'colony {k}' for k in ks], fontsize=7)
+    for r in d['residents']:
+        if (r.get('born') or 0) > 0 and not r.get('before'): a.plot(r['born'] / 60, ks.index(r['colony']), '|', color='#7fffd4', ms=6)
+    a.set_title(f'{m} (seed 0): residents alive per colony (colour, 0–4) and births (ticks)', fontsize=10)
+ax[-1].set_xlabel('minutes after arrival'); plt.tight_layout(); plt.savefig('fig_colonies.png'); plt.close()
+print('figs ok')

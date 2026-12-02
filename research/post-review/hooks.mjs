@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import path from 'node:path'
-import { transformSync } from '/Users/lionheart/Desktop/my-world/pwb_hw0/react-app/node_modules/rolldown/dist/utils-index.mjs'
+import { transformSync } from '../../react-app/node_modules/rolldown/dist/utils-index.mjs'
 export async function resolve(specifier, context, next) {
   if ((specifier.startsWith('./') || specifier.startsWith('../')) && !path.extname(specifier) && context.parentURL) {
     const base = path.dirname(fileURLToPath(context.parentURL))

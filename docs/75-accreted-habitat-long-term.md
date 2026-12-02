@@ -9,7 +9,7 @@ generations? Can locally accumulated history produce richer, spatially different
 ## Phase 1: the simulation over eight hours
 
 Headless, ahab9's own modules unchanged (the same seed and rules as the page). The record and field are read with the
-app's own `AccretionField`, every simulated minute from arrival to 8 h. Script: `scratchpad/lt/longrun.mjs`.
+app's own `AccretionField`, every simulated minute from arrival to 8 h. Script: `research/post-review/longrun.mjs`.
 
 ![Eight hours](images/lt-simulation-8h-series.png)
 
@@ -128,7 +128,7 @@ tiles. At the scale of a formation, it adds similar bodies evenly.
 
 ### Iterations
 
-Worked out headlessly first (`scratchpad/lt/grow.mjs`, the page's own growth order and live targets), then in the
+Worked out headlessly first (`research/post-review/grow.mjs`, the page's own growth order and live targets), then in the
 page:
 
 | Pass | Result | Lesson |

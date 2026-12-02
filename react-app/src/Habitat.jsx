@@ -1154,6 +1154,8 @@ function buildLifecycles({ H, world, scatter, history, field, streamLook, compos
   })
   // M1: run together before arrival, on one world clock, so one's cue can reach another.
   if (commons) prerunTogether(lives, composed.patches.map((p) => p.age ?? 0))
+  // C03 (`renew`, docs/77): renewal, and contour weathering, from arrival on; the world before arrival is as without it.
+  if (H.renew) for (const l of lives) l.renewFrom(H.renew)
   // `?at=`: on past arrival, the same world steps the visitor would have waited through.
   if (ahead > 0) {
     if (commons) for (let k = Math.round(ahead / LIFECYCLE.step); k > 0; k--) for (const l of lives) l.stepOnce()
