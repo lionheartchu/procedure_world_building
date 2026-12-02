@@ -1,0 +1,950 @@
+import * as THREE from 'three'
+import { fbm, makeSimplex2, mulberry32 } from './noise'
+
+/**
+ * Accreted Habitat (docs/66-accreted-habitat-candidate.md): the Habitat's material history made visible where it
+ * actually accumulated. SPECULATIVE as a form; read only: it holds and moves no matter, and nothing in the simulation
+ * reads it.
+ *
+ * The driver is the lifecycles' consolidation record (lib/lifecycle.js `lain`: per residue cell, matter × seconds lain,
+ * capped by the present matter × `hold`, so it recedes when a resident takes the matter; kept from each colony's first
+ * step, so it holds the pre-arrival history). From it:
+ *   - maturity at a point: the matter-time near it on a log scale (`a`, `mref`: an authored calibration);
+ *   - tiles of `tile` m, each developing from its own record through three states of one grammar:
+ *       residual skin       mineral strata on the deposit: more layers, higher, paler and more crystalline as it
+ *                           consolidates (live, everywhere)
+ *       rising tissue       glass bodies rising from the most consolidated places, sized by their maturity
+ *       collective          where a tile is most mature: larger bodies of a later generation, intermediate ones on
+ *                           the shared ground, small ones grown from older bodies' surfaces, nested ones in their
+ *                           hollows, a few long gestures, bridges to a neighbouring mature place, crystals at the base
+ * A tile's bodies are grown (deterministically: the tile's seed and its record at that moment) the first time it
+ * reaches a state, so places that mature later grow too; afterwards each body only rises and sinks back with the
+ * live maturity at its root, and is cooler or warmer with it. Nothing is re-solved.
+ */
+export const ACCRETION = {
+  tile: 1.5,
+  // (The bodies' maturity: matter-time within `near` m; the skin's: the local density within `skinNear` m.)
+  near: 0.5,
+  skinNear: 0.25,
+  // maturity = log(1 + M / a) / log(1 + mref / a), M the matter-time (matter × s).
+  a: 10,
+  mref: 300,
+  skin: 0.24,
+  rise: 0.35,
+  collective: 0.7,
+  late: 0.88,
+  // (A body is grown a little before it shows, so it can rise from its root as maturity passes its threshold.)
+  lead: 0.05,
+  // How fast a body follows its target, per second (times the simulation's speed).
+  follow: 0.3,
+  clearLiving: 0.75,
+  clearLivingH: 2.2,
+  clearEnded: 0.55,
+  clearJoin: 0.3,
+  maxTop: 1.7,
+}
+
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v)
+export const smooth = (a, b, v) => {
+  const t = clamp((v - a) / (b - a), 0, 1)
+  return t * t * (3 - 2 * t)
+}
+const mix = (a, b, t) => a + (b - a) * t
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
+const scale = (a, s) => [a[0] * s, a[1] * s, a[2] * s]
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+const len = (a) => Math.hypot(a[0], a[1], a[2])
+const norm = (a) => {
+  const l = len(a) || 1
+  return [a[0] / l, a[1] / l, a[2] / l]
+}
+const rotY = (v, a) => [v[0] * Math.cos(a) - v[2] * Math.sin(a), v[1], v[0] * Math.sin(a) + v[2] * Math.cos(a)]
+const rotAxis = (v, k, a) => {
+  const c = Math.cos(a)
+  const s = Math.sin(a)
+  const kv = cross(k, v)
+  const kd = dot(k, v) * (1 - c)
+  return [v[0] * c + kv[0] * s + k[0] * kd, v[1] * c + kv[1] * s + k[1] * kd, v[2] * c + kv[2] * s + k[2] * kd]
+}
+export const hash = (...n) => {
+  let h = 2166136261
+  for (const v of n) {
+    h ^= v & 0xffff
+    h = Math.imul(h, 16777619)
+    h ^= v >>> 16
+    h = Math.imul(h, 16777619)
+  }
+  return h >>> 0
+}
+
+/* --- The field ---------------------------------------------------------------------------------------------------- */
+
+export class AccretionField {
+  constructor(world, P = ACCRETION) {
+    this.P = P
+    this.size = world.size
+    this.res = world.res
+    this.cell = this.size / this.res
+    const n = this.res * this.res
+    this.C = new Float32Array(n)
+    this.S = new Float64Array((this.res + 1) * (this.res + 1))
+    this.mat = new Float32Array(n)
+    this.sk = new Float32Array(n)
+    this.tiles = Math.ceil(this.size / P.tile)
+    this.tileMax = new Float32Array(this.tiles * this.tiles)
+    this.tileSkin = new Float32Array(this.tiles * this.tiles)
+    this.k = Math.log(1 + P.mref / P.a)
+  }
+
+  /** The live record, every lifecycle's, summed; both maturities per cell; each tile's most mature. */
+  update(lives) {
+    const { res, C, S, mat, sk, P } = this
+    C.fill(0)
+    for (const l of lives) if (l.lain) for (let c = 0; c < C.length; c++) C[c] += l.lain[c]
+    const W = res + 1
+    for (let j = 0; j < res; j++) {
+      let row = 0
+      for (let i = 0; i < res; i++) {
+        row += C[j * res + i]
+        S[(j + 1) * W + i + 1] = S[j * W + i + 1] + row
+      }
+    }
+    const box = (i, j, r) => {
+      const i0 = Math.max(0, i - r)
+      const j0 = Math.max(0, j - r)
+      const i1 = Math.min(res - 1, i + r)
+      const j1 = Math.min(res - 1, j + r)
+      return S[(j1 + 1) * W + i1 + 1] - S[j0 * W + i1 + 1] - S[(j1 + 1) * W + i0] + S[j0 * W + i0]
+    }
+    const r = Math.max(1, Math.round(P.near / this.cell))
+    const r2 = Math.max(1, Math.round(P.skinNear / this.cell))
+    // (The skin's: the local matter-time as a density over the bodies' area, half weighted, so one calibration
+    // serves both.)
+    const area = (2 * r + 1) ** 2 / (2 * r2 + 1) ** 2
+    const A = this.A ?? (this.A = new Float32Array(res * res))
+    const B = this.B ?? (this.B = new Float32Array(res * res))
+    for (let j = 0; j < res; j++)
+      for (let i = 0; i < res; i++) {
+        A[j * res + i] = box(i, j, r)
+        B[j * res + i] = box(i, j, r2) * area * 0.5
+      }
+    // A second, small box over each (box ∘ box: no square contours from a square window), averaged, so the
+    // calibration holds.
+    const blur = (X, q, out) => {
+      for (let j = 0; j < res; j++) {
+        let row = 0
+        for (let i = 0; i < res; i++) {
+          row += X[j * res + i]
+          S[(j + 1) * W + i + 1] = S[j * W + i + 1] + row
+        }
+      }
+      for (let j = 0; j < res; j++)
+        for (let i = 0; i < res; i++) {
+          const i0 = Math.max(0, i - q)
+          const j0 = Math.max(0, j - q)
+          const i1 = Math.min(res - 1, i + q)
+          const j1 = Math.min(res - 1, j + q)
+          const M = (S[(j1 + 1) * W + i1 + 1] - S[j0 * W + i1 + 1] - S[(j1 + 1) * W + i0] + S[j0 * W + i0]) / ((i1 - i0 + 1) * (j1 - j0 + 1))
+          out[j * res + i] = M > 0 ? Math.log(1 + M / P.a) / this.k : 0
+        }
+    }
+    blur(A, 2, mat)
+    blur(B, 1, sk)
+    this.tileMax.fill(0)
+    this.tileSkin.fill(0)
+    for (let j = 0; j < res; j++)
+      for (let i = 0; i < res; i++) {
+        const t = this.tileOf((i + 0.5) * this.cell - this.size / 2, (j + 0.5) * this.cell - this.size / 2)
+        if (t < 0) continue
+        if (mat[j * res + i] > this.tileMax[t]) this.tileMax[t] = mat[j * res + i]
+        if (sk[j * res + i] > this.tileSkin[t]) this.tileSkin[t] = sk[j * res + i]
+      }
+  }
+
+  tileOf(x, z) {
+    const ti = Math.floor((x + this.size / 2) / this.P.tile)
+    const tj = Math.floor((z + this.size / 2) / this.P.tile)
+    if (ti < 0 || tj < 0 || ti >= this.tiles || tj >= this.tiles) return -1
+    return tj * this.tiles + ti
+  }
+
+  tileBounds(t) {
+    const ti = t % this.tiles
+    const tj = Math.floor(t / this.tiles)
+    const x0 = ti * this.P.tile - this.size / 2
+    const z0 = tj * this.P.tile - this.size / 2
+    return [x0, z0, x0 + this.P.tile, z0 + this.P.tile]
+  }
+
+  sample(A, x, z) {
+    const { res } = this
+    const fx = (x + this.size / 2) / this.cell - 0.5
+    const fz = (z + this.size / 2) / this.cell - 0.5
+    const i = Math.floor(fx)
+    const j = Math.floor(fz)
+    if (i < 0 || j < 0 || i >= res - 1 || j >= res - 1) return 0
+    const u = fx - i
+    const v = fz - j
+    const a = A[j * res + i]
+    const b = A[j * res + i + 1]
+    const c = A[(j + 1) * res + i]
+    const d = A[(j + 1) * res + i + 1]
+    return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v
+  }
+
+  /** The bodies' maturity at a point. */
+  at(x, z) {
+    return this.sample(this.mat, x, z)
+  }
+
+  /** A place's maturity: the most within `r` m of a point (what a body and the members grown from it follow). */
+  placeAt(x, z, r = 0.35) {
+    let m = this.at(x, z)
+    for (let k = 0; k < 6; k++) m = Math.max(m, this.at(x + r * Math.cos(k * 1.047), z + r * Math.sin(k * 1.047)))
+    return m
+  }
+
+  /** The skin's maturity at a point. */
+  skinAt(x, z) {
+    return this.sample(this.sk, x, z)
+  }
+
+  /** The record's own matter-time (matter × s) within `near` m: for reports. */
+  matterTime(x, z) {
+    return this.P.a * (Math.exp(this.at(x, z) * this.k) - 1)
+  }
+}
+
+/* --- Residual skin: mineral strata on the deposit -------------------------------------------------------------------- */
+
+// [threshold above `skin`, thickness m]: each a stratum with its own lip.
+const STRATA = [
+  [0.0, 0.016],
+  [0.09, 0.014],
+  [0.19, 0.013],
+  [0.3, 0.012],
+  [0.42, 0.011],
+  [0.56, 0.01],
+]
+
+/** A patch of skin over a tile: a grid following the ground; its relief follows the live maturity (`updateSkin`). */
+export function buildSkin(field, t, ground, seed) {
+  const [x0, z0, x1, z1] = field.tileBounds(t)
+  const pad = 0.1
+  const h = 0.045
+  const nx = Math.ceil((x1 - x0 + 2 * pad) / h) + 1
+  const nz = Math.ceil((z1 - z0 + 2 * pad) / h) + 1
+  const n = nx * nz
+  const pos = new Float32Array(n * 3)
+  const nor = new Float32Array(n * 3)
+  const aT = new Float32Array(n)
+  const aM = new Float32Array(n)
+  const aK = new Float32Array(n)
+  const aN = new Float32Array(n * 4)
+  const g = new Float32Array(n)
+  const s1 = makeSimplex2(seed)
+  const s2 = makeSimplex2(seed + 7)
+  const s3 = makeSimplex2(seed + 13)
+  for (let j = 0; j < nz; j++)
+    for (let i = 0; i < nx; i++) {
+      const k = j * nx + i
+      const x = x0 - pad + i * h
+      const z = z0 - pad + j * h
+      g[k] = ground(x, z)
+      pos[k * 3] = x
+      pos[k * 3 + 1] = g[k] - 0.025
+      pos[k * 3 + 2] = z
+      nor[k * 3 + 1] = 1
+      // (Irregular strata: the record's maturity warped at two scales, broken into patches, each stratum's edge its
+      // own way.)
+      aN[k * 4] = fbm(s1, x * 1.1 + 31.7, z * 1.1 - 12.3, 3)
+      aN[k * 4 + 1] = fbm(s2, x * 4.3, z * 4.3, 2)
+      aN[k * 4 + 2] = fbm(s3, x * 0.8 - 7.1, z * 0.8 + 3.3, 2)
+      aN[k * 4 + 3] = fbm(s1, x * 2.6 - 3.9, z * 2.6 + 8.1, 2)
+    }
+  const index = []
+  for (let j = 0; j < nz - 1; j++)
+    for (let i = 0; i < nx - 1; i++) {
+      const a = j * nx + i
+      index.push(a, a + nx, a + 1, a + 1, a + nx, a + nx + 1)
+    }
+  const geo = new THREE.BufferGeometry()
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+  geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3))
+  geo.setAttribute('aT', new THREE.BufferAttribute(aT, 1))
+  geo.setAttribute('aM', new THREE.BufferAttribute(aM, 1))
+  geo.setAttribute('aK', new THREE.BufferAttribute(aK, 1))
+  geo.setAttribute('aN', new THREE.BufferAttribute(aN, 4))
+  geo.setIndex(index)
+  geo.boundingSphere = new THREE.Sphere(new THREE.Vector3((x0 + x1) / 2, g[Math.floor(n / 2)], (z0 + z1) / 2), (x1 - x0) * 0.85)
+  geo.userData = { nx, nz, h, g, x0: x0 - pad, z0: z0 - pad }
+  return geo
+}
+
+/** The mineral collar a body rises from, at a point: its height at full growth (m). */
+export function collarAt(c, x, z) {
+  const dx = x - c.x
+  const dz = z - c.z
+  const along = dx * c.ax + dz * c.az
+  const perp = dx * c.hx + dz * c.hz
+  const ea = Math.max(0, Math.abs(along) - c.bw)
+  const q = (ea * ea + perp * perp) / (c.sg * c.sg)
+  return q < 9 ? c.H * Math.exp(-q) : 0
+}
+
+/**
+ * The skin's relief from the live maturity: strata appear past the skin threshold, each a thin layer with a lip;
+ * under each body (`collars`, each as grown as its body), a mound of the same strata it rises from.
+ */
+export function updateSkin(geo, field, P = ACCRETION, collars = []) {
+  const { nx, nz, h, g } = geo.userData
+  const pos = geo.attributes.position.array
+  const aT = geo.attributes.aT.array
+  const aM = geo.attributes.aM.array
+  const aK = geo.attributes.aK.array
+  const aN = geo.attributes.aN.array
+  let any = 0
+  for (let k = 0; k < nx * nz; k++) {
+    const x = pos[k * 3]
+    const z = pos[k * 3 + 2]
+    // (Its own field, finer, filled toward the bodies' broader one, so it lies on the deposit without tracing its
+    // rings.)
+    const m = 0.55 * field.skinAt(x, z) + 0.45 * field.at(x, z)
+    const n1 = aN[k * 4]
+    const n2 = aN[k * 4 + 1]
+    const patch = aN[k * 4 + 2]
+    const wob = aN[k * 4 + 3]
+    let mw = (m * (0.8 + 0.55 * n1) + 0.06 * n2) * mix(0.55, 1, smooth(-0.25, 0.2, patch))
+    let mound = 0
+    for (const c of collars) {
+      const hm = collarAt(c, x, z) * c.g
+      if (hm > mound) mound = hm
+    }
+    if (mound > 0.001) mw = Math.max(mw, P.skin + 0.02 + 0.55 * clamp(mound / 0.07, 0, 1))
+    // A smooth crust, thicker as it consolidates; a lip at its edge; one more stratum where most consolidated.
+    const e0 = P.skin + 0.03 * wob
+    const a0 = smooth(e0, e0 + 0.06, mw)
+    let th = 0
+    let kk = 0
+    if (a0 > 0) {
+      th = 0.012 * a0 + 0.026 * smooth(e0, e0 + 0.6, mw) ** 0.8 + 0.005 * Math.exp(-(((mw - e0 - 0.06) / 0.03) ** 2))
+      const e1 = e0 + STRATA[3][0] + 0.05 * wob
+      const a1 = smooth(e1, e1 + 0.06, mw)
+      th += 0.012 * a1 + 0.004 * Math.exp(-(((mw - e1 - 0.06) / 0.03) ** 2)) * a1
+      kk = a0 + a1
+    }
+    th += mound
+    aT[k] = th
+    aM[k] = mw
+    aK[k] = kk
+    pos[k * 3 + 1] = g[k] - 0.025 + (th > 0.0004 ? th + 0.02 : 0)
+    if (th > 0.0004) any++
+  }
+  const nor = geo.attributes.normal.array
+  for (let j = 0; j < nz; j++)
+    for (let i = 0; i < nx; i++) {
+      const k = j * nx + i
+      const l = pos[(j * nx + Math.max(0, i - 1)) * 3 + 1]
+      const r = pos[(j * nx + Math.min(nx - 1, i + 1)) * 3 + 1]
+      const d = pos[(Math.max(0, j - 1) * nx + i) * 3 + 1]
+      const u = pos[(Math.min(nz - 1, j + 1) * nx + i) * 3 + 1]
+      const nxv = -(r - l) / (2 * h)
+      const nzv = -(u - d) / (2 * h)
+      const il = 1 / Math.hypot(nxv, 1, nzv)
+      nor[k * 3] = nxv * il
+      nor[k * 3 + 1] = il
+      nor[k * 3 + 2] = nzv * il
+    }
+  geo.attributes.position.needsUpdate = true
+  geo.attributes.normal.needsUpdate = true
+  geo.attributes.aT.needsUpdate = true
+  geo.attributes.aM.needsUpdate = true
+  geo.attributes.aK.needsUpdate = true
+  return any
+}
+
+/* --- Glass bodies ----------------------------------------------------------------------------------------------------- */
+
+/**
+ * A glass body: a curved sheet, thin through its middle, its edges and free end a rounded bead of glass (thicker,
+ * denser in colour, catching the light), swept along a spine that rises from its root and curls over; broad by its
+ * middle, its free end rounded; its section cupped; its edge, in some, gently ruffled. Built about its root (the
+ * origin); a solid, open only at its base, which is below the ground. `B.spine(u)` (bridges) replaces the spine.
+ * Returns arrays and probes (for clearance and collision).
+ */
+export function sheetMesh(B) {
+  const L = B.L
+  const NU = B.nu ?? (L > 0.9 ? 30 : L > 0.45 ? 22 : 14)
+  const NS = L > 0.9 ? 10 : L > 0.45 ? 7 : 5
+  const NR = L > 0.45 ? 5 : 3
+  const up = [0, 1, 0]
+  const h0 = norm([B.dir[0], 0, B.dir[2]])
+  const heading = (u) => rotY(h0, (B.yaw ?? 0) * u)
+  const tang = (u) => {
+    const hd = heading(u)
+    const th = B.th0 + B.curl * Math.pow(u, B.cp ?? 1.6)
+    return norm(add(scale(hd, Math.cos(th)), scale(up, Math.sin(th))))
+  }
+  const spine = [[0, 0, 0]]
+  if (B.spine) for (let k = 1; k <= NU; k++) spine.push(B.spine(k / NU))
+  else for (let k = 1; k <= NU; k++) spine.push(add(spine[k - 1], scale(tang((k - 0.5) / NU), L / NU)))
+  const ring = 2 * (NS + 1) + 2 * NR
+  const nv = (NU + 1) * ring + 1
+  const pos = new Float32Array(nv * 3)
+  const aU = new Float32Array(nv)
+  const aTh = new Float32Array(nv)
+  const aRim = new Float32Array(nv)
+  const probe = []
+  let o = 0
+  const put = (p, u, th, rim) => {
+    pos[o * 3] = p[0]
+    pos[o * 3 + 1] = p[1]
+    pos[o * 3 + 2] = p[2]
+    aU[o] = u
+    aTh[o] = th
+    aRim[o] = rim
+    o++
+  }
+  let lastT = up
+  let lastR = 0
+  for (let k = 0; k <= NU; k++) {
+    const u = k / NU
+    const T = B.spine ? norm(sub(spine[Math.min(NU, k + 1)], spine[Math.max(0, k - 1)])) : tang(u)
+    lastT = T
+    const hd = B.spine ? norm([T[0], 0, T[2]]) : heading(u)
+    let A = [-hd[2], 0, hd[0]]
+    A = norm(sub(A, scale(T, dot(A, T))))
+    A = norm(rotAxis(A, T, (B.twist ?? 0) * u + (B.roll ?? 0)))
+    const N = cross(T, A)
+    // Width: from its base (b0 of it), broad by `um`, then a rounded free end (the bead closes it).
+    const r = B.rim * (B.spine ? 1 : mix(0.55, 1, smooth(0.15, 0.9, u)))
+    lastR = r
+    const shape = B.spine
+      ? 1 - 0.25 * Math.sin(Math.PI * u)
+      : u <= B.um
+        ? mix(B.b0, 1, smooth(0, 1, u / B.um))
+        : Math.sqrt(Math.max(0, 1 - ((u - B.um) / (1 - B.um)) ** 2))
+    const w = r + (B.W - r) * shape
+    const wp = Math.max(0, w - r)
+    const c = (B.cup ?? 0) * mix(0.35, 1, smooth(0, 0.6, u))
+    const f = (x) => c * w * (1 - (x / w) ** 2)
+    const fp = (x) => (-2 * c * x) / w
+    const rf = (B.ruffle ?? 0) * w * smooth(0.25, 0.6, u)
+    const d = (x) => rf * Math.pow(Math.abs(x) / w, 2.5) * Math.sin((B.rk ?? 3) * Math.PI * 2 * u + (B.ph ?? 0) + (x > 0 ? 0 : 1.7))
+    const tm = B.tm * mix(1.5, 0.8, u)
+    const tmE = mix(2 * r, tm, smooth(0, 2 * r, wp))
+    const t = (x) => tmE + (2 * r - tmE) * (wp > 1e-5 ? (Math.abs(x) / wp) ** 4 : 1)
+    const P3 = (a, n) => add(add(spine[k], scale(A, a)), scale(N, n))
+    const n2 = (x) => {
+      const l = Math.hypot(fp(x), 1)
+      return [-fp(x) / l, 1 / l]
+    }
+    const o2 = (x) => {
+      const l = Math.hypot(1, fp(x))
+      return [1 / l, fp(x) / l]
+    }
+    // (Top face, −w' → +w'.)
+    for (let i = 0; i <= NS; i++) {
+      const x = -wp + (2 * wp * i) / NS
+      const nn = n2(x)
+      const th = t(x)
+      put(P3(x + (nn[0] * th) / 2, f(x) + d(x) + (nn[1] * th) / 2), u, th, (Math.abs(x) / Math.max(wp, 1e-5)) ** 4)
+    }
+    // (Its edge at +w': a half-round bead to the bottom face.)
+    {
+      const nn = n2(wp)
+      const oo = o2(wp)
+      const cy = f(wp) + d(wp)
+      for (let j = 1; j <= NR; j++) {
+        const al = (Math.PI * j) / (NR + 1)
+        put(P3(wp + r * (Math.cos(al) * nn[0] + Math.sin(al) * oo[0]), cy + r * (Math.cos(al) * nn[1] + Math.sin(al) * oo[1])), u, 2 * r, 1)
+      }
+    }
+    for (let i = NS; i >= 0; i--) {
+      const x = -wp + (2 * wp * i) / NS
+      const nn = n2(x)
+      const th = t(x)
+      put(P3(x - (nn[0] * th) / 2, f(x) + d(x) - (nn[1] * th) / 2), u, th, (Math.abs(x) / Math.max(wp, 1e-5)) ** 4)
+    }
+    {
+      const nn = n2(-wp)
+      const oo = o2(-wp)
+      const cy = f(-wp) + d(-wp)
+      for (let j = 1; j <= NR; j++) {
+        const al = (Math.PI * j) / (NR + 1)
+        put(P3(-wp + r * (-Math.cos(al) * nn[0] - Math.sin(al) * oo[0]), cy + r * (-Math.cos(al) * nn[1] - Math.sin(al) * oo[1])), u, 2 * r, 1)
+      }
+    }
+    if (k % 3 === 0 || k === NU) {
+      const cr = Math.max(0.05, w * 0.45)
+      probe.push([...P3(0, f(0)), cr])
+      if (wp > 0.12) {
+        probe.push([...P3(wp * 0.75, f(wp * 0.75)), Math.max(0.05, w * 0.3)])
+        probe.push([...P3(-wp * 0.75, f(-wp * 0.75)), Math.max(0.05, w * 0.3)])
+      }
+    }
+  }
+  // (The free end's bead closed; bridges are open at both ends, in the ground.)
+  const tip = add(spine[NU], scale(lastT, lastR * 0.85))
+  put(tip, 1, 2 * lastR, 1)
+  const index = []
+  for (let k = 0; k < NU; k++)
+    for (let j = 0; j < ring; j++) {
+      const a = k * ring + j
+      const b = k * ring + ((j + 1) % ring)
+      const c2 = (k + 1) * ring + j
+      const d2 = (k + 1) * ring + ((j + 1) % ring)
+      index.push(a, c2, b, b, c2, d2)
+    }
+  if (!B.spine) for (let j = 0; j < ring; j++) index.push(NU * ring + j, NU * ring + ((j + 1) % ring), nv - 1)
+  let top = -Infinity
+  for (let i = 1; i < pos.length; i += 3) top = Math.max(top, pos[i])
+  return { pos, index, aU, aTh, aRim, probe, top, spine }
+}
+
+/**
+ * A glass sail: a sheet rising from a base line on the ground (curved, following the ground) to a crest that curls
+ * over into a rounded bead of glass, the crest highest at `vp` along the base and returning to the ground at both
+ * ends, so it emerges from its deposit and goes back into it. Thin through its middle; thicker at its base and in the
+ * bead along its crest (denser, catching the light). Built about its root (the base's middle, the origin); open only
+ * underground. Its rib (the section from the ground to the crest) leans `th0` from the horizontal and curls by `curl`
+ * (radians), most where it is highest. B.gy(x, z): the ground's height, local.
+ */
+export function sailMesh(B) {
+  const NV = Math.round(clamp(B.Lb / 0.045, 8, 44))
+  const NS = Math.round(clamp(B.H / 0.045, 7, 26))
+  const NR = B.H > 0.4 ? 6 : 4
+  const h0 = norm([B.dir[0], 0, B.dir[2]])
+  const a0 = [-h0[2], 0, h0[0]]
+  const M = 2 * (NS + 1) + NR
+  const nv = (NV + 1) * M
+  const pos = new Float32Array(nv * 3)
+  const aU = new Float32Array(nv)
+  const aTh = new Float32Array(nv)
+  const aRim = new Float32Array(nv)
+  const probe = []
+  let o = 0
+  const put = (p, u, th, rim) => {
+    pos[o * 3] = p[0]
+    pos[o * 3 + 1] = p[1]
+    pos[o * 3 + 2] = p[2]
+    aU[o] = u
+    aTh[o] = th
+    aRim[o] = rim
+    o++
+  }
+  let top = -Infinity
+  for (let k = 0; k <= NV; k++) {
+    const v = k / NV
+    const x = (v - 0.5) * B.Lb
+    // The base: a gentle bend (bend > 0: its ends turn toward its face); its facing at v the curve's normal.
+    const bx = a0[0] * x - h0[0] * (B.bend * x * x) / 2
+    const bz = a0[2] * x - h0[2] * (B.bend * x * x) / 2
+    const by = B.gy ? B.gy(bx, bz) : 0
+    const hv = norm(add(h0, scale(a0, B.bend * x)))
+    // Height along the base: from the ground to the crest's highest at vp and down again.
+    const rho = v < B.vp ? Math.sin((Math.PI / 2) * (v / B.vp)) ** B.ea : Math.sin((Math.PI / 2) * ((1 - v) / (1 - B.vp))) ** B.eb
+    const ell = Math.max(1e-4, B.H * rho * 1.1)
+    const curl = B.curl * rho ** 1.4
+    const th0 = B.th0 + (B.lean ?? 0) * (v - 0.5)
+    const rim = B.rim * mix(0.35, 1, rho)
+    // The rib: points (x along the facing, y up), each with its normal.
+    const rib = [[0, 0]]
+    const ang = []
+    for (let i = 0; i <= NS; i++) ang.push(th0 + curl * Math.pow(i / NS, B.cp))
+    for (let i = 1; i <= NS; i++) {
+      const a = (ang[i - 1] + ang[i]) / 2
+      rib.push([rib[i - 1][0] + (Math.cos(a) * ell) / NS, rib[i - 1][1] + (Math.sin(a) * ell) / NS])
+    }
+    const rf = (B.ruffle ?? 0) * B.H * Math.sin((B.rk ?? 3) * Math.PI * v + (B.ph ?? 0))
+    const P3 = (px, py, s) => {
+      const d = rf * s * s
+      return [bx + hv[0] * (px + d), by + py, bz + hv[2] * (px + d)]
+    }
+    const tk = (i) => {
+      const s = i / NS
+      return B.tm * mix(1.7, 0.75, smooth(0, 0.6, s)) * mix(0.6, 1, rho) + (2 * rim - B.tm) * smooth(0.72, 1, s)
+    }
+    const nrm = (i) => [-Math.sin(ang[i]), Math.cos(ang[i])]
+    // (Its back face, base → crest; the bead round the crest; its front face, crest → base.)
+    for (let i = 0; i <= NS; i++) {
+      const n = nrm(i)
+      const t = tk(i)
+      put(P3(rib[i][0] - (n[0] * t) / 2, rib[i][1] - (n[1] * t) / 2, i / NS), i / NS, t, smooth(0.7, 1, i / NS))
+    }
+    {
+      const c = rib[NS]
+      const n = nrm(NS)
+      const T = [Math.cos(ang[NS]), Math.sin(ang[NS])]
+      for (let j = 1; j <= NR; j++) {
+        const al = (Math.PI * j) / (NR + 1)
+        const px = c[0] + rim * (-Math.cos(al) * n[0] + Math.sin(al) * T[0])
+        const py = c[1] + rim * (-Math.cos(al) * n[1] + Math.sin(al) * T[1])
+        put(P3(px, py, 1), 1, 2 * rim, 1)
+      }
+    }
+    for (let i = NS; i >= 0; i--) {
+      const n = nrm(i)
+      const t = tk(i)
+      put(P3(rib[i][0] + (n[0] * t) / 2, rib[i][1] + (n[1] * t) / 2, i / NS), i / NS, t, smooth(0.7, 1, i / NS))
+    }
+    for (let i = 0; i <= NS; i++) top = Math.max(top, by + rib[i][1])
+    if (k % 3 === 0 || k === NV) {
+      const r = Math.max(0.07, (B.Lb / NV) * 2.2)
+      for (const s of [0.3, 0.65, 1]) {
+        const i = Math.round(s * NS)
+        if (rho * B.H * s > 0.05) probe.push([...P3(rib[i][0], rib[i][1], s), r])
+      }
+    }
+  }
+  const index = []
+  for (let k = 0; k < NV; k++)
+    for (let j = 0; j < M - 1; j++) {
+      const a = k * M + j
+      const b = k * M + j + 1
+      const c = (k + 1) * M + j
+      const d = (k + 1) * M + j + 1
+      index.push(a, b, c, b, d, c)
+    }
+  return { pos, index, aU, aTh, aRim, probe, top, ribs: NV, M, NS }
+}
+
+export function sheetGeometry(m) {
+  const geo = new THREE.BufferGeometry()
+  geo.setAttribute('position', new THREE.BufferAttribute(m.pos, 3))
+  geo.setAttribute('aU', new THREE.BufferAttribute(m.aU, 1))
+  geo.setAttribute('aTh', new THREE.BufferAttribute(m.aTh, 1))
+  geo.setAttribute('aRim', new THREE.BufferAttribute(m.aRim, 1))
+  geo.setIndex(m.index)
+  geo.computeVertexNormals()
+  geo.computeBoundingSphere()
+  return geo
+}
+
+/** A crystal: a hexagonal prism with a pointed tip, its base a little below its foot; unit height. */
+export function crystalGeometry() {
+  const g = new THREE.CylinderGeometry(0.16, 0.19, 0.8, 6, 1, true)
+  g.translate(0, 0.25, 0)
+  const tip = new THREE.ConeGeometry(0.16, 0.3, 6, 1, true)
+  tip.translate(0, 0.8, 0)
+  const parts = [g.toNonIndexed(), tip.toNonIndexed()]
+  g.dispose()
+  tip.dispose()
+  let n = 0
+  for (const p of parts) n += p.attributes.position.count
+  const pos = new Float32Array(n * 3)
+  let o = 0
+  for (const p of parts) {
+    pos.set(p.attributes.position.array, o)
+    o += p.attributes.position.array.length
+    p.dispose()
+  }
+  const geo = new THREE.BufferGeometry()
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+  geo.computeVertexNormals()
+  return geo
+}
+
+/* --- Growing a tile ------------------------------------------------------------------------------------------------ */
+
+const R = (rnd, [a, b]) => a + (b - a) * rnd()
+// The grammar's forms, as sails (sizes in m; angles in radians from the horizontal; curl < 0 turns the crest over
+// toward its face).
+const KINDS = {
+  wave: { Lb: [0.95, 1.55], H: [0.5, 0.8], vp: [0.6, 0.85], ea: [0.8, 1.3], eb: [0.55, 0.9], th0: [1.2, 1.55], curl: [-1.9, -0.8], cp: [1.4, 2.2], bend: [-0.2, 0.7], lean: [-0.5, 0.5], ruffle: [0, 0.035] },
+  scoop: { Lb: [0.7, 1.1], H: [0.3, 0.45], vp: [0.4, 0.6], ea: [0.7, 1.0], eb: [0.7, 1.0], th0: [0.95, 1.25], curl: [-0.9, -0.3], cp: [1.2, 1.8], bend: [1.4, 2.4], lean: [-0.3, 0.3], ruffle: [0.02, 0.06] },
+  ridge: { Lb: [0.9, 1.5], H: [0.14, 0.24], vp: [0.3, 0.7], ea: [0.6, 1.0], eb: [0.6, 1.0], th0: [1.1, 1.5], curl: [-1.4, -0.5], cp: [1.3, 2.0], bend: [-0.3, 0.6], lean: [-0.3, 0.3], ruffle: [0, 0.03] },
+  hook: { Lb: [0.18, 0.3], H: [1.0, 1.4], vp: [0.45, 0.6], ea: [0.8, 1.1], eb: [0.8, 1.1], th0: [1.35, 1.7], curl: [-4.4, -2.9], cp: [1.6, 2.4], bend: [0, 0.4], lean: [-0.3, 0.3], ruffle: [0, 0.01] },
+}
+
+function makeSail(kind, rnd, dir, k, extra = {}) {
+  const K = KINDS[kind]
+  const H = R(rnd, K.H) * k
+  const Lb = R(rnd, K.Lb) * k
+  const vp = rnd() < 0.5 ? R(rnd, K.vp) : 1 - R(rnd, K.vp)
+  // (Glass, not film: a body a few centimetres thick, its crest a rolled lip thicker still.)
+  const rim = clamp(H * R(rnd, [0.026, 0.038]) + 0.005, 0.01, 0.045)
+  return {
+    kind,
+    dir,
+    Lb,
+    H,
+    vp,
+    ea: R(rnd, K.ea),
+    eb: R(rnd, K.eb),
+    th0: R(rnd, K.th0),
+    curl: R(rnd, K.curl),
+    cp: R(rnd, K.cp),
+    bend: R(rnd, K.bend) / Math.max(0.5, Lb),
+    lean: R(rnd, K.lean),
+    ruffle: R(rnd, K.ruffle),
+    rk: R(rnd, [1.5, 3.5]),
+    ph: rnd() * 6.28,
+    rim,
+    tm: rim * R(rnd, [0.36, 0.5]),
+    hue: rnd(),
+    ...extra,
+  }
+}
+
+/** Clear of the residents' bodies (living: `clearLiving` m below `clearLivingH`; ended: lying, closer and lower) and
+ * of the joins near the ground. Points: [x, y, z, (radius)], world. */
+export function clearOfFeet(pts, ctx, P = ACCRETION) {
+  for (const p of pts) {
+    const hg = p[1] - ctx.ground(p[0], p[2])
+    const pr = Math.min(0.25, p[3] ?? 0)
+    for (const f of ctx.feet) {
+      const d = Math.hypot(p[0] - f.x, p[2] - f.z) - pr
+      if (f.ended ? d < P.clearEnded && hg < 1.0 : d < P.clearLiving && hg < P.clearLivingH) return false
+    }
+    if (hg < 0.9 && ctx.nearJoin(p[0], p[2]) < P.clearJoin) return false
+  }
+  return true
+}
+
+/**
+ * The bodies a tile grows on reaching a state (`gen`: 1 rising tissue, 2 collective, 3 late collective), from its
+ * record now. Deterministic: the tile's seed. Each sail's base laid along its deposit's ridge (the axis of most
+ * maturity round its root), its face away from the residents near it; its size from its root's maturity. Later
+ * generations: larger sails at the most mature free places, smaller ones nested before older ones' faces, others on
+ * the shared ground beside them, hooks from their crests and faces, a few long gestures, and low sails joining a
+ * neighbouring mature place where matter lies between.
+ * ctx: { field, ground, feet: [{ x, z, ended }], nearJoin(x, z), drift: [x, z], neighbours: [{ t, peak }], near: probes }.
+ */
+export function growTile(t, gen, prior, ctx, P = ACCRETION) {
+  const { field, ground } = ctx
+  const rnd = mulberry32(hash(t, gen, 9173))
+  const [x0, z0, x1, z1] = field.tileBounds(t)
+  const thr = gen === 1 ? P.rise : gen === 2 ? P.collective : P.late
+  const out = []
+  const peaks = []
+  const st = 0.12
+  for (let z = z0 + st / 2; z < z1; z += st)
+    for (let x = x0 + st / 2; x < x1; x += st) {
+      const m = field.at(x, z)
+      if (m < thr - P.lead) continue
+      let top = true
+      for (const [dx, dz] of [[st, 0], [-st, 0], [0, st], [0, -st], [st, st], [-st, -st], [st, -st], [-st, st]])
+        if (field.at(x + dx, z + dz) > m + 1e-6) {
+          top = false
+          break
+        }
+      if (top) peaks.push({ x: x + (rnd() - 0.5) * 0.06, z: z + (rnd() - 0.5) * 0.06, m })
+    }
+  if (!peaks.length) {
+    let best = null
+    for (let z = z0 + st / 2; z < z1; z += st)
+      for (let x = x0 + st / 2; x < x1; x += st) {
+        const m = field.at(x, z)
+        if (m >= thr - P.lead && (!best || m > best.m)) best = { x, z, m }
+      }
+    if (best) peaks.push(best)
+  }
+  peaks.sort((a, b) => b.m - a.m)
+  // The face: away from the living residents near it (else the drift), within its ridge's two sides.
+  const away = (x, z) => {
+    let v = [0, 0, 0]
+    for (const f of ctx.feet) {
+      if (f.ended) continue
+      const dx = x - f.x
+      const dz = z - f.z
+      const d = Math.hypot(dx, dz)
+      if (d < 3) v = add(v, scale([dx / (d || 1), 0, dz / (d || 1)], (3 - d) / 3))
+    }
+    if (len(v) < 0.05) v = [(ctx.drift ?? [0.6, 0.8])[0], 0, (ctx.drift ?? [0.6, 0.8])[1]]
+    return norm(v)
+  }
+  // The deposit's ridge at a point: the axis (of four) along which it is most mature within 0.45 m.
+  const ridge = (x, z) => {
+    let best = 0
+    let bm = -1
+    for (let k = 0; k < 4; k++) {
+      const a = (k / 4) * Math.PI
+      const ca = Math.cos(a) * 0.45
+      const sa = Math.sin(a) * 0.45
+      const m = field.at(x + ca, z + sa) + field.at(x - ca, z - sa)
+      if (m > bm) {
+        bm = m
+        best = a
+      }
+    }
+    return best
+  }
+  const facing = (x, z, jitter = 0.4) => {
+    const a = ridge(x, z) + (rnd() - 0.5) * 2 * jitter
+    let f = [-Math.sin(a), 0, Math.cos(a)]
+    if (dot(f, away(x, z)) < 0) f = scale(f, -1)
+    return f
+  }
+  const others = [...prior.flatMap((b) => b.probeW), ...(ctx.near ?? [])]
+  const collides = (probe, host) => {
+    for (const q of probe)
+      for (const o of others) {
+        if (host && o.owner === host.id) continue
+        if (Math.hypot(q[0] - o[0], q[1] - o[1], q[2] - o[2]) < (q[3] + o[3]) * 0.7) return true
+      }
+    return false
+  }
+  const place = (B, m, warm, opts = {}) => {
+    const root = B.rootW
+    B.gy = (x, z) => ground(root[0] + x, root[2] + z) - 0.05 - root[1]
+    let mesh = sailMesh(B)
+    // (Kept low: no mass overhead.)
+    if (mesh.top > P.maxTop) {
+      const k = P.maxTop / mesh.top
+      if (k < 0.5) return null
+      B.H *= k
+      B.rim = Math.max(0.007, B.rim * k)
+      B.tm *= k
+      mesh = sailMesh(B)
+    }
+    const probeW = mesh.probe.map((q) => [...add(root, q.slice(0, 3)), q[3]])
+    if (!clearOfFeet(probeW, ctx, P)) return null
+    if (collides(probeW, opts.host)) return null
+    const id = `${t}.${gen}.${out.length}`
+    for (const q of probeW) q.owner = id
+    others.push(...probeW)
+    // (`src`: the older body whose place's maturity a later member's growth follows: it develops with its place.)
+    const body = { ...B, id, mesh, probeW, m, warm, gen, thr: opts.thr ?? thr, host: opts.host ?? null, rel: opts.rel ?? null, src: opts.src ?? opts.host ?? null }
+    out.push(body)
+    return body
+  }
+  const atGround = (x, z) => [x, ground(x, z) - 0.05, z]
+  const spaced = (list, p, d) => list.every((q) => Math.hypot(q.rootW[0] - p.x, q.rootW[2] - p.z) > d)
+
+  if (gen === 1) {
+    // Rising tissue: one or two sails from the most consolidated places, as large as their places are mature.
+    const n = 1 + (peaks[0]?.m > 0.52 ? 1 : 0)
+    for (const pk of peaks) {
+      if (out.length >= n) break
+      if (!spaced([...prior, ...out], pk, 0.7)) continue
+      const s = smooth(P.rise, P.collective + 0.1, pk.m)
+      const kind = rnd() < 0.7 ? 'wave' : 'scoop'
+      for (let tries = 0; tries < 5; tries++) {
+        const B = makeSail(kind, rnd, facing(pk.x, pk.z), mix(0.6, 1.05, s) * R(rnd, [0.9, 1.1]), { rootW: atGround(pk.x, pk.z) })
+        if (place(B, pk.m, 0.1 * rnd(), { thr: P.rise + rnd() * 0.05 })) break
+      }
+    }
+    return { bodies: out, peak: peaks[0] ?? null }
+  }
+
+  const hosts = () => [...prior, ...out].filter((b) => !b.rel && b.kind !== 'hook' && b.kind !== 'bridge' && b.H > 0.2)
+  const s2 = smooth(P.collective, 1.0, peaks[0]?.m ?? 0)
+  if (gen === 2) {
+    // A later, larger generation at the most mature free places: warm (mature) at their bases.
+    const n = 1 + (peaks[0]?.m > 0.86 ? 1 : 0)
+    const spots = []
+    for (const pk of peaks.slice(0, 3)) {
+      spots.push(pk)
+      for (const r of [0.4, 0.8])
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * Math.PI * 2 + rnd() * 0.4
+          const x = pk.x + r * Math.cos(a)
+          const z = pk.z + r * Math.sin(a)
+          spots.push({ x, z, m: field.at(x, z) })
+        }
+    }
+    spots.sort((a, b) => b.m - a.m)
+    let placed = 0
+    for (const pk of spots) {
+      if (placed >= n || pk.m < P.collective - 0.12) break
+      if (!spaced([...prior, ...out], pk, 0.5)) continue
+      const s = smooth(P.collective, 1.0, pk.m)
+      for (let tries = 0; tries < 3; tries++) {
+        const B = makeSail('wave', rnd, facing(pk.x, pk.z, 0.5), mix(1.25, 1.75, s) * R(rnd, [0.92, 1.08]), { rootW: atGround(pk.x, pk.z) })
+        if (place(B, pk.m, 0.55 + 0.45 * rnd(), { thr: P.collective + rnd() * 0.04 })) {
+          placed++
+          break
+        }
+      }
+    }
+  }
+  // Nested: a smaller sail before an older one's face, along it.
+  for (const h of hosts()) {
+    if (h.nested || rnd() < 0.25) continue
+    const p = add(h.rootW, scale(h.dir, R(rnd, [0.12, 0.22]) * h.H))
+    const B = makeSail(h.kind === 'scoop' ? 'scoop' : 'wave', rnd, norm(rotY(h.dir, (rnd() - 0.5) * 0.4)), 1, { rootW: atGround(p[0], p[2]) })
+    B.H = h.H * R(rnd, [0.45, 0.62])
+    B.Lb = h.Lb * R(rnd, [0.5, 0.7])
+    B.rim = Math.max(0.012, h.rim * 0.75)
+    B.tm = h.tm * 0.8
+    if (place(B, h.m, Math.min(1, h.warm + 0.15), { thr: thr + 0.02 + rnd() * 0.05, host: h })) h.nested = true
+  }
+  // On the shared ground beside older sails, turned from them.
+  const nI = gen === 2 ? 2 + Math.floor(3 * s2) : 1 + Math.floor(2 * s2)
+  for (let k = 0, tries = 0; k < nI && tries < nI * 6; tries++) {
+    const H = hosts()
+    if (!H.length) break
+    const h = H[Math.floor(rnd() * H.length)]
+    const side = [-h.dir[2], 0, h.dir[0]]
+    const sgn = rnd() < 0.5 ? -1 : 1
+    const off = add(scale(side, sgn * (h.Lb * 0.5 + R(rnd, [0.05, 0.3]))), scale(h.dir, R(rnd, [-0.35, 0.25])))
+    const x = h.rootW[0] + off[0]
+    const z = h.rootW[2] + off[2]
+    const m = field.at(x, z)
+    if (m < thr - 0.2) continue
+    const kind = rnd() < 0.45 ? 'scoop' : 'wave'
+    const B = makeSail(kind, rnd, norm(rotY(h.dir, sgn * R(rnd, [0.35, 1.1]))), h.H > 0.6 ? R(rnd, [0.6, 0.85]) : R(rnd, [0.5, 0.75]), { rootW: atGround(x, z) })
+    if (place(B, m, Math.min(1, h.warm * R(rnd, [0.45, 0.9])), { thr: thr + rnd() * 0.06, src: h })) k++
+  }
+  // Hooks from an older sail: rising from its crest or its face, at an angle to it.
+  const nS = gen === 2 ? 1 + Math.floor(2 * s2) : 1 + Math.floor(s2)
+  for (let k = 0, tries = 0; k < nS && tries < nS * 6; tries++) {
+    const H = hosts().filter((b) => b.H > 0.4)
+    if (!H.length) break
+    const h = H[Math.floor(rnd() * H.length)]
+    const { pos, M, NS, ribs } = h.mesh
+    const kv = Math.round(R(rnd, [0.2, 0.8]) * ribs)
+    const onCrest = rnd() < 0.55
+    const i = onCrest ? NS : Math.round(R(rnd, [0.35, 0.7]) * NS)
+    const vi = kv * M + i
+    const rel = [pos[vi * 3], pos[vi * 3 + 1], pos[vi * 3 + 2]]
+    if (rel[1] < 0.15) continue
+    const dirH = norm(rotY(h.dir, (rnd() < 0.5 ? -1 : 1) * R(rnd, [0.5, 1.4])))
+    const B = makeSail('wave', rnd, dirH, onCrest ? R(rnd, [0.45, 0.6]) : R(rnd, [0.5, 0.7]), { rootW: add(h.rootW, rel) })
+    B.Lb = Math.min(B.Lb, 0.45)
+    if (place(B, h.m, h.warm * R(rnd, [0.2, 0.6]), { thr: thr + 0.04 + rnd() * 0.08, host: h, rel })) k++
+  }
+  if (gen === 2 && rnd() < 0.15 + 0.25 * s2) {
+    // A longer gesture: a tall hook at the tile's edge of maturity.
+    const pk = peaks[Math.min(peaks.length - 1, 1 + Math.floor(rnd() * 2))] ?? peaks[0]
+    if (pk) {
+      const B = makeSail('hook', rnd, facing(pk.x, pk.z, 0.8), R(rnd, [1.0, 1.2]), { rootW: atGround(pk.x, pk.z) })
+      B.Lb = R(rnd, [0.32, 0.5])
+      place(B, pk.m, 0.3 * rnd(), { thr: P.collective + 0.06 + rnd() * 0.06 })
+    }
+  }
+  if (gen === 2) {
+    // Joined to a neighbouring mature place by a low sail along the ground, only where matter lies between.
+    const pk = peaks[0]
+    for (const nb of ctx.neighbours ?? []) {
+      if (!pk || nb.t < t) continue
+      const d = Math.hypot(nb.peak.x - pk.x, nb.peak.z - pk.z)
+      if (d < 1.3 || d > 3.0 || nb.peak.m < P.collective) continue
+      let gap = 1
+      for (let q = 0.2; q <= 0.8; q += 0.2) gap = Math.min(gap, field.at(mix(pk.x, nb.peak.x, q), mix(pk.z, nb.peak.z, q)))
+      if (gap < P.skin + 0.12) continue
+      const mx = (pk.x + nb.peak.x) / 2
+      const mz = (pk.z + nb.peak.z) / 2
+      const along = norm([nb.peak.x - pk.x, 0, nb.peak.z - pk.z])
+      let f = [-along[2], 0, along[0]]
+      if (dot(f, away(mx, mz)) < 0) f = scale(f, -1)
+      const B = makeSail('wave', rnd, f, 1, { rootW: atGround(mx, mz), kind: 'bridge' })
+      B.Lb = d * 0.95
+      B.H = R(rnd, [0.34, 0.5])
+      B.vp = R(rnd, [0.35, 0.65])
+      B.bend = R(rnd, [-0.3, 0.3]) / d
+      place(B, Math.min(pk.m, nb.peak.m), 0.3 * smooth(0.7, 1, Math.min(pk.m, nb.peak.m)), { thr: P.collective + 0.08 })
+      break
+    }
+  }
+  return { bodies: out, peak: peaks[0] ?? null }
+}
+
+/** A sail's collar (the mineral ridge along its base, which it rises from), world. */
+export function collarOf(b) {
+  const s = clamp(b.H / 1.2, 0.2, 1)
+  return { x: b.rootW[0], z: b.rootW[2], ax: -b.dir[2], az: b.dir[0], hx: b.dir[0], hz: b.dir[2], bw: b.Lb * 0.42, sg: 0.08 + 0.08 * s, H: 0.025 + 0.05 * s, g: 0, body: b }
+}

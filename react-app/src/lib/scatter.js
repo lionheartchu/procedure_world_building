@@ -1121,7 +1121,7 @@ function blur(src, n, radius) {
  * along the shore (across the slope), the coarse plates downhill of the
  * grains. Static, like all placement; nothing reads them.
  */
-export function strayResidue(world, scatter, design, { most = 6, apart = 2.8, share = 0.45 } = {}) {
+export function strayResidue(world, scatter, design, { most = 6, apart = 2.8, share = 0.45, outskirts = null } = {}) {
   const params = withProtocol(design)
   const layer = LAYER_BY_ID.shard
   const [, slopeRule, depthRule] = layer.rules
@@ -1129,6 +1129,7 @@ export function strayResidue(world, scatter, design, { most = 6, apart = 2.8, sh
   const lines = params.streams ?? []
   const d = {}
   const found = []
+  const around = []
   const step = 0.5
   for (let z = -world.size / 2 + step; z < world.size / 2; z += step) {
     for (let x = -world.size / 2 + step; x < world.size / 2; x += step) {
@@ -1145,6 +1146,23 @@ export function strayResidue(world, scatter, design, { most = 6, apart = 2.8, sh
       const ground = evaluate(slopeRule, d, params) * evaluate(depthRule, d, params)
       const score = record * tide * smoothstep(1.2, 3, away) * (0.4 + 0.6 * ground)
       if (score > 0.02) found.push({ x, z, score, downX: d.downX, downZ: d.downZ, trace: d.trace })
+      // Study 35 (`outskirts`): the dry ground around a colony as far as its films reach when they settle,
+      // `ring` units beyond its edge, where the record need not be thick to hold some.
+      if (outskirts) {
+        const [r0, r1] = outskirts.ring
+        const ring = smoothstep(r0, r0 + 0.8, away) * (1 - smoothstep(r1 - 1.5, r1, away)) * smoothstep(0.1, 0.4, d.shore)
+        const near = ring * (0.35 + 0.65 * record) * (0.4 + 0.6 * ground)
+        let of = -1
+        let best = Infinity
+        for (const c of scatter.colonies) {
+          const e = Math.hypot(c.x - x, c.z - z) - c.radius
+          if (e < best) {
+            best = e
+            of = c.index
+          }
+        }
+        if (near > 0.02) around.push({ x, z, score: near, downX: d.downX, downZ: d.downZ, trace: d.trace, outskirts: true, of })
+      }
     }
   }
   found.sort((a, b) => b.score - a.score)
@@ -1155,6 +1173,23 @@ export function strayResidue(world, scatter, design, { most = 6, apart = 2.8, sh
     if (picked.some((p) => Math.hypot(p.x - f.x, p.z - f.z) < apart)) continue
     picked.push(f)
   }
+  // (Study 35: the outskirts, their own count and spacing, apart from the shore's too. After the shore's, so
+  // those are drawn as before.)
+  if (outskirts) {
+    around.sort((a, b) => b.score - a.score)
+    const top = around[0]?.score ?? 0
+    let n = 0
+    // (At most `each` around any one colony, so they lie around every pocket, not only where the record is thick.)
+    const each = new Map()
+    for (const f of around) {
+      if (n >= outskirts.most || f.score < top * (outskirts.share ?? share)) break
+      if ((each.get(f.of) ?? 0) >= (outskirts.each ?? Infinity)) continue
+      if (picked.some((p) => Math.hypot(p.x - f.x, p.z - f.z) < outskirts.apart)) continue
+      picked.push(f)
+      each.set(f.of, (each.get(f.of) ?? 0) + 1)
+      n++
+    }
+  }
 
   const at = {}
   return picked.map((f, index) => {
@@ -1163,7 +1198,7 @@ export function strayResidue(world, scatter, design, { most = 6, apart = 2.8, sh
     const along = [-down[1], down[0]]
     const plates = []
     const beads = []
-    const size = 0.6 + 0.6 * smoothstep(0.35, 0.95, f.trace)
+    const size = Math.max(0.6 + 0.6 * smoothstep(0.35, 0.95, f.trace), f.outskirts ? outskirts.size ?? 0 : 0)
     const reach = 0.35 + 0.45 * random()
     const n = 2 + Math.round(3 * random() * size)
     for (let k = 0; k < n; k++) {

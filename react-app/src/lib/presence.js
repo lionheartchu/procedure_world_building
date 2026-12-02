@@ -219,6 +219,29 @@ export function formProxy(positions, { size = 26, cell = 0.5 } = {}) {
   return { count: total, nearest }
 }
 
+/**
+ * Two proxies met as one: the nearer surface of either. (The Habitat keeps the forms that arrive as they are grown
+ * apart from the colonies' own, so that a form arriving makes only its own part again.)
+ */
+export function unionProxy(a, b) {
+  if (!b || !b.count) return a
+  const other = {}
+  return {
+    count: a.count + b.count,
+    nearest(x, y, z, radius, out = {}) {
+      const ha = a.nearest(x, y, z, radius, out)
+      const hb = b.nearest(x, y, z, radius, other)
+      if (!hb || (ha && ha.d <= hb.d)) return ha
+      out.d = hb.d
+      out.nx = hb.nx
+      out.ny = hb.ny
+      out.nz = hb.nz
+      out.plane = hb.plane
+      return out
+    },
+  }
+}
+
 /** The gaze's direction for a heading (yaw, about up; 0 looks along −z) and pitch. */
 export function gaze(yaw, pitch) {
   return [-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)]

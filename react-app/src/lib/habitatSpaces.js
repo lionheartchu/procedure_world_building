@@ -424,8 +424,9 @@ export function chooseEncounterBy(scatter, patches) {
 }
 
 /** A place to arrive at (x, z), at eye height above the floor, inside the drift bound, looking at `look`. */
-export function arriveAt(world, x, z, look) {
-  const b = PRESENCE.bound - 0.6
+export function arriveAt(world, x, z, look, bound = PRESENCE.bound) {
+  // (A space's own bound where it has one: D's world is wider than PRESENCE.bound.)
+  const b = bound - 0.6
   x = clamp(x, -b, b)
   z = clamp(z, -b, b)
   const support = supportAt(world, x, z)

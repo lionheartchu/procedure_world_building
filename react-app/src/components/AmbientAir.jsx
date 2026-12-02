@@ -141,6 +141,10 @@ const POINT_VERTEX = /* glsl */ `
   uniform float uScale;
   uniform float uDpr;
   uniform float uDebug;
+  // Study 32 (M4M): how much of the colonies' lingering matter shows (1: as before).
+  uniform float uLingering;
+  // Study 39b: the decoration kept soft and low (AmbientAir \`soft\`).
+  uniform float uSoft;
   varying vec3 vColor;
   varying float vAlpha;
   varying float vAspect;
@@ -205,7 +209,7 @@ const POINT_VERTEX = /* glsl */ `
         alpha = mix(0.5, 0.75, u3);
       }
       // Only near a colony: it fades as it drifts away.
-      alpha *= smoothstep(0.03, 0.25, colonyNear(p));
+      alpha *= smoothstep(0.03, 0.25, colonyNear(p)) * uLingering;
       alpha *= smoothstep(0.8, 2.0, dist) * (1.0 - smoothstep(16.0, 30.0, dist));
     } else {
       // grain
@@ -215,6 +219,15 @@ const POINT_VERTEX = /* glsl */ `
       alpha *= smoothstep(1.6, 4.0, dist) * (1.0 - 0.9 * smoothstep(13.0, 32.0, dist));
     }
     bool resident = kind >= ${KIND.speck} && kind < ${KIND.resident};
+    // Study 39b (M5R2S): soft and low, so the only crisp, lit things carried through the air are the
+    // lifecycle's films: no chips (lobed specks and turning fragments, the size of a film, become soft motes),
+    // and the brighter specks and grains, which read as points of light against the ground, much fainter.
+    if (uSoft > 0.5) {
+      vLobe = 0.0;
+      vAspect = min(vAspect, 1.25);
+      vSoft = max(vSoft, 0.75);
+      alpha *= kind >= 0.02 && kind < ${KIND.speck} ? 0.35 : resident ? 0.45 : kind >= ${KIND.resident} ? 0.55 : 1.0;
+    }
 
     // Where the map is dense the matter reads a little thicker, where thin a
     // little fainter, so the bands show as structure, not only as counts.
@@ -308,6 +321,11 @@ const POINT_FRAGMENT = /* glsl */ `
  * divergence-free field and born where a composed density map allows
  * (lib/air.js).
  */
+/** Study 32: the lingering matter's share (AmbientAir `lingering`). */
+function setLingering(u, k) {
+  u.uLingering.value = k
+}
+
 export default function AmbientAir({
   field,
   elevation,
@@ -335,6 +353,22 @@ export default function AmbientAir({
   wispFollow = false,
   // M3: the cue drawn the same wherever the visitor stands (AirWisps `cueGlobal`).
   cueGlobal = false,
+  // E01: the wisps as a medium the visitor is in (AirWisps `medium`).
+  medium = false,
+  // E01 iteration 3: the cue's own air, placed by its puffs (AirWisps `cueGrains`).
+  cueGrains = false,
+  // E01 iteration 4: the cue as folds in a continuous medium (AirWisps `cueVeil`).
+  cueVeil = false,
+  // Study 32 (M4M): the colonies' lingering matter (the resident grains) quieter, so the lifecycle's films,
+  // the only matter the simulation carries through the air, are not lost among them. 1: as before.
+  lingering = 1,
+  // Study 39b (M5R2S): the air's decoration soft and low (no chips, fainter points), and the cue drawn as a
+  // front in the wisps (AirWisps `cueFront`).
+  soft = false,
+  cueFront = false,
+  // Study 42d (M5M4): the wisps laid over the scene as pale air, not screened (AirWisps `over`), so Explore's air
+  // reads over the Habitat's pale ground as it does over Explore's dark one.
+  over = false,
 }) {
   const gl = useThree((s) => s.gl)
   const size = useThree((s) => s.size)
@@ -439,6 +473,8 @@ export default function AmbientAir({
         uScale: { value: 1 },
         uDpr: { value: 1 },
         uDebug: { value: DEBUG ? 1 : 0 },
+        uLingering: { value: 1 },
+        uSoft: { value: 0 },
       },
       vertexShader: POINT_VERTEX,
       fragmentShader: POINT_FRAGMENT,
@@ -487,6 +523,8 @@ export default function AmbientAir({
     if (arrows) updateArrows(arrows, { t: time.current, drift, curl, floor, colonies, colonyData, colony })
 
     const pu = points.material.uniforms
+    setLingering(pu, lingering)
+    pu.uSoft.value = soft ? 1 : 0
     setAir(pu, state)
     if (follow) pu.uCentre.value.set(camera.position.x, camera.position.z)
     pu.uPositions.value = sim.gpu.getCurrentRenderTarget(sim.variable).texture
@@ -517,6 +555,11 @@ export default function AmbientAir({
         cue={cue}
         colonyRef={wispFollow && follow ? nearColonies : null}
         cueGlobal={cueGlobal}
+        cueFront={cueFront}
+        over={over}
+        medium={medium}
+        cueGrains={cueGrains}
+        cueVeil={cueVeil}
       />
       {fragments && <AirFragments floor={floor} time={time} drift={drift} curl={curl} colonyData={colonyData} colony={colony} />}
     </group>

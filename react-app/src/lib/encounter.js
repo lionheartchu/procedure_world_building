@@ -251,7 +251,7 @@ export const RESIDENT = {
   /** A standing resident within this distance of the visitor (units, from near its foot) is the one met. */
   near: 1.6,
   /** The stages in which a resident stands to be met. */
-  stages: ['forming', 'holding', 'receding'],
+  stages: ['forming', 'holding', 'receding', 'dormant'],
   /** The response, slack (tension 0) to taut (1); the rest is ENCOUNTER's. */
   /** It yields only while pressed; when the visitor stops, its return moves them out (Membrane `meet`). */
   pressOnly: true,

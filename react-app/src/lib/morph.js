@@ -75,6 +75,12 @@ export const MORPH = {
   /** The slow record: grid cells across the world, and how often (steps) the cue is laid into it. */
   passageRes: 96,
   passageEvery: 10,
+  /**
+   * Study 39 (opt-in; M5R2S): a resident's own puffs are those of its own colony. Residents are numbered within
+   * their colony, so without this a resident ignores every puff from a resident of the same number anywhere.
+   * Off: as before, for every earlier space.
+   */
+  ownByColony: false,
 }
 
 export class Commons {
@@ -119,7 +125,7 @@ export class Commons {
     let alive = 0
     for (const p of this.puffs) {
       const age = (n - p.born) * dt
-      if (age > K.life + K.ring * dt) continue
+      if (age > p.life + K.ring * dt) continue
       this.puffs[alive++] = p
       if (p.at >= n || p.gone) continue
       this.carryOne(p, n, t, dt, controls, half)
@@ -157,15 +163,21 @@ export class Commons {
    * at world step n, as strong as the matter it carried. If the commons is
    * already past n (another lifecycle ran ahead), it is carried up to now at
    * once, by the same steps: where it is does not depend on who ran first.
+   *
+   * (Study 42, lib/support.js: `kind` 'need', a resident's need breathed into the same air, carrying no matter: `s`
+   * its strength, and `show`, how much it means to see (0..1), which is the display's alone: what a puff tells
+   * the residents and how it is drawn are kept apart. A release's own `show` is set by the display. Releases are
+   * 'release', as before, and only they are gathered as before: see `cueAt`'s `kind`.)
    */
-  emit({ n, x, z, matter, colony, resident }) {
+  emit({ n, x, z, matter, colony, resident, kind = 'release', s = null, show = null, fade = null, life = null }) {
     const K = this.K
-    const p = { id: this.nextId++, born: n, at: n, x0: x, z0: z, s0: matter * K.strength, xs: new Float32Array(K.ring), zs: new Float32Array(K.ring), colony, resident, gone: false }
+    const p = { id: this.nextId++, born: n, at: n, x0: x, z0: z, s0: s ?? matter * K.strength, xs: new Float32Array(K.ring), zs: new Float32Array(K.ring), colony, resident, gone: false, kind, show, fade: fade ?? K.fade, life: life ?? K.life }
     const k = (n % K.ring + K.ring) % K.ring
     p.xs[k] = x
     p.zs[k] = z
     this.puffs.push(p)
-    this.releases.push({ n, x, z, matter, colony, resident })
+    if (kind === 'need') (this.needs ??= []).push({ n, x, z, colony, resident, s: p.s0, show })
+    else this.releases.push({ n, x, z, matter, colony, resident })
     if (this.n > n) {
       const air = this.air.current
       const controls = { drift: air.drift, curl: air.curl }
@@ -181,26 +193,36 @@ export class Commons {
     const age = (m - p.born) * K.step
     const r = K.radius[0] + K.radius[1] * Math.sqrt(Math.max(age, 0))
     // Spread thinner as it widens, and fading.
-    const s = p.s0 * Math.exp(-age / K.fade) * (K.radius[0] / r) ** 2
+    const s = p.s0 * Math.exp(-age / p.fade) * (K.radius[0] / r) ** 2
     return { s, r, age }
   }
 
   /**
    * The cue at (x, z) as it was at world step m, from puffs released at or
-   * before m (excluding `self`, a resident's own), and the direction it came
+   * before m (excluding `self`, a resident's own: by its number, and with
+   * `ownByColony` its colony too, `selfColony`), and the direction it came
    * from (where its strongest part came from, for the display).
+   * (Study 42: of one `kind` only, releases unless asked: a need is not a release, and sets nothing off that a
+   * release does.)
+   * (B03a: with `reach`, a test of a puff's (colony, resident), also how much of it came from those it passes, and
+   * which of them gave most: `cReach`, `topReach`. The cue itself is all of it.)
    */
-  cueAt(x, z, m, self = null) {
+  cueAt(x, z, m, self = null, selfColony = null, kind = 'release', reach = null) {
     const K = this.K
     let c = 0
     // The puff that gave most (a record for the report and display: whose release this was).
     this.top = null
     let topV = 0
+    this.cReach = 0
+    this.topReach = null
+    let topReachV = 0
+    const known = reach ? new Map() : null
     for (const p of this.puffs) {
+      if (p.kind !== kind) continue
       if (p.born > m || p.at < m || m - p.at <= -K.ring) continue
-      if (self && p.resident === self) continue
+      if (self && p.resident === self && (!K.ownByColony || p.colony === selfColony)) continue
       const { s, r, age } = this.shape(p, m)
-      if (age > K.life) continue
+      if (age > p.life) continue
       const k = (m % K.ring + K.ring) % K.ring
       const dx = p.xs[k] - x
       const dz = p.zs[k] - z
@@ -211,6 +233,18 @@ export class Commons {
       if (v > topV) {
         topV = v
         this.top = p
+      }
+      if (reach) {
+        const id = p.colony * 4096 + p.resident
+        let ok = known.get(id)
+        if (ok === undefined) known.set(id, (ok = !!reach(p.colony, p.resident)))
+        if (ok) {
+          this.cReach += v
+          if (v > topReachV) {
+            topReachV = v
+            this.topReach = p
+          }
+        }
       }
     }
     return c
@@ -226,7 +260,7 @@ export class Commons {
     for (const p of this.puffs) {
       if (p.at !== n || p.gone) continue
       const { s, r, age } = this.shape(p, n)
-      if (age > K.life || s < 1e-5) continue
+      if (age > p.life || s < 1e-5) continue
       const gx = (p.xs[k] / size + 0.5) * R - 0.5
       const gz = (p.zs[k] / size + 0.5) * R - 0.5
       const span = Math.ceil((2 * r) / cell)
@@ -247,8 +281,28 @@ export class Commons {
     for (const p of this.puffs) {
       if (p.at !== this.n || p.gone) continue
       const { s, r, age } = this.shape(p, this.n)
-      if (age > K.life) continue
+      if (age > p.life) continue
       yield { p, x: p.xs[k], z: p.zs[k], s, r, age }
+    }
+  }
+
+  /**
+   * Study 39: the puffs as drawn, between the commons' last two steps by `frac` (how far the world is toward its
+   * next, which the lifecycles that step it keep in `this.frac`), so what draws them moves continuously: drawn as
+   * each step left them, they moved, spread and faded in ten jumps a second. A step behind `now()` (a puff let
+   * out in the last step is not yet drawn); otherwise as `now()` gives them.
+   */
+  *drawn(frac = this.frac ?? 0) {
+    const K = this.K
+    const k1 = (this.n % K.ring + K.ring) % K.ring
+    const k0 = ((this.n - 1) % K.ring + K.ring) % K.ring
+    for (const p of this.puffs) {
+      if (p.at !== this.n || p.gone || p.born >= this.n) continue
+      const age = (this.n - 1 + frac - p.born) * K.step
+      if (age > p.life) continue
+      const r = K.radius[0] + K.radius[1] * Math.sqrt(age)
+      const s = p.s0 * Math.exp(-age / p.fade) * (K.radius[0] / r) ** 2
+      yield { p, x: p.xs[k0] + (p.xs[k1] - p.xs[k0]) * frac, z: p.zs[k0] + (p.zs[k1] - p.zs[k0]) * frac, s, r, age }
     }
   }
 }

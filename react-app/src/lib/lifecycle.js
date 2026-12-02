@@ -134,6 +134,133 @@ export const LIFECYCLE = {
 const NOTICE = { cell: 2e-4, take: 0.006, give: 0.002 }
 
 /**
+ * Study 32's longevity proposal (opt-in: the Lifecycle's `weather`; off, the
+ * lifecycle is exactly as before). An old contour weathers: once it has lain
+ * `after` seconds, what it holds above `keeps` of its matter at ending goes
+ * back into the residue where it lies, a share each look (time constant
+ * `tau`). Nothing is made or moved further: the matter is its own, returned
+ * to its own ground, and only the existing rules can form from it. It is not
+ * an arrival (it has lain longer than `rest` already), so it does not reset
+ * the ground's rest. The remnant is the trace that stays.
+ */
+export const WEATHER = { after: 30, tau: 150, keeps: 0.15, reach: 0.45 }
+
+/**
+ * Study 40's lifecycle states (opt-in: the Lifecycle's `dormancy`; off, the lifecycle is exactly as before).
+ *
+ *   - upkeep     a standing resident spends matter to stay standing (a share of its need per second); dormant,
+ *                a little less. What it spends goes into the ground in a ring around its foot.
+ *   - uptake     standing or dormant, it takes up what lies within its reach, up to its need (by its body now,
+ *                not by all it has taken in), but never matter it gave itself: what it spent or released
+ *   - declining  finding less than it spends, its body thins
+ *   - dormant    below `enter` of its need it goes dormant: its hold stops (what is left of it is kept), it lies
+ *                low and gathered, and it reaches further for matter the longer it rests (`reach.grow`)
+ *   - waking     a dormant resident whose body comes back to `leave` (matter found within its reach: a deposit,
+ *                a neighbour's spending) stands again and goes on with its hold
+ *   - spent      below `spent` it ends, as before: a contour holding what is left
+ *   - its films  go only from plenty (`release`); after they have gone, a resident with more than `spent` left
+ *                goes dormant instead of ending (`afterRelease`)
+ *
+ * Nothing is made or lost. No state is a timer: a resident goes dormant, wakes or ends by what its body holds,
+ * which is what it has found and spent. `flow` (its fill's recent rate of change), `shed` and `woke` are
+ * records for the display.
+ */
+export const DORMANCY = {
+  upkeep: { standing: 1 / 2500, dormant: 1 / 3000 },
+  ring: [0.65, 1.3],
+  enter: 0.4,
+  leave: 0.55,
+  spent: 0.12,
+  /** A dormant resident takes up matter at this share of the forming rate (holding: half). */
+  uptake: 0.35,
+  /**
+   * How far it draws matter from (m): standing; and dormant, lying low and gathered, reaching further over its
+   * first `grow` seconds of dormancy. (Forming: the footprint, 0.6.) At once, it found matter its standing reach
+   * had not, and woke within seconds, over and over.
+   */
+  reach: { standing: 0.8, dormant: 1.6, grow: 180 },
+  /** How low a dormant resident lies (its recline), and how fast it moves toward that (s). */
+  lie: 0.5,
+  ease: 8,
+  afterRelease: true,
+  /** It lets its films go only from plenty: once its hold is over and its body is at least this share of its need. */
+  release: 0.7,
+  /** How often (s) its spending is laid in the ground; and the record of its fill's rate of change (s). */
+  every: 1,
+  flowTau: 6,
+}
+
+/**
+ * Study 41's exchange between colonies (opt-in: the Lifecycle's `exchange`, one `Exchange` shared by the world's
+ * lifecycles; with `dormancy`). Off, nothing crosses between colonies, as before.
+ *
+ *   - shared ground  residue lies where the air left it, whichever colony it came from: a resident takes up what
+ *                    lies within its reach from its own colony's residue and its neighbours' alike (never what it
+ *                    gave itself). What it takes from another colony's leaves that colony's account, an export,
+ *                    and is an import here
+ *   - lighter films  a film sinks more slowly and holds its height longer the less it carries (`light`, a range of
+ *                    how much lighter than a usual film, 0.036): so thin films travel further on the same air
+ *   - surplus only   a resident gives only what it holds above its reserve (`reserve` of its need), as films of
+ *                    about `film` each (at most `most`), and stands again after: its reserve is never given
+ *
+ * Transport is only what the air does: where the wind does not carry a colony's films within reach of another's
+ * residents, nothing crosses. Nothing is made or lost: an export and its import are the same matter.
+ */
+export const EXCHANGE = { reserve: 0.6, film: 0.012, most: 10, light: [1, 4] }
+
+/**
+ * Study 43's inheritance (opt-in: the Lifecycle's `inherit`; off, the lifecycle is exactly as before). A new resident
+ * takes its lean from the history of the matter it forms from, not only from how that matter lies now.
+ *
+ *   - the way it came  each film's matter, where it settles, keeps the way the air took it: from where its resident
+ *                      let it go to where it came down. Each cell holds the sum of those ways, weighed by the
+ *                      matter that came each way (`travel`). Taken up, a cell's ways go with its matter, in share
+ *                      (and into the tissue likewise). Matter that came by no air (a resident's spending, support
+ *                      through the ground, a contour weathering) brings no way.
+ *   - its lean         where a resident forms, the ways of the matter within its footprint are summed. How much they
+ *                      agree (`coherence`: their sum over the matter, 1 when all came one way) turns its lean from
+ *                      the deposit's (as before) toward that way, by `lean` at most. Below `least`, the matter came
+ *                      from too many ways (or by none) to say one, and the lean is the deposit's.
+ *
+ * Nothing is made or moved: it is a record the ground keeps of where its matter came from, read once, at forming.
+ */
+export const INHERIT = { lean: 0.85, least: 0.2 }
+
+/**
+ * Study 43 (opt-in: the Lifecycle's `start`): the least matter a place must hold for a resident to start forming
+ * there (LIFECYCLE.start, 0.1, as before). That was about one film's worth when a resident shed most of its body as
+ * four films (Study 10: 0.09–0.18 each). Since Study 41 a resident gives only its surplus, as thin films of about
+ * 0.012, and one release's films come down spread over a few metres: the most any place in a colony gathered in the
+ * first minutes was 0.035–0.09, and nothing could form. `START` is about one release's films come down together.
+ */
+export const START = 0.05
+
+const deg = (a) => Math.round((a * 180) / Math.PI)
+
+/** Study 41: the world's lifecycles together, so that a film settling on another colony's ground is handed to it. */
+export class Exchange {
+  constructor() {
+    this.lives = []
+  }
+
+  join(life) {
+    this.lives.push(life)
+  }
+
+  /** The other colonies' lifecycles near enough to `life`'s that their residue may lie within its residents' reach. */
+  near(life) {
+    if (!this.nearBy) this.nearBy = new Map()
+    let list = this.nearBy.get(life)
+    if (!list) {
+      const c = life.colony
+      list = this.lives.filter((o) => o !== life && Math.hypot(o.colony.x - c.x, o.colony.z - c.z) < c.radius + o.colony.radius + 2 * LIFECYCLE.margin + 3)
+      this.nearBy.set(life, list)
+    }
+    return list
+  }
+}
+
+/**
  * Seconds over which the record of recent uptake forgets: what it holds is
  * the matter taken in the last few seconds, each amount weighed down by
  * exp(-age / RECENT). Kept lazily (value and when it was last added to).
@@ -180,6 +307,20 @@ export function chooseResidents(scatter, colonyIndex = 0) {
   return blooms.filter((b) => !reached(b)).sort((a, b) => b.height - a.height).slice(0, 3)
 }
 
+/** A resident's quantities that change smoothly from step to step, kept as they were before each (for drawing). */
+export const DRAWN = ['unfold', 'recline', 'body', 'contour', 'stageTime', 'taken']
+
+/** Study 40: how far a dormant resident draws from: from its standing reach, further the longer it lies dormant. */
+export function reachOf(r, D) {
+  return D.reach.standing + (D.reach.dormant - D.reach.standing) * Math.min(1, r.stageTime / D.reach.grow)
+}
+
+function keepWas(r) {
+  const w = r.was ?? (r.was = {})
+  for (const k of DRAWN) w[k] = r[k]
+  w.stage = r.stage
+}
+
 export class Lifecycle {
   /**
    * @param world    world data (worldData.js)
@@ -203,8 +344,9 @@ export class Lifecycle {
    *                 (`gather`). None: as before, exactly.
    * @param worldOffset with a commons: this lifecycle's steps at arrival (its age / step)
    */
-  constructor({ world, scatter, history, field, streams, simParams, air, feedback = true, seed = 1, conduit = false, fold = false, colony = 0, holds = LIFECYCLE.firstHolds, airNear = false, commons = null, worldOffset = 0, respond = 'full' }) {
+  constructor({ world, scatter, history, field, streams, simParams, air, feedback = true, seed = 1, conduit = false, fold = false, colony = 0, holds = LIFECYCLE.firstHolds, airNear = false, commons = null, worldOffset = 0, respond = 'full', weather = null, dormancy = null, exchange = null, support = null, inherit = null, start = null, consolidate = null }) {
     this.world = world
+    this.streams = streams
     this.history = history
     this.feedback = feedback
     /**
@@ -215,6 +357,22 @@ export class Lifecycle {
      * (a full one exactly as before; a half-full one needs twice the cue).
      */
     this.respond = respond
+    /** Study 32 (opt-in): old contours weather back into the residue (WEATHER). None: as before. */
+    this.weather = weather ? { ...WEATHER, ...(weather === true ? {} : weather) } : null
+    this.weathered = 0
+    /** Study 40 (opt-in): lifecycle states, dormancy and waking (DORMANCY). None: as before. */
+    this.dormancy = dormancy ? { ...DORMANCY, ...(dormancy === true ? {} : dormancy) } : null
+    this.nextShed = DORMANCY.every
+    /** Study 41 (opt-in, with `dormancy`): matter handed between colonies (EXCHANGE). None: as before. */
+    this.exchange = exchange
+    if (exchange) exchange.join(this)
+    this.imported = 0
+    this.exported = 0
+    /** Study 42 (opt-in, with `exchange` and a commons): a need reaches those who can give (lib/support.js). */
+    this.support = support
+    if (support) support.join(this)
+    this.given = 0
+    this.received = 0
     this.simParams = simParams
     this.air = air
     this.seed = seed | 0
@@ -236,6 +394,21 @@ export class Lifecycle {
     this.bySource = new Map()
     /** When matter last arrived in each cell (simulation seconds). */
     this.arrived = new Float32Array(res * res).fill(-1e9)
+    /**
+     * Accreted Habitat (docs/65-accreted-habitat.md, opt-in; a record only: nothing in the simulation reads it). How
+     * long the matter in each cell has lain, as matter × seconds (`lain`), never more than its present amount could have
+     * given in `hold` seconds: it grows while matter lies in a cell and recedes with it when a resident takes it. Kept
+     * from the colony's first step, so it holds its pre-arrival history too.
+     */
+    this.lainRule = consolidate ? { hold: 1800, every: 1, ...consolidate } : null
+    this.lain = consolidate ? new Float32Array(res * res) : null
+    this.lainEvery = consolidate ? Math.max(1, Math.round(this.lainRule.every / LIFECYCLE.step)) : 0
+    this.lainK = 0
+    /** Study 43 (opt-in): inheritance (INHERIT), and the way each cell's matter came on the air, x and z (`travel`). */
+    this.inherit = inherit ? { ...INHERIT, ...(inherit === true ? {} : inherit) } : null
+    this.travel = this.inherit ? [new Float32Array(res * res), new Float32Array(res * res)] : null
+    /** The least matter a place must hold for a resident to start forming there (Study 43, opt-in: START). */
+    this.start = start ?? LIFECYCLE.start
     /** When matter was last taken up from each cell (a record for the display). */
     this.drawn = new Float32Array(res * res).fill(-1e9)
     /** Matter taken up from each cell lately (recentAt), and when last (records for the display). */
@@ -374,7 +547,24 @@ export class Lifecycle {
       this.stepOnce()
       n++
     }
+    // (Study 39) How far the world is toward its next step, for what draws the shared cue between steps.
+    if (this.commons) this.commons.frac = this.between
+    if (this.support) this.support.frac = this.between
     return n
+  }
+
+  /**
+   * How far it is from its last step toward the next (0..1). The simulation moves in whole steps (0.1 s); what
+   * is drawn of it is drawn between the step before and the last one by this much (`was`), so it moves
+   * continuously. (Study 39: drawn at each step only, every form, film and cue jumped ten times a second.)
+   */
+  get between() {
+    return Math.min(1, Math.max(0, this.acc / LIFECYCLE.step))
+  }
+
+  /** The simulation's time as drawn: a step behind its own, plus how far it is toward the next. */
+  get drawnT() {
+    return this.t - LIFECYCLE.step + this.acc
   }
 
   /** With a commons: the world step this lifecycle is at (0 at arrival). */
@@ -388,14 +578,47 @@ export class Lifecycle {
     this.steps++
     // The shared cue first brought up to this world step (lib/morph.js).
     if (this.commons) this.commons.reach(this.worldStep)
+    // (Study 42) And the tissue between the colonies, on the same clock.
+    if (this.support) this.support.reach(this.worldStep)
+    // As they were before this step: what is drawn goes from here to where the step takes them (`between`).
+    for (const r of this.residents) keepWas(r)
+    for (const f of this.films) {
+      if (!f.was) f.was = [0, 0, 0]
+      f.was[0] = f.p[0]
+      f.was[1] = f.p[1]
+      f.was[2] = f.p[2]
+    }
     for (const r of this.residents) this.live(r, dt)
+    if (this.dormancy && this.t >= this.nextShed - 1e-9) {
+      this.nextShed += this.dormancy.every
+      this.layShed()
+    }
     for (const f of this.films) this.carry(f, dt)
     if (this.conduit) this.circulate(dt)
     if (this.t >= this.nextLook - 1e-9) {
       this.nextLook += LIFECYCLE.look
+      if (this.weather) this.weatherContours(LIFECYCLE.look)
       this.lookForPlace()
     }
     if (this.commons && this.worldStep % this.commons.K.every === 0) this.gather(this.worldStep)
+    if (this.lain && ++this.lainK >= this.lainEvery) {
+      this.lainK = 0
+      this.layLain(this.lainEvery * dt)
+    }
+  }
+
+  /** (Accreted Habitat, a record only.) Each cell's matter-time: what lies there × `dt`, capped by its present amount. */
+  layLain(dt) {
+    const R = this.residual
+    const C = this.lain
+    const hold = this.lainRule.hold
+    for (let c = 0; c < R.length; c++) {
+      const r = R[c]
+      if (r <= 0 && C[c] <= 0) continue
+      const v = C[c] + r * dt
+      const cap = r * hold
+      C[c] = v < cap ? v : cap
+    }
   }
 
   /**
@@ -415,7 +638,7 @@ export class Lifecycle {
         r.cue = 0
         continue
       }
-      const c = this.commons.cueAt(r.desc.p[0], r.desc.p[2], w - K.lag, r.id)
+      const c = this.commons.cueAt(r.desc.p[0], r.desc.p[2], w - K.lag, r.id, this.colony.index)
       const top = this.commons.top
       r.cue = c
       r.dose = (r.dose ?? 0) * keep + c * dt
@@ -424,6 +647,7 @@ export class Lifecycle {
       const fade = Math.exp(-dt / K.reach.memory)
       r.reach[0] *= fade
       r.reach[1] *= fade
+      if (this.support) this.hearNeed(r, w, dt)
       const taking = (r.stage === 'forming' || r.stage === 'holding') && r.taken < K.full * r.need
       if (taking && top && c > 0) {
         const dx = top.x0 - r.desc.p[0]
@@ -461,6 +685,10 @@ export class Lifecycle {
 
   live(r, dt) {
     r.stageTime += dt
+    if (this.dormancy) {
+      this.liveStates(r, dt)
+      return
+    }
     const L = LIFECYCLE
     if (r.stage === 'forming') {
       // It unfolds as far as the matter it has taken up allows.
@@ -515,7 +743,325 @@ export class Lifecycle {
   to(r, stage) {
     r.stage = stage
     r.stageTime = 0
+    // (B02: a dormancy's record, for the drawing: how low it has been in it and how far it has lain. Nothing here
+    // reads them.)
+    if (stage === 'dormant') {
+      r.lowFill = r.body / r.need
+      r.deepest = r.recline
+    }
     this.event('stage', { resident: r.id, stage })
+  }
+
+  /**
+   * Study 40: a resident's life with the lifecycle states (DORMANCY). Forming, receding and releasing are as
+   * before; holding spends and takes up, and may go dormant; a dormant one may wake or end.
+   */
+  liveStates(r, dt) {
+    const L = LIFECYCLE
+    const D = this.dormancy
+    const fill0 = r.body / r.need
+    if (r.stage === 'forming') {
+      if (r.body < r.need) {
+        const got = this.takeUp(r, Math.min(L.uptake * dt, r.need - r.body))
+        r.taken += got
+        r.body += got
+      }
+      r.unfold = Math.min(r.taken / r.need, smoothstep(0, L.form * 0.8, r.stageTime))
+      if (r.stageTime >= L.form) {
+        r.unfold = Math.min(1, r.taken / r.need)
+        this.to(r, 'holding')
+        r.hold = lerp(L.hold[0], L.hold[1], this.random())
+      }
+    } else if (r.stage === 'holding' || r.stage === 'dormant') {
+      const dormant = r.stage === 'dormant'
+      // It takes up what lies under it, up to its need.
+      if (r.body < r.need - 1e-6) {
+        const got = this.takeUp(r, Math.min(L.uptake * (dormant ? D.uptake : 0.5) * dt, r.need - r.body))
+        if (got > 0) {
+          r.taken += got
+          r.body += got
+          r.unfold = Math.max(r.unfold, Math.min(1, r.taken / r.need))
+        }
+      }
+      // And spends to stay as it is.
+      const cost = Math.min(r.body, r.need * (dormant ? D.upkeep.dormant : D.upkeep.standing) * dt)
+      r.body -= cost
+      r.owed = (r.owed ?? 0) + cost
+      const fill = r.body / r.need
+      // (Study 42) Running low, it breathes its need into the air.
+      if (this.support && this.commons) this.callForNeed(r, fill)
+      // It lies as low as it is empty: upright when full, low and gathered when dormant.
+      const low = D.lie * smoothstep(D.leave + 0.1, D.enter - 0.05, fill)
+      r.recline += (low - r.recline) * (1 - Math.exp(-dt / D.ease))
+      if (dormant) {
+        r.lowFill = Math.min(r.lowFill ?? fill, fill)
+        r.deepest = Math.max(r.deepest ?? r.recline, r.recline)
+      }
+      if (!dormant) {
+        if (fill < D.enter) {
+          r.holdLeft = Math.max(0, r.hold - r.stageTime)
+          this.to(r, 'dormant')
+        } else if (r.stageTime >= r.hold && fill >= D.release) this.to(r, 'receding')
+      } else if (fill >= D.leave) {
+        // Matter reached it: it stands again and goes on with its hold.
+        r.woke = (r.woke ?? 0) + 1
+        r.wokeAt = this.t
+        // (A record, like a release's: where matter brought a resident back, for whatever reads the log.)
+        this.event('wake', { resident: r.id, at: [+r.desc.p[0].toFixed(3), +r.desc.p[2].toFixed(3)] })
+        this.to(r, 'holding')
+        r.hold = Math.max(r.holdLeft ?? 0, L.hold[0] * 0.5)
+      } else if (fill <= D.spent) this.endNow(r)
+    } else if (r.stage === 'receding') {
+      r.recline = r.recline0 + (L.lies - r.recline0) * smoothstep(0, L.recede, r.stageTime)
+      if (r.stageTime >= L.recede) {
+        // (Study 41, `exchange`: only what it holds above its reserve, as thin films.)
+        const X = this.exchange ? EXCHANGE : null
+        const surplus = X ? Math.max(0, r.body - X.reserve * r.need) : r.body * L.shed
+        const n = X ? Math.max(1, Math.min(X.most, Math.round(surplus / X.film))) : L.films
+        r.schedule = Array.from({ length: n }, (_, k) => L.release * (0.1 + (0.8 * (k + 0.5 * this.random())) / n))
+        r.shedTotal = surplus
+        r.filmCount = n
+        this.to(r, 'releasing')
+      }
+    } else if (r.stage === 'releasing') {
+      r.recline = L.lies + (0.95 - L.lies) * smoothstep(0, L.release, r.stageTime)
+      while (r.schedule.length && r.schedule[0] <= r.stageTime) {
+        r.schedule.shift()
+        this.release(r, r.shedTotal / (r.filmCount ?? L.films))
+      }
+      if (r.stageTime >= L.release) {
+        // (Study 41: having given only its surplus, it stands again, its reserve kept.)
+        if (this.exchange && r.body / r.need >= D.enter) {
+          this.to(r, 'holding')
+          r.hold = lerp(L.hold[0], L.hold[1], this.random())
+        } else if (D.afterRelease && r.body / r.need > D.spent) {
+        // With something left, it lies dormant: it can live again if matter reaches it.
+          r.holdLeft = 0
+          this.to(r, 'dormant')
+        } else this.endNow(r)
+      }
+    }
+    if (r.stage === 'receding' && r.stageTime === 0) r.recline0 = r.recline
+    // A record for the display: how fast its fill is changing (eased).
+    const k = 1 - Math.exp(-dt / D.flowTau)
+    r.flow = (r.flow ?? 0) + ((r.body / r.need - fill0) / dt - (r.flow ?? 0)) * k
+  }
+
+  /**
+   * Study 42 (lib/support.js): a resident standing or dormant below SUPPORT.call of its need breathes that need
+   * into the air (the commons, kind 'need': no matter), at once, then less often and more faintly, and falls
+   * silent; still in need after a long silence, it may call again. Above `quiet` its calling is over.
+   */
+  callForNeed(r, fill) {
+    const S = this.support.S
+    if (fill >= S.quiet) {
+      r.calling = null
+      return
+    }
+    if (fill >= S.call) return
+    let c = r.calling
+    if (!c || (c.k >= S.calls.most && this.t - c.last >= S.calls.again)) c = r.calling = { since: this.t, next: this.t, k: 0, last: this.t }
+    if (c.k >= S.calls.most || this.t < c.next) return
+    const D = this.dormancy
+    const need = Math.min(1, Math.max(0, (S.call - fill) / (S.call - D.spent)))
+    const strength = S.strength * (0.4 + 0.6 * need) * S.fade ** c.k
+    // From its crest, which lies further out and lower the more it lies.
+    const d = r.desc
+    const out = d.height * (r.recline ?? 0) * 0.6
+    const x = d.p[0] + Math.cos(d.lean) * out
+    const z = d.p[2] + Math.sin(d.lean) * out
+    const show = c.k === 0 ? 0.6 + 0.4 * need : (0.35 + 0.3 * need) * S.fade ** c.k
+    this.commons.emit({ n: this.worldStep, x, z, matter: 0, colony: this.colony.index, resident: r.id, kind: 'need', s: strength, show, ...S.puff })
+    if (c.k === 0) this.event('need', { resident: r.id, fill: +fill.toFixed(3), at: [+x.toFixed(3), +z.toFixed(3)] })
+    r.calledAt = this.t
+    c.k++
+    c.last = this.t
+    c.next = this.t + S.calls.first * S.calls.grow ** c.k
+  }
+
+  /**
+   * Study 42: a standing resident with plenty gathers the need the air brings it (as it was LAG steps ago, as
+   * every cue is read), and forgets it. Past SUPPORT.threshold it gives what it holds above its reserve to the
+   * resident whose need gave most here, through the tissue in the ground (lib/support.js), and rests a while.
+   */
+  hearNeed(r, w, dt) {
+    const S = this.support.S
+    r.needDose = (r.needDose ?? 0) * Math.exp(-dt / S.forget)
+    // (B03a, `reachable`: it perceives every need (its `needCue` and `needDose`, as E01 draws them), and gathers apart
+    // what it hears of needs its tissue reaches: only those can it answer.)
+    if (S.reachable) r.reachDose = (r.reachDose ?? 0) * Math.exp(-dt / S.forget)
+    if (r.stage !== 'holding') return
+    const K = this.commons.K
+    const reach = S.reachable ? (colony, resident) => this.support.reachable(this, { colony, resident }) : null
+    const c = this.commons.cueAt(r.desc.p[0], r.desc.p[2], w - K.lag, r.id, this.colony.index, 'need', reach)
+    const top = reach ? this.commons.topReach : this.commons.top
+    r.needCue = c
+    r.needDose += c * dt
+    if (reach) r.reachDose += this.commons.cReach * dt
+    if (top && (reach ? this.commons.cReach : c) > 0) r.heard = { colony: top.colony, resident: top.resident }
+    if (r.body / r.need < S.gives || this.t < (r.restUntil ?? 0) || (reach ? r.reachDose : r.needDose) < S.threshold || !r.heard) return
+    const amount = Math.min(S.most, r.body - S.reserve * r.need)
+    if (amount < S.least) return
+    const parcel = this.support.send(this, r, r.heard, amount, w)
+    // (The needy resident has ended, or the tissue does not reach it: it keeps what it has, and listens again later.)
+    if (!parcel) {
+      r.restUntil = this.t + 20
+      r.heard = null
+      return
+    }
+    r.body -= amount
+    r.gave = (r.gave ?? 0) + amount
+    r.sentAt = this.t
+    this.given += amount
+    r.restUntil = this.t + S.rest
+    r.needDose = 0
+    if (S.reachable) r.reachDose = 0
+    this.event('give', { resident: r.id, to: { ...r.heard }, matter: +amount.toFixed(4), parcel: parcel.id })
+  }
+
+  /**
+   * Study 42: a standing resident still hearing a need (its gathered need above half the threshold, within the
+   * time it remembers it) sends what it spends, gathered until there is SUPPORT.trickle of it, to that need
+   * through the tissue. Returns what is still to be laid in the ground: all of it, when it hears none, or the
+   * need's resident has ended, or the tissue does not reach it.
+   */
+  spendToNeed(r, amount) {
+    const S = this.support.S
+    // (Not while it is calling itself: two residents low enough to call sent each other what they spent.)
+    // (B03a, `reachable`: only toward a need its tissue reaches: nothing gathered for one it cannot.)
+    const hearing = r.stage === 'holding' && r.body / r.need >= S.call && r.heard && ((S.reachable ? r.reachDose : r.needDose) ?? 0) >= 0.5 * S.threshold
+    if (!hearing) {
+      const kept = (r.toGive ?? 0) + amount
+      r.toGive = 0
+      return kept
+    }
+    r.toGive = (r.toGive ?? 0) + amount
+    if (r.toGive < S.trickle) return 0
+    const parcel = this.support.send(this, r, r.heard, r.toGive, this.worldStep, 'spent')
+    if (!parcel) {
+      const kept = r.toGive
+      r.toGive = 0
+      r.heard = null
+      return kept
+    }
+    this.given += r.toGive
+    r.gave = (r.gave ?? 0) + r.toGive
+    r.sentAt = this.t
+    this.event('give', { resident: r.id, to: { ...r.heard }, matter: +r.toGive.toFixed(4), parcel: parcel.id, spent: true })
+    r.toGive = 0
+    return 0
+  }
+
+  /**
+   * Study 42: what the tissue brought comes out into the ground at the needy resident's foot, as residue (its
+   * source, the colony that gave it), for it to take up as it takes up any.
+   */
+  receiveSupport(q) {
+    const { res, cell, residual } = this
+    const [x, , z] = q.p
+    const R = this.support.S.spread
+    const [ci, cj] = this.cellOf(x, z)
+    const span = Math.ceil(R / cell)
+    const cells = []
+    let sum = 0
+    for (let j = Math.max(0, Math.floor(cj) - span); j <= Math.min(res - 1, Math.ceil(cj) + span); j++) {
+      for (let i = Math.max(0, Math.floor(ci) - span); i <= Math.min(res - 1, Math.ceil(ci) + span); i++) {
+        const d = Math.hypot(i - ci, j - cj) * cell
+        if (d < R) {
+          const w = 1 - (d / R) ** 2
+          cells.push(j * res + i, w)
+          sum += w
+        }
+      }
+    }
+    if (sum <= 0) {
+      const i = Math.max(0, Math.min(res - 1, Math.round(ci)))
+      const j = Math.max(0, Math.min(res - 1, Math.round(cj)))
+      cells.push(j * res + i, 1)
+      sum = 1
+    }
+    const key = `support from colony ${q.origin}`
+    let theirs = this.bySource.get(key)
+    if (!theirs) this.bySource.set(key, (theirs = new Float32Array(residual.length)))
+    for (let k = 0; k < cells.length; k += 2) {
+      const m = (q.amount * cells[k + 1]) / sum
+      residual[cells[k]] += m
+      theirs[cells[k]] += m
+      this.arrived[cells[k]] = this.t
+    }
+    // B03a (`keepFor`): it lies in the one ground, but for a while it is its addressee's alone to take up (`takeUp`).
+    const RS = this.support.S.keepFor
+    if (RS > 0) {
+      const at = []
+      const left = []
+      for (let k = 0; k < cells.length; k += 2) {
+        at.push(cells[k])
+        left.push((q.amount * cells[k + 1]) / sum)
+      }
+      ;(this.reserved ??= []).push({ key, to: q.to.resident, cells: at, left, until: this.t + RS, parcel: q.id })
+    }
+    this.version++
+    this.received += q.amount
+    const r = this.residents.find((o) => o.id === q.to.resident)
+    if (r) {
+      r.supportedAt = this.t
+      r.supportIn = (r.supportIn ?? 0) + q.amount
+    }
+    this.event('arrive', { resident: q.to.resident, from: { ...q.from }, matter: +q.amount.toFixed(4), parcel: q.id, at: [+x.toFixed(3), +z.toFixed(3)] })
+  }
+
+  /** What did not leave stays where it lay: a contour. */
+  endNow(r) {
+    r.contour = r.body
+    r.contour0 = r.body
+    r.body = 0
+    this.to(r, 'ended')
+  }
+
+  /** Study 40: what the standing residents have spent goes into the ground in a ring around each one's foot. */
+  layShed() {
+    const D = this.dormancy
+    const { res, cell, residual } = this
+    const [a, b] = D.ring
+    let laid = false
+    for (const r of this.residents) {
+      let amount = r.owed ?? 0
+      if (amount <= 1e-9) continue
+      r.owed = 0
+      // (Study 42) Standing, and hearing a need: what it spends goes to that need through its root, not into the
+      // ground around it. It gives nothing it would not have spent.
+      if (this.support) amount = this.spendToNeed(r, amount)
+      if (amount <= 1e-9) continue
+      const [x, , z] = r.desc.p
+      const [ci, cj] = this.cellOf(x, z)
+      const span = Math.ceil(b / cell)
+      const cells = []
+      let sum = 0
+      for (let j = Math.max(0, Math.floor(cj) - span); j <= Math.min(res - 1, Math.ceil(cj) + span); j++) {
+        for (let i = Math.max(0, Math.floor(ci) - span); i <= Math.min(res - 1, Math.ceil(ci) + span); i++) {
+          const d = Math.hypot(i - ci, j - cj) * cell
+          const w = smoothstep(a - 0.08, a + 0.08, d) * (1 - smoothstep(b - 0.15, b, d))
+          if (w > 0) {
+            cells.push(j * res + i, w)
+            sum += w
+          }
+        }
+      }
+      if (sum <= 0) {
+        r.body += amount
+        continue
+      }
+      let mine = this.bySource.get(r.id)
+      if (!mine) this.bySource.set(r.id, (mine = new Float32Array(residual.length)))
+      for (let k = 0; k < cells.length; k += 2) {
+        const m = (amount * cells[k + 1]) / sum
+        residual[cells[k]] += m
+        mine[cells[k]] += m
+      }
+      r.shed = (r.shed ?? 0) + amount
+      laid = true
+    }
+    if (laid) this.version++
   }
 
   /** A film comes away from a lying resident, carrying `matter` of its body. */
@@ -559,6 +1105,8 @@ export class Lifecycle {
       lift: up,
       age: 0,
       matter,
+      // Where it left (Study 43: the way its matter goes is from here).
+      from0: [x, z],
       size: 0.4 + 0.18 * this.random(),
       seed: this.random() * 100,
       state: 'flight',
@@ -581,10 +1129,12 @@ export class Lifecycle {
     const held = air.colony > 0 && this.colonyAir.obstacles.length ? { strength: air.colony, obstacles: this.colonyAir.obstacles } : null
     // It loses its lift as it goes: the air's own pull to a height (air.js)
     // draws it down as that height falls away; and it is heavier than dust.
-    const pref = f.lift * Math.exp(-f.age / LIFECYCLE.lift)
+    // (Study 41, `exchange`: the less it carries, the longer it holds its height and the slower it sinks.)
+    const light = this.exchange ? Math.min(EXCHANGE.light[1], Math.max(EXCHANGE.light[0], 0.036 / Math.max(f.matter, 1e-4))) : 1
+    const pref = f.lift * Math.exp(-f.age / (LIFECYCLE.lift * light))
     const v = airVelocity(f.p, pref, this.t, controls, this.floor, held)
     const k = LIFECYCLE.airSpeed
-    f.v = [v[0] * k, v[1] * k - LIFECYCLE.sink, v[2] * k]
+    f.v = [v[0] * k, v[1] * k - LIFECYCLE.sink / light, v[2] * k]
     f.p[0] += f.v[0] * dt
     f.p[1] += f.v[1] * dt
     f.p[2] += f.v[2] * dt
@@ -613,11 +1163,30 @@ export class Lifecycle {
       this.consolidate(this.fresh, LIFECYCLE.consolidate)
       let mine = this.bySource.get(f.from)
       if (!mine) this.bySource.set(f.from, (mine = new Float32Array(this.residual.length)))
+      // (Study 43, `inherit`: the way the air took it, from where it left to here, kept with its matter.)
+      const T = this.travel
+      const wx = f.p[0] - f.from0[0]
+      const wz = f.p[2] - f.from0[1]
+      const wl = Math.hypot(wx, wz)
+      const way = T && wl > 1e-3 ? [wx / wl, wz / wl] : null
+      // (A01) Where its matter went, kept with the film for the display (the residue shows it as the film is drawn
+      // passing into the ground: lib/flocLanding.js). Nothing here reads it.
+      const cells = []
+      const amounts = []
       for (let i = 0; i < this.residual.length; i++) {
         if (this.fresh[i] > 1e-6) this.arrived[i] = this.t
         this.residual[i] += this.fresh[i]
         mine[i] += this.fresh[i]
+        if (way && this.fresh[i] > 0) {
+          T[0][i] += this.fresh[i] * way[0]
+          T[1][i] += this.fresh[i] * way[1]
+        }
+        if (this.fresh[i] > 0) {
+          cells.push(i)
+          amounts.push(this.fresh[i])
+        }
       }
+      f.laid = { cells: Int32Array.from(cells), amounts: Float32Array.from(amounts) }
       this.fresh.fill(0)
       this.version++
     } else {
@@ -724,6 +1293,39 @@ export class Lifecycle {
     }
   }
 
+  /** Study 43: a share of a cell's matter has gone (taken up, or into the tissue); the ways it came go with it. */
+  forgetWay(c, share) {
+    const keep = Math.max(0, 1 - share)
+    this.travel[0][c] *= keep
+    this.travel[1][c] *= keep
+  }
+
+  /**
+   * Study 43 (`inherit`): the lean a new resident takes from the history of the matter at its place (INHERIT): from
+   * `lx`, `lz` (the deposit's lean, as before) toward the way that matter came, as far as those ways agree. A record
+   * of what it read, for the log.
+   */
+  inheritedLean(site, lx, lz) {
+    const I = this.inherit
+    let ax = 0
+    let az = 0
+    let m = 0
+    this.footprint(site.x, site.z, LIFECYCLE.footprint, (c, w) => {
+      ax += this.travel[0][c] * w
+      az += this.travel[1][c] * w
+      m += this.residual[c] * w
+    })
+    const a = Math.hypot(ax, az)
+    const coherence = m > 1e-9 ? Math.min(1, a / m) : 0
+    const before = Math.atan2(lz, lx)
+    const record = { way: a > 1e-9 ? deg(Math.atan2(az, ax)) : null, coherence: +coherence.toFixed(2), before: deg(before) }
+    if (coherence < I.least) return { lean: before, record: { ...record, lean: deg(before) } }
+    const k = I.lean * coherence
+    const bl = Math.hypot(lx, lz) || 1
+    const lean = Math.atan2((lz / bl) * (1 - k) + (az / a) * k, (lx / bl) * (1 - k) + (ax / a) * k)
+    return { lean, record: { ...record, lean: deg(lean) } }
+  }
+
   /** The matter within a footprint, by where it came from. */
   provenance(x, z) {
     const out = {}
@@ -743,6 +1345,60 @@ export class Lifecycle {
   }
 
   /**
+   * B03a (`keepFor`): what this ground still keeps for its addressees, other than resident `r` (all of it for a
+   * resident of another colony: `r` null), by cell, and by source and cell (each no more than the source holds
+   * there), or null. A gift is kept until its time is up, or its addressee has ended, or it has all been taken;
+   * what was not taken is then the ground's (`unclaimed`, a record).
+   */
+  keptFor(r) {
+    const list = this.reserved
+    if (!list?.length) return null
+    if (this.keptAt !== this.t) {
+      this.keptAt = this.t
+      this.reserved = list.filter((q) => {
+        const alive = this.residents.some((o) => o.id === q.to && o.stage !== 'ended')
+        const left = q.left.reduce((a, m) => a + m, 0)
+        if (q.until > this.t && alive && left > 1e-9) return true
+        this.unclaimed = (this.unclaimed ?? 0) + left
+        return false
+      })
+    }
+    const by = new Map()
+    for (const q of this.reserved) {
+      if (r && q.to === r.id) continue
+      const g = this.bySource.get(q.key)
+      if (!g) continue
+      let at = by.get(q.key)
+      if (!at) by.set(q.key, (at = new Map()))
+      for (let i = 0; i < q.cells.length; i++) if (q.left[i] > 0) at.set(q.cells[i], (at.get(q.cells[i]) ?? 0) + q.left[i])
+    }
+    if (!by.size) return null
+    const total = new Map()
+    for (const [key, at] of by) {
+      const g = this.bySource.get(key)
+      for (const [c, m] of at) {
+        const v = Math.min(m, Math.max(0, g[c]))
+        at.set(c, v)
+        total.set(c, (total.get(c) ?? 0) + v)
+      }
+    }
+    return { total, by }
+  }
+
+  /** B03a (`keepFor`): resident `r` took `part` of source `key` at cell `c`: what was kept for it there, first. */
+  useKept(r, key, c, part) {
+    for (const q of this.reserved) {
+      if (q.to !== r.id || q.key !== key || part <= 0) continue
+      const i = q.cells.indexOf(c)
+      if (i < 0 || q.left[i] <= 0) continue
+      const used = Math.min(q.left[i], part)
+      q.left[i] -= used
+      part -= used
+      this.claimed = (this.claimed ?? 0) + used
+    }
+  }
+
+  /**
    * Take up to `amount` of matter from the ground under a forming resident:
    * from the residual (each cell in proportion to what it holds and how
    * central it is) and from old contours whose place it stands on. Returns
@@ -751,24 +1407,47 @@ export class Lifecycle {
   takeUp(r, amount) {
     const { residual } = this
     const [x, , z] = r.desc.p
-    const R = LIFECYCLE.footprint
+    // (Study 40, `dormancy`: standing it draws from a little further, dormant much further; never what it gave.)
+    const D = this.dormancy
+    const R = D ? (r.stage === 'dormant' ? reachOf(r, D) : r.stage === 'holding' ? D.reach.standing : LIFECYCLE.footprint) : LIFECYCLE.footprint
+    const own = D ? this.bySource.get(r.id) : null
     // A contour gives up only part of itself: its trace remains.
     const spare = (o) => Math.max(0, o.contour - LIFECYCLE.keeps * o.contour0)
     const contours = this.residents.filter((o) => o.stage === 'ended' && spare(o) > 1e-6 && Math.hypot(o.desc.p[0] - x, o.desc.p[2] - z) < R + 0.4 * o.desc.height)
+    // (B03a, `keepFor`: what came out for another, while it is still theirs, is not there for it.)
+    const kept = this.keptFor(r)
+    const keptAt = (c) => (kept ? (kept.total.get(c) ?? 0) : 0)
     let pool = 0
     const cells = []
     this.footprint(x, z, R, (c, w) => {
-      const m = residual[c] * w
+      const m = Math.max(0, (own ? residual[c] - own[c] : residual[c]) - keptAt(c)) * w
       if (m > 1e-9) {
         cells.push([c, m])
         pool += m
       }
     })
+    // (Study 41, `exchange`: residue another colony's films left within its reach is there for it too.)
+    const foreign = []
+    let foreignPool = 0
+    if (this.exchange) {
+      for (const other of this.exchange.near(this)) {
+        const g = other.residual
+        // (B03a: what that ground keeps for its own addressees is not there for it either.)
+        const ko = other.keptFor(null)
+        other.footprint(x, z, R, (c, w) => {
+          const m = Math.max(0, g[c] - (ko ? (ko.total.get(c) ?? 0) : 0)) * w
+          if (m > 1e-9) {
+            foreign.push([other, c, m, ko])
+            foreignPool += m
+          }
+        })
+      }
+    }
     const contourPool = contours.reduce((s, o) => s + spare(o), 0)
     // With the shared conduit: what its colony's hub has drawn from the tissue.
     const site = this.conduit ? this.siteFor(r.desc.colony) : null
     const pocketPool = site ? this.pocketAt(site, x, z) : 0
-    const total = pool + contourPool + pocketPool
+    const total = pool + foreignPool + contourPool + pocketPool
     if (total <= 1e-9) return 0
     const got = Math.min(amount, total)
     const k = got / total
@@ -778,19 +1457,54 @@ export class Lifecycle {
     r.inflowAt = this.t
     r.takenFrom = r.takenFrom ?? {}
     for (const [c, m] of cells) {
-      // Each source gives up the same share of what it holds in this cell.
-      const share = (m * k) / residual[c]
+      // Each source gives up the same share of what it holds in this cell (its own, none: Study 40; nor what is kept
+      // for another: B03a).
+      const share = (m * k) / Math.max(1e-12, (own ? residual[c] - own[c] : residual[c]) - keptAt(c))
       for (const [id, g] of this.bySource) {
-        const part = g[c] * share
+        if (g === own) continue
+        const part = Math.max(0, g[c] - (kept ? (kept.by.get(id)?.get(c) ?? 0) : 0)) * share
         if (part > 0) {
           g[c] -= part
           r.takenFrom[`residue of #${id}`] = (r.takenFrom[`residue of #${id}`] ?? 0) + part
+          if (this.reserved?.length) this.useKept(r, id, c, part)
         }
       }
+      if (this.travel) this.forgetWay(c, (m * k) / residual[c])
       residual[c] -= m * k
       if ((m * k) / dt > NOTICE.cell) this.drawn[c] = this.t
       this.uptake[c] = recentAt(this.uptake[c], this.uptakeAt[c], this.t) + m * k
       this.uptakeAt[c] = this.t
+    }
+    // (Study 41: what it takes from another colony's residue leaves that colony's account: an export there, an
+    // import here.)
+    let fromAbroad = 0
+    for (const [other, c, m, ko] of foreign) {
+      const take = m * k
+      const share = take / Math.max(1e-12, other.residual[c] - (ko ? (ko.total.get(c) ?? 0) : 0))
+      for (const [id, g] of other.bySource) {
+        const part = Math.max(0, g[c] - (ko ? (ko.by.get(id)?.get(c) ?? 0) : 0)) * share
+        if (part > 0) {
+          g[c] -= part
+          const key = `residue of colony ${other.colony.index} #${id}`
+          r.takenFrom[key] = (r.takenFrom[key] ?? 0) + part
+        }
+      }
+      if (other.travel) other.forgetWay(c, take / other.residual[c])
+      other.residual[c] -= take
+      other.exported += take
+      other.version++
+      fromAbroad += take
+    }
+    if (fromAbroad > 0) {
+      this.imported += fromAbroad
+      r.imported = (r.imported ?? 0) + fromAbroad
+      // A record, now and then (each time another ~0.005 has come in): where matter from another colony was taken up.
+      r.importLog = (r.importLog ?? 0) + fromAbroad
+      if (r.importLog >= 0.005) {
+        const by = new Set(foreign.map((q) => q[0].colony.index))
+        this.event('import', { resident: r.id, from: [...by], matter: +r.importLog.toFixed(4), at: [+x.toFixed(3), +z.toFixed(3)] })
+        r.importLog = 0
+      }
     }
     for (const o of contours) {
       const part = spare(o) * k
@@ -927,6 +1641,7 @@ export class Lifecycle {
             this.toTissue(n, id, part)
           }
         }
+        if (this.travel) this.forgetWay(c, share)
         this.residual[c] -= a
         this.seeped += a
         moved = true
@@ -1036,12 +1751,12 @@ export class Lifecycle {
         }
       }
       // A pocket holding enough to form from, since when (the rest rule).
-      if (p.matter >= LIFECYCLE.start) {
+      if (p.matter >= this.start) {
         if (p.heldSince === null) {
           p.heldSince = this.t
           this.event('arrive', { colony: site.colony.index, matter: +p.matter.toFixed(4), on: this.pocketSources(site) })
         }
-      } else if (p.matter < LIFECYCLE.start * 0.8) p.heldSince = null
+      } else if (p.matter < this.start * 0.8) p.heldSince = null
     }
 
     // Use: a path thickens with what passes along it, and thins back toward
@@ -1173,6 +1888,48 @@ export class Lifecycle {
    * rises there and leans out from the deposit. If nothing qualifies,
    * nothing forms.
    */
+  /**
+   * Study 32 (opt-in): each old contour that has lain long enough returns a
+   * share of what it holds above its remnant to the residue under where it
+   * lies, spread as a footprint over its lying length, recorded as its own.
+   */
+  weatherContours(dt) {
+    const W = this.weather
+    const k = 1 - Math.exp(-dt / W.tau)
+    let moved = false
+    for (const r of this.residents) {
+      if (r.stage !== 'ended' || r.stageTime < W.after) continue
+      const spare = r.contour - W.keeps * r.contour0
+      if (spare <= 1e-7) continue
+      const d = r.desc
+      // Where it lies: from its foot along its lean, about as far as it is tall.
+      const along = 0.45 * d.height
+      const x = d.p[0] + Math.cos(d.lean) * along
+      const z = d.p[2] + Math.sin(d.lean) * along
+      const R = Math.max(0.3, W.reach * d.height)
+      let sum = 0
+      this.footprint(x, z, R, (c, w) => (sum += w))
+      if (sum <= 0) continue
+      const a = spare * k
+      let mine = this.bySource.get(r.id)
+      if (!mine) this.bySource.set(r.id, (mine = new Float32Array(this.residual.length)))
+      this.footprint(x, z, R, (c, w) => {
+        const m = (a * w) / sum
+        this.residual[c] += m
+        mine[c] += m
+      })
+      r.contour -= a
+      r.weatheredAt = this.t
+      if (!r.weatherBegan) {
+        r.weatherBegan = this.t
+        this.event('weather', { resident: r.id, at: [+x.toFixed(2), +z.toFixed(2)], spare: +spare.toFixed(4) })
+      }
+      this.weathered += a
+      moved = true
+    }
+    if (moved) this.version++
+  }
+
   lookForPlace() {
     // A summed-area table of the residual, so a place that cannot hold
     // enough is passed over before its matter is weighed (the same choice,
@@ -1217,10 +1974,10 @@ export class Lifecycle {
       const [ci, cj] = this.cellOf(c.x, c.z)
       const k = Math.ceil(span / this.cell) + 1
       let near = site.pocket.matter
-      for (let j = Math.max(0, Math.floor(cj) - k); j <= Math.min(this.res - 1, Math.ceil(cj) + k) && near < L.start; j++) {
+      for (let j = Math.max(0, Math.floor(cj) - k); j <= Math.min(this.res - 1, Math.ceil(cj) + k) && near < this.start; j++) {
         for (let i = Math.max(0, Math.floor(ci) - k); i <= Math.min(this.res - 1, Math.ceil(ci) + k); i++) near += this.residual[j * this.res + i]
       }
-      if (near < L.start) return
+      if (near < this.start) return
     }
     const world = this.world
     const reach = c.radius + L.margin
@@ -1232,12 +1989,12 @@ export class Lifecycle {
         if (Math.hypot(x - c.x, z - c.z) > reach) continue
         // Each colony looks only on its own ground: nearer it than any other.
         if (this.sites.length > 1 && this.sites.some((o) => o !== site && Math.hypot(x - o.colony.x, z - o.colony.z) < Math.hypot(x - c.x, z - c.z))) continue
-        if (this.matterBound(x, z, L.footprint) + site.pocket.matter < L.start) continue
+        if (this.matterBound(x, z, L.footprint) + site.pocket.matter < this.start) continue
         // What lies here: residue, and (with the shared conduit) what the
         // colony's hub has drawn from the tissue.
         const fromPocket = this.pocketAt(site, x, z)
         const m = this.matterAt(x, z) + fromPocket
-        if (m < L.start) continue
+        if (m < this.start) continue
         const [u, v] = world.toUV(x, z)
         if (u < 0.02 || u > 0.98 || v < 0.02 || v > 0.98) continue
         world.sample(u, v, d)
@@ -1289,6 +2046,8 @@ export class Lifecycle {
     const out = gl > 1e-6 ? [-site.g[0] / gl, -site.g[1] / gl] : lean
     const lx = out[0] * 0.75 + lean[0] * 0.25
     const lz = out[1] * 0.75 + lean[1] * 0.25
+    // (Study 43, `inherit`: and the way the matter it forms from came, as far as it agrees.)
+    const inherited = this.inherit ? this.inheritedLean(site, lx, lz) : null
     const rc = Math.hypot(site.x - c.x, site.z - c.z)
     const H = home.anchor?.height ?? 2.5
     const h = Math.max(0.6, H * lerp(0.48, 0.2, Math.min(1, rc / c.radius)) * (0.9 + 0.2 * this.random()))
@@ -1299,7 +2058,7 @@ export class Lifecycle {
       role: 'secondary',
       colony: c.index,
       p: [site.x, this.groundAt(site.x, site.z), site.z],
-      lean: Math.atan2(lz, lx),
+      lean: inherited ? inherited.lean : Math.atan2(lz, lx),
       height: h,
       crests: two ? 2 : 1,
       width: h * (two ? 1.4 : 0.85),
@@ -1311,6 +2070,9 @@ export class Lifecycle {
       seed: (this.seed * 31 + cellIndex * 7919 + this.nextId * 104729) % 1000003,
     }
     const r = this.makeResident(desc, { stage: 'forming', body: 0, need: LIFECYCLE.bodyPerHeight * h, unfold: 0, origin: 'formed' })
+    const on = this.provenance(site.x, site.z)
+    // (Study 43: what it inherited, and from whose matter: a record.)
+    if (inherited) r.lineage = { ...inherited.record, on }
     this.residents.push(r)
     this.event('form', {
       resident: r.id,
@@ -1320,7 +2082,8 @@ export class Lifecycle {
       lean: +((desc.lean * 180) / Math.PI).toFixed(0),
       height: +h.toFixed(3),
       need: +r.need.toFixed(3),
-      on: this.provenance(site.x, site.z),
+      on,
+      ...(inherited ? { inherited: inherited.record } : {}),
       ...(site.fromPocket > 1e-6 ? { colony: c.index, viaTissue: this.share(home, site.fromPocket) } : {}),
     })
   }
@@ -1340,15 +2103,18 @@ export class Lifecycle {
     let bodies = 0
     let contours = 0
     for (const r of this.residents) {
-      bodies += r.body
+      // (Study 40: what it has spent and not yet laid in the ground is still counted with it.)
+      bodies += r.body + (r.owed ?? 0) + (r.toGive ?? 0)
       contours += r.contour
     }
     let flight = 0
     for (const f of this.films) if (f.state === 'flight') flight += f.matter
     let residual = 0
     for (const v of this.residual) residual += v
-    const out = this.lost + this.unrecorded
-    if (!this.conduit) return { bodies, flight, residual, contours, out, total: bodies + flight + residual + contours + out }
+    // (Study 41: what this colony has handed to another is out of its account; what it was handed is in its residue.)
+    // (Study 42: what it gave into the tissue is out too; what the tissue brought it is in its residue, `received`.)
+    const out = this.lost + this.unrecorded + this.exported + this.given
+    if (!this.conduit) return { bodies, flight, residual, contours, out, imported: this.imported, exported: this.exported, given: this.given, received: this.received, total: bodies + flight + residual + contours + out }
     // With the shared conduit: in the tissue, and in the colonies' pockets.
     let tissue = 0
     for (const g of this.inTissue.values()) for (let n = 0; n < this.conduit.count; n++) tissue += g[n]

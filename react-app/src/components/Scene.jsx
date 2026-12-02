@@ -1,4 +1,5 @@
-import { Canvas } from '@react-three/fiber'
+import { useEffect } from 'react'
+import { Canvas, useThree } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import CanvasCapture from './CanvasCapture'
 import Terrain, { FIELD_SIZE } from './Terrain'
@@ -6,6 +7,18 @@ import Atmosphere from './Atmosphere'
 import AmbientAir from './AmbientAir'
 
 const DEEP_INDIGO = '#0B0E1E'
+
+/**
+ * X01 (`profile.exposure`, the Habitat's looks only): the tone mapping's exposure. Unset, 1, as everywhere before.
+ * The sky dome and fog are not tone-mapped, so this sets the world's forms and ground against its sky.
+ */
+function Exposure({ value }) {
+  const gl = useThree((s) => s.gl)
+  useEffect(() => {
+    gl.toneMappingExposure = value ?? 1
+  }, [gl, value])
+  return null
+}
 // Haze is deliberately lighter than the background: distance dissolves into a
 // pale violet rather than into black, which is what separates the depth layers.
 const HAZE = '#262B4F'
@@ -57,6 +70,7 @@ export default function Scene({
       <directionalLight position={[10, 4, 12]} intensity={0.5} color="#565C96" />
 
       <CanvasCapture onReady={onCapture} />
+      <Exposure value={profile.exposure} />
 
       {/* The habitat's own air (AmbientAir) replaces the old motes here. */}
       <Atmosphere motes={!air} sky={profile.sky ?? null} />

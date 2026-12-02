@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { buildScatterGeometry, buildStreamDebug } from '../lib/traceForms'
+import * as THREE from 'three'
+import { buildBlooms, buildScatterGeometry, buildStreamDebug, FormWriter } from '../lib/traceForms'
+import { formProxy } from '../lib/presence'
 import { createFormMaterial, setAccumulation } from '../lib/formMaterial'
 import { buildBranchingGeometry, growBranching } from '../lib/branching'
 import BranchNetwork from './BranchNetwork'
 import LifecycleLayer from './LifecycleLayer'
+import SharedResidue from './SharedResidue'
 import { Tendrils, TENDRIL_SOFT } from '../lib/tendrils'
 
 /** Seconds a full Grow takes. Everything moves; nothing moves fast. */
@@ -109,14 +112,69 @@ export default function ScatterLayers({
   tendrils = false,
   // The Habitat's M3S: the lifecycles' films' passage drawn to be followed (LifecycleLayer PASSAGE).
   passage = false,
+  // The Habitat's M4C: residents' stain as a receiver's response to the cue (LifecycleLayer `cueLegible`).
+  cueLegible = false,
+  // Study 32 (M4M): the material cycle drawn as revised (LifecycleLayer `cycle`).
+  cycle = false,
+  // Study 39 (M5R2S): the cue's arrival registered by the residents it reaches (lib/signal.js Acknowledging).
+  acknowledging = null,
+  // Study 39b (M5R2S): films holding their own warm light while they carry matter (LifecycleLayer `filmTrack`).
+  filmTrack = false,
+  // Study 40 (M5L): residents drawn by their lifecycle states (LifecycleLayer `states`).
+  states = false,
+  // Study 44: a release drawn as a bow (LifecycleLayer `bow`).
+  bow = false,
+  // Study 45: a resident's uptake shown against what it can take in now (LifecycleLayer `receive`).
+  receive = false,
+  // E01 part 2: residents perceiving and responding on their own bodies (LifecycleLayer `sense`).
+  sense = false,
+  // E01's close: no crest bead on the blooms (traceForms `bead`), and the tendrils calm (lib/tendrils.js TENDRIL_CALM).
+  crestBead = true,
+  tendrilCalm = false,
+  // B01/B02: matter in residents' bodies as nacre (LifecycleLayer `matterLook`).
+  matterLook = null,
+  // B02: the circulation's matter and its consequences in residents' bodies (LifecycleLayer `circulation`).
+  circulation = false,
+  // (A01 review) Translucent layers lying on the ground drawn first: the colony's ground skin here, the residue in
+  // LifecycleLayer. Sorted by their middles, they were sometimes drawn after a resident standing on them, over it,
+  // and a small resident seen close and face on all but vanished under the ground's texture.
+  groundFirst = false,
+  // E03 (`readability`, the Habitat's e03): what is seen at a visitor's place made legible, the geometry unchanged.
+  //   - sort    the colonies' own membranes drawn one by one: as one mesh for the whole world they sorted at the
+  //             world's middle, so the residents among them were drawn over membranes standing in front of them
+  //   - clear   [from, to] units: a membrane opens round a Bridgework strand passing through it
+  //   - near    [from, to] units: a Bridgework strand very near the eye dissolves rather than walls off the view
+  //   - graze   [from, to]: the ground's skin gives way seen nearly edge on (the rise of the sight line off the
+  //             ground), where its far fringe and veins drew a dark rod across the view
+  readability = null,
+  // A02 (`sediment`, 'mineral' | 'bound'): the ground's matter, every colony's, drawn once as a sediment skin
+  // (SharedResidue) instead of each colony's own Deposit.
+  sediment = null,
+  crust = null,
+  // B02c: a dense deposit (B's gift at its receiver's foot) drawn at its own extent, deeper and less silvered.
+  residueDense = false,
+  // B03b: the colony skin's veins still and quieter (their travelling light implied conduction where none is).
+  veinPulse = true,
 }) {
   const sheath = tendrils === 'sheath'
   const materials = useMemo(
     () =>
-      MESHES.map((m) =>
-        createFormMaterial({ ...m, ...formOptions, ...(tendrils && m.layer === 'bridgework' && (m.part === 'solid' || (sheath && m.part === 'film')) ? { tendril: true } : null) }),
-      ),
-    [formOptions, tendrils, sheath],
+      MESHES.map((m) => {
+        const material = createFormMaterial({
+          ...m,
+          ...formOptions,
+          ...(tendrils && m.layer === 'bridgework' && (m.part === 'solid' || (sheath && m.part === 'film')) ? { tendril: tendrilCalm ? 'calm' : true } : null),
+          ...(readability?.clear && m.layer === 'bloom' && m.part === 'film' ? { clearance: readability.clear } : null),
+          ...(readability?.near && m.layer === 'bridgework' && m.part === 'solid' ? { nearDither: readability.near } : null),
+        })
+        if (readability?.graze && m.layer === 'tissue') material.uniforms.uGraze?.value.set(...readability.graze)
+        // (A02: the skin's decorative crust, its grains and bright specks: off where the residue alone reads as
+        // sediment, unless `crust` says otherwise ('original', 'refined').)
+        if (m.layer === 'tissue' && material.uniforms.uCrust) material.uniforms.uCrust.value = crust === 'refined' ? 2 : crust === 'original' ? 1 : sediment ? 0 : 1
+        if (m.layer === 'tissue' && material.uniforms.uVeinPulse && !veinPulse) material.uniforms.uVeinPulse.value.set(0, 0.3)
+        return material
+      }),
+    [formOptions, tendrils, sheath, readability, sediment, crust, tendrilCalm, veinPulse],
   )
   const residentMeshes = useMemo(() => (formOptions ? RESIDENT_MESHES.map((m) => ({ ...m, ...formOptions })) : RESIDENT_MESHES), [formOptions])
 
@@ -130,9 +188,30 @@ export default function ScatterLayers({
     const shard = kept.layers.shard
     return { ...kept, layers: { ...kept.layers, shard: { ...shard, instances: [...shard.instances, ...residue] } } }
   }, [scatter, lives, withhold, residue])
-  const geometry = useMemo(() => buildScatterGeometry(placed, world, { tendrils }), [placed, world, tendrils])
+  const geometry = useMemo(() => buildScatterGeometry(placed, world, { tendrils, bead: crestBead }), [placed, world, tendrils, crestBead])
+  // E03 (`readability.sort`): the colonies' membranes, one geometry each (the same membranes, built again apart: each
+  // from its own seed), each point knowing how far the nearest Bridgework passes (`aClear`, for `readability.clear`).
+  const membranes = useMemo(() => {
+    if (!readability?.sort) return null
+    const solid = geometry.bridgework?.solid
+    const strands = solid ? formProxy([solid.attributes.position.array], { size: world.size }) : null
+    const hit = {}
+    const films = []
+    for (const inst of placed.layers.bloom.instances) {
+      const film = buildBlooms([inst], world, new FormWriter()).film
+      if (!film?.attributes.position?.count) continue
+      const P = film.attributes.position
+      const clear = new Float32Array(P.count)
+      for (let i = 0; i < P.count; i++) clear[i] = strands?.nearest(P.getX(i), P.getY(i), P.getZ(i), 0.3, hit)?.d ?? 0.3
+      film.setAttribute('aClear', new THREE.BufferAttribute(clear, 1))
+      film.computeBoundingSphere()
+      films.push(film)
+    }
+    return films
+  }, [readability, geometry, placed, world])
+  useEffect(() => () => membranes?.forEach((g) => g.dispose()), [membranes])
   // M3C: the tendrils as built, and what they do as a stranger comes near.
-  const tendrilDriver = useMemo(() => (tendrils ? new Tendrils(geometry.bridgework?.solid?.userData.tendrils, sheath ? TENDRIL_SOFT : undefined) : null), [tendrils, sheath, geometry])
+  const tendrilDriver = useMemo(() => (tendrils ? new Tendrils(geometry.bridgework?.solid?.userData.tendrils, { ...(sheath ? TENDRIL_SOFT : null), calm: tendrilCalm }) : null), [tendrils, sheath, geometry, tendrilCalm])
   const structureIndex = MESHES.findIndex((m) => m.layer === 'bridgework' && m.part === 'solid')
   const sheathIndex = MESHES.findIndex((m) => m.layer === 'bridgework' && m.part === 'film')
   const camera = useThree((s) => s.camera)
@@ -241,6 +320,7 @@ export default function ScatterLayers({
   return (
     <group>
       <BranchNetwork networks={networks} growth={growth} waterY={waterLine} visible={params.view === 'all' || params.view === 'bridgework'} />
+      {sediment && lives.length > 0 && <SharedResidue lifecycles={lives} world={world} waterLine={waterLine} light={formOptions?.light ?? null} treatment={sediment} visible={shows('bloom', params.view)} dense={residueDense} />}
       {lives.map((life, k) => (
         <LifecycleLayer
           key={k}
@@ -264,11 +344,28 @@ export default function ScatterLayers({
           notice={notice}
           living={living}
           passage={passage}
+          cueLegible={cueLegible}
+          cycle={cycle}
+          acknowledging={acknowledging}
+          filmTrack={filmTrack}
+          states={states}
+          bow={bow}
+          receive={receive}
+          sense={sense}
+          crestBead={crestBead}
+          matterLook={matterLook}
+          circulation={circulation}
+          deposit={!sediment}
+          flocCap={!!sediment}
+          groundFirst={groundFirst}
         />
       ))}
       {MESHES.map((m, k) => {
         const geo = (m.layer === 'spline' ? debugGeometry : geometry[m.layer])?.[m.part]
         if (!geo) return null
+        // (E03: the colonies' membranes drawn one by one instead of as one.)
+        if (membranes && m.layer === 'bloom' && m.part === 'film')
+          return membranes.map((g, c) => <mesh key={`bloom-film-${c}`} geometry={g} material={materials[k]} visible={shows(m.layer, params.view)} frustumCulled={false} />)
         return (
           <mesh
             key={`${m.layer}-${m.part}`}
@@ -277,6 +374,7 @@ export default function ScatterLayers({
             // One selector: the whole colony, or one language solo.
             visible={shows(m.layer, params.view)}
             frustumCulled={false}
+            renderOrder={groundFirst && m.layer === 'tissue' ? -2 : 0}
           />
         )
       })}
