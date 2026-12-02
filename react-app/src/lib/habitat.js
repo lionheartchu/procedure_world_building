@@ -2800,6 +2800,10 @@ SPACES.ahab9 = { ...SPACES.ahab8, key: 'ahab9', title: 'Accreted Habitat · fina
 // and seedlings in place of the birth rule (lib/lifecycle.js RENEW), with Study 32's contour weathering. The world
 // before arrival, morphology, material and record are ahab9's.)
 SPACES.ahab11 = { ...SPACES.ahab9, key: 'ahab11', title: 'Accreted Habitat · renewal (experiment)', renew: { weather: true } }
+// (ahab12, docs/78-79: C04 on ahab11, an experiment; ahab9 stays the final version. W2: a contour's labile matter returns as
+// in Study 32 (150 s), and its remnant too, at its own time constant: eight lifespans (19 200 s, about 5.3 h; a
+// provisional design parameter). Weathered matter stays where it falls, inside a colony's ground or not.)
+SPACES.ahab12 = { ...SPACES.ahab11, key: 'ahab12', title: 'Accreted Habitat · renewal, the remnant weathering (experiment)', renew: { ...SPACES.ahab11.renew, weather: { slow: 19200 } } }
 SPACES.ahab10 = { ...SPACES.ahab9, key: 'ahab10', title: 'Accreted Habitat · long-term hierarchy (experiment)', accreted: { ...SPACES.ahab9.accreted, kit: 8, hier: { primaryH: [1.3, 2.25], extent: [3, 18], spacing: 3.6, perPrimary: 6, maxPrimaries: 4, grade: [0.55, 0.22], secondarySpace: 0.9, lean: 0.4 } } }
 SPACES.ahab7c = { ...SPACES.ahab5, key: 'ahab7c', title: 'Accreted Habitat · free membranes: whorl (experiment)', accreted: { drift: [0.6, 0.8], kit: 7, mv: 'whorl', maxTopM: 2.3, trial: TRIAL7 } }
 

@@ -841,6 +841,13 @@ const FILM_FRAGMENT = /* glsl */ `
   #endif
   // Study 10 (lifecycle, dev flag only): an old contour fading. 1 everywhere else.
   uniform float uFade;
+  #ifdef WEATHERING
+  // C04's study: x milk (consolidated), y matte (its held light and rim dulled), z its edges softened, w the ground's
+  // tone; each from what the contour still holds (LifecycleLayer).
+  uniform vec4 uWeather;
+  uniform vec3 uWeatherTint;
+  uniform vec3 uGroundTint;
+  #endif
   uniform float uSpecular;
   uniform float uFlow;
   // How strongly the closed sheet's thin spots show (1 everywhere but the
@@ -1814,6 +1821,15 @@ const FILM_FRAGMENT = /* glsl */ `
     #ifdef CLEARANCE
     nearA *= smoothstep(uClear.x, uClear.y, vClear);
     #endif
+    #ifdef WEATHERING
+    // A contour weathering: consolidated (milky, denser), then frosted (its held light and rim dulled), its edges
+    // softening toward the sheet's border, and its colour toward the ground's. No new shape: the same sheet, recessed
+    // along its own growth (uGrowth) as its remnant goes.
+    lit = mix(lit, uWeatherTint * (0.82 + 0.18 * wrap), 0.55 * uWeather.x);
+    emit *= 1.0 - 0.7 * uWeather.y;
+    alpha *= mix(1.0, smoothstep(0.0, 0.18 + 0.6 * uWeather.z, vEdge), uWeather.z);
+    lit = mix(lit, uGroundTint * (0.85 + 0.15 * wrap), uWeather.w);
+    #endif
     // (uFade over 1, a D1 resident fuller than a placed veil, is capped short of opaque.)
     gl_FragColor = vec4(lit + emit * 0.8, min(clamp(alpha, 0.0, 0.92) * uFade, 0.95) * nearA);
     #include <tonemapping_fragment>
@@ -1852,7 +1868,7 @@ const FILM_FRAGMENT = /* glsl */ `
  *   halo      additive light on the terrain (now only the debug splines:
  *             the colony's light comes from accumulation.js instead)
  */
-export function createFormMaterial({ kind, tint = PALETTE.paleLavender, gain = 1, edgeGlow = 0.12, specular, body = 1, flow = 0, nearFade = null, clearance = null, nearDither = null, encounter = false, filmGain = 1, spots = 1, light = null, wind = false, release = false, stain = false, age = false, posture = false, nearAlpha = null, farQuiet = null, embody = null, live = null, notice = null, living = false, tendril = false, passage = false, holes = false, core = false, dense = false, signal = false, transmit = false, cue = false, structure = null, ack = false, sense = false, circulation = false }) {
+export function createFormMaterial({ kind, tint = PALETTE.paleLavender, gain = 1, edgeGlow = 0.12, specular, body = 1, flow = 0, nearFade = null, clearance = null, nearDither = null, encounter = false, filmGain = 1, spots = 1, light = null, wind = false, release = false, stain = false, age = false, posture = false, nearAlpha = null, farQuiet = null, embody = null, live = null, notice = null, living = false, tendril = false, passage = false, holes = false, core = false, dense = false, signal = false, transmit = false, cue = false, structure = null, ack = false, sense = false, circulation = false, weathering = null }) {
   if (kind === 'halo') return createHaloMaterial(tint)
   if (kind === 'tissue') return withLight(createTissueMaterial(tint, { age }), light?.tissue)
   const film = kind === 'film'
@@ -1981,6 +1997,14 @@ export function createFormMaterial({ kind, tint = PALETTE.paleLavender, gain = 1
     extra.uSenseN = { value: new THREE.Vector4() }
     extra.uSenseAt = { value: new THREE.Vector4(0, 0, 0, 1) }
     extra.uSenseF = { value: new THREE.Vector4() }
+  }
+  // C04's study (docs/79): `weathering`, one contour's material as its matter goes ({ tint, ground }: the milky
+  // pearl it turns to, and the ground's tone it ends in). Off everywhere else, and then not compiled.
+  if (weathering) {
+    defines.WEATHERING = ''
+    extra.uWeather = { value: new THREE.Vector4() }
+    extra.uWeatherTint = hexUniform(weathering.tint)
+    extra.uGroundTint = hexUniform(weathering.ground)
   }
   // The Habitat's M3N: `notice`, the frost's colour (a resident noticing
   // the visitor, lib/notice.js), films only.

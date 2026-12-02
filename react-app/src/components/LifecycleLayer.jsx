@@ -223,6 +223,47 @@ const DEPOSIT_LIFT = 0.02
 const DEPOSIT_LOOK = { blur: 2, tint: '#EEE6F6', full: 0.008 }
 
 /**
+ * C04's weathering study (docs/79; `weatherLook`, one contour, ahab12 only). A contour's look follows what it still
+ * holds, by the two pools W2 weathers at their own rates:
+ *   - its labile part (returning within minutes of its end): while it is in the contour, the contour is consolidated,
+ *     milky and denser; as it goes, the contour turns frosted, its held light and rim dulled
+ *   - its remnant (returning over hours): weathered, it stays pale and matte (read by its value against the ground,
+ *     not its light); as it goes, the sheet recedes along its own growth toward its foot, its edges soften, and its
+ *     colour goes toward the deposits'
+ *   - its trace: in place of the drawing's permanent floor (0.2), how present it is (`held` at the start of its
+ *     weathering) by the square root of the larger of its remnant still in it and its matter still here (in it, or
+ *     in the ground where it lies: its own residue, by provenance). It lasts as long as the world's record of it
+ *     does, and fades as the remnant weathers and the living take that matter up; with a remnant that never
+ *     weathers (ahab11), it never fades
+ * Nothing here moves matter; the simulation is ahab12's.
+ */
+const WEATHER_LOOK = { tint: '#ECE5F3', ground: DEPOSIT_LOOK.tint, read: 1, reach: 0.3, held: 0.42 }
+function weatherLookOf(r, lifecycle, cache) {
+  const W = lifecycle.weather
+  const c0 = Math.max(r.contour0, 1e-9)
+  const keeps = W ? W.keeps : LIFECYCLE.keeps
+  const stable0 = keeps * c0
+  const stable = W?.slow ? (r.stable ?? Math.min(r.contour, stable0)) : Math.min(r.contour, stable0)
+  const l = Math.min(1, Math.max(0, (r.contour - stable) / Math.max(1e-9, c0 - stable0)))
+  const s = Math.min(1, Math.max(0, stable / Math.max(1e-9, stable0)))
+  // Its own matter in the ground where it lies (weathered back into its footprint, or spent there), once a second.
+  if (lifecycle.t - (cache.at ?? -1e9) >= WEATHER_LOOK.read) {
+    cache.at = lifecycle.t
+    const mine = lifecycle.bySource.get(r.id)
+    let g = 0
+    if (mine) {
+      const d = r.desc
+      const x = d.p[0] + Math.cos(d.lean) * 0.45 * d.height
+      const z = d.p[2] + Math.sin(d.lean) * 0.45 * d.height
+      lifecycle.footprint(x, z, Math.max(0.3, 0.45 * d.height) + WEATHER_LOOK.reach, (c) => (g += Math.max(0, mine[c])))
+    }
+    cache.ground = g
+  }
+  const psi = Math.min(1, (r.contour + (cache.ground ?? 0)) / c0)
+  return { l, s, psi, trace: Math.max(s, psi), dense: 1 + 3.5 * l, grow: 0.22 + 0.78 * s, milk: 0.55 + 0.3 * l, matte: 0.3 + 0.6 * (1 - l), soft: 0.2 + 0.8 * (1 - s), ground: 0.55 * (1 - s), edge: 0.06 * l }
+}
+
+/**
  * D1 (`legible`): the residue drawn to be seen from eye height. One
  * resident's films leave a few thousandths in a cell, which at `full` 0.008
  * and a blur of two cells read as a faint haze on the skin around it; here a
@@ -1127,7 +1168,7 @@ const tmp = {
 }
 
 /** One resident: its membrane, its own two materials, its own stage. */
-function Resident({ resident: r, lifecycle, world, meshes, growth, waterLine, openness, accumulation, visible, legible = false, age = false, closeRange = false, encounter = null, notice = null, living = false, passage = false, cueLegible = false, cycle = false, acknowledging = null, states = false, bow = false, receive = false, sense = false, crestBead = true, matterLook = null, circulation = false }) {
+function Resident({ resident: r, lifecycle, world, meshes, growth, waterLine, openness, accumulation, visible, legible = false, age = false, closeRange = false, encounter = null, notice = null, living = false, passage = false, cueLegible = false, cycle = false, acknowledging = null, states = false, bow = false, receive = false, sense = false, crestBead = true, matterLook = null, circulation = false, weathered = null }) {
   // M3R (`closeRange`): its posture (POSTURE), and a closed sheet.
   const posture = closeRange
   const shared = !!lifecycle.commons
@@ -1147,6 +1188,7 @@ function Resident({ resident: r, lifecycle, world, meshes, growth, waterLine, op
             ...(acks ? { ack: true } : null),
             ...(sense ? { sense } : null),
             ...(circulation ? { circulation } : null),
+            ...(weathered ? { weathering: WEATHER_LOOK } : null),
           }),
         ),
       ).map((material) => {
@@ -1154,7 +1196,7 @@ function Resident({ resident: r, lifecycle, world, meshes, growth, waterLine, op
         if (cycle && material.uniforms.uOpalA) CYCLE.opal.forEach((hex, k) => material.uniforms[['uOpalA', 'uOpalB', 'uOpalC'][k]].value.set(hex))
         return material
       }),
-    [meshes, legible, shared, posture, encounter, notice, living, passage, cycle, acks, sense, circulation],
+    [meshes, legible, shared, posture, encounter, notice, living, passage, cycle, acks, sense, circulation, weathered],
   )
   // M3R: the ground under it, as a plane (its slope along x and z, and its
   // height at the foot against the foot's own), for it to lie on.
@@ -1172,6 +1214,8 @@ function Resident({ resident: r, lifecycle, world, meshes, growth, waterLine, op
   const bend = useRef(new THREE.Vector3())
   // M3E: its film as drawn now, for the encounter (only while it is the one met).
   const posed = useRef({ array: null, tick: 0 })
+  // (C04's study) What it holds in the ground under it, read once a second.
+  const weatherCache = useRef({})
   const edgeGlows = useMemo(() => materials.map((m) => m.uniforms.uEdgeGlow?.value ?? 0), [materials])
   // (M3C, `living: 'fan'`: the refined preset.)
   const LV = living === 'fan' ? LIVING_FAN : LIVING
@@ -1518,7 +1562,9 @@ function Resident({ resident: r, lifecycle, world, meshes, growth, waterLine, op
     const settled = age && ended ? 1 - AGE.contour[2] * smoothstep(AGE.contour[0], AGE.contour[1], R.stageTime) : 1
     // (M3R, `closeRange`: as it ends, from the one to the other over a few
     // seconds, not at once: the body becomes the contour, it does not dim.)
-    const asEnded = (0.2 + 0.75 * (R.contour / full)) * settled
+    // C04's study (`weatherLook`): its look from what it holds; its trace from its matter still here (weatherLookOf).
+    const wl = weathered && ended && weathered.on !== false ? weatherLookOf(r, lifecycle, weatherCache.current) : null
+    const asEnded = (wl ? WEATHER_LOOK.held * Math.sqrt(wl.trace) + 0.75 * (R.contour / full) * wl.dense : 0.2 + 0.75 * (R.contour / full)) * settled
     const presence = legible
       ? ended
         ? closeRange
@@ -1645,7 +1691,11 @@ function Resident({ resident: r, lifecycle, world, meshes, growth, waterLine, op
       const u = material.uniforms
       // (M3L: its bead draws into its crest while it is gathered.)
       const drawn = liv ? (LV.beadIn ? 1 - smoothstep(0.03, LV.beadIn, liv.move[0]) : 1 - 0.9 * Math.min(1, Math.max(0, liv.move[0]))) : 1
-      u.uGrowth.value = R.unfold * growth.current * (k === 0 ? bead * drawn : 1)
+      u.uGrowth.value = R.unfold * growth.current * (k === 0 ? bead * drawn : 1) * (wl ? wl.grow : 1)
+      if (u.uWeather) {
+        if (wl) u.uWeather.value.set(wl.milk, wl.matte, wl.soft, wl.ground)
+        else u.uWeather.value.set(0, 0, 0, 0)
+      }
       if (bent && u.uPosture) {
         u.uPosture.value.set(bent[0], bent[1], bent[2], r.desc.height * 1.4 * Math.max(R.unfold, 0.05))
         u.uTilt.value.set(...tilt)
@@ -1661,7 +1711,7 @@ function Resident({ resident: r, lifecycle, world, meshes, growth, waterLine, op
       u.uLean.value.set(Math.cos(r.desc.lean), Math.sin(r.desc.lean))
       u.uFade.value = presence
       // A contour's rim is quiet: it lies on the ground, it is not an object.
-      if (u.uEdgeGlow) u.uEdgeGlow.value = ended ? 0.06 : edgeGlows[materials.indexOf(material)]
+      if (u.uEdgeGlow) u.uEdgeGlow.value = ended ? (wl ? wl.edge : 0.06) : edgeGlows[materials.indexOf(material)]
       setAccumulation(u, accumulation)
       if (u.uWind) u.uWind.value.set(leanX, 0, leanZ, r.desc.height)
       if (u.uLivingSwell) u.uLivingSwell.value = liv ? liv.swell : 0
@@ -2245,7 +2295,7 @@ function Deposit({ lifecycle, world, waterLine, accumulation, visible, cull = fa
  * `carriers` (the Habitat): the films show the matter they carry as grains
  * (AirFragments' CARRIER), so they read apart from the air's own particles.
  */
-export default function LifecycleLayer({ lifecycle, world, meshes, growth, waterLine, openness, accumulation, visible, frame = true, carriers = false, cull = false, legible = false, light = null, age = false, closeRange = false, encounter = null, kinFilms = false, notice = null, living = false, passage = false, cueLegible = false, cycle = false, acknowledging = null, filmTrack = false, states = false, bow = false, receive = false, groundFirst = false, deposit = true, flocCap = false, sense = false, crestBead = true, matterLook = null, circulation = false }) {
+export default function LifecycleLayer({ lifecycle, world, meshes, growth, waterLine, openness, accumulation, visible, frame = true, carriers = false, cull = false, legible = false, light = null, age = false, closeRange = false, encounter = null, kinFilms = false, notice = null, living = false, passage = false, cueLegible = false, cycle = false, acknowledging = null, filmTrack = false, states = false, bow = false, receive = false, groundFirst = false, deposit = true, flocCap = false, sense = false, crestBead = true, matterLook = null, circulation = false, weatherLook = null }) {
   const camera = useThree((s) => s.camera)
   const controls = useThree((s) => s.controls)
   // (M3S: its passage traced instead.)
@@ -2567,6 +2617,7 @@ export default function LifecycleLayer({ lifecycle, world, meshes, growth, water
           crestBead={crestBead}
           matterLook={matterLook}
           circulation={circulation}
+          weathered={weatherLook && lifecycle.colony?.index === weatherLook.colony && r.id === weatherLook.id ? weatherLook : null}
         />
       ))}
       {/* (Study 42, `filmTrack: 'snow'`: the films as marine snow, in place of their leaves and traced paths.) */}

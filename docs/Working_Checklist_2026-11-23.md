@@ -1249,6 +1249,26 @@ Performance, reproducibility and simulation integrity are considered throughout.
     - **Next (needs approval):** choose the rule (then `/habitat/ahab12`); the long-run check, run lightly; a
       displacement rule decision; a weathering diagnostic of one contour; 64-bit residue and contour retirement before
       multi-day runs.
+  - *2026-12-02, later: W2 implemented and one contour studied, awaiting review (doc 79).* The C04 research was
+    committed first (`1d7446a`).
+    - **Code (uncommitted):** `SPACES.ahab12` = ahab11 + the remnant at 19 200 s (provisional); `formMaterial`
+      `WEATHERING` (opt-in define); `LifecycleLayer` `weatherLookOf` for one contour, from `?weatherLook=12:4` (ahab12
+      only; `window.__weatherLook.on` toggles today's drawing). ahab9, ahab11 and the release unchanged.
+    - **Look:** labile share → consolidated (milky, denser, holding light); remnant share → weathered (matte, pale,
+      withdrawing toward its foot, softer edges, toward the deposits' colour); the 0.2 floor replaced by a trace that
+      lasts while its matter is in it or under it.
+    - **Verified:** the page reproduces the headless W2 · 8 L contour (seed 0) to three figures; while alive the two
+      looks are pixel-identical; afterwards they differ only within the contour's bounds; lint and build.
+    - **Evidence:** `images/c04-weathering-stages.jpg` (six moments, one camera), `images/c04-weathering-context.jpg`,
+      `presentation/final/media/ahab12_technical_contour-weathering_colony12_accelerated120x-7200x{,_labelled}.mp4`
+      (×120 then ×7200), `…_context-1h30_still.jpg`.
+    - **Weak (honest):**
+      - one contour, camera and seed; not applied world-wide;
+      - from 4 h it converges with today's faint contour;
+      - from walking height only the consolidated state reads; the weathered one merges into its deposit;
+      - the fold at its foot goes last;
+      - consolidation is drawn denser than life (0.80 against 0.40).
+    - **Next (needs approval):** the look's constants, then every contour in ahab12 behind one flag and a walk check.
 - [ ] **C05 — Local historical identity.** Places that become distinct through what happened there. From C04: the
   record's 30-minute cap and its erasure on uptake limit a place's memory; an information legacy per place, separate
   from matter, is the proposed lever.

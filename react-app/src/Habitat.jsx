@@ -1079,6 +1079,13 @@ const CANOPY_ASKED = QUERY.get('canopy')
 const WEATHER_ASKED = QUERY.has('weather')
 /** Study 32 (debug, to reproduce a sequence): `?at=140` begins 140 s after arrival, every lifecycle run there together first. */
 const AHEAD = Math.max(0, Number(QUERY.get('at')) || 0)
+// C04's weathering study (docs/79): `?weatherLook=<colony>:<resident>` draws that one contour by what it still holds
+// (LifecycleLayer weatherLookOf), on ahab12 only; `window.__weatherLook.on = false` shows it as drawn now, to compare.
+const WEATHER_LOOK = (() => {
+  const m = /^(\d+):(\d+)$/.exec(QUERY.get('weatherLook') ?? '')
+  return m ? { colony: +m[1], id: +m[2], on: true } : null
+})()
+if (WEATHER_LOOK && typeof window !== 'undefined') window.__weatherLook = WEATHER_LOOK
 // (Accreted Habitat review, docs/66: `?speed=` runs the simulation that many times faster after arrival; shown in a
 // corner with the simulation's time, as is `?at=` when given. Off unless asked.)
 const SPEED = Math.max(0, Number(QUERY.get('speed')) || 0)
@@ -1492,6 +1499,7 @@ export default function Habitat() {
           crestBead={H.crestBead ?? true}
           matterLook={H.matterLook ?? null}
           circulation={H.circulation ?? false}
+          weatherLook={H.key === 'ahab12' ? WEATHER_LOOK : null}
           tendrilCalm={!!H.tendrilCalm}
           groundFirst={!!H.groundFirst}
           readability={H.readability ?? null}

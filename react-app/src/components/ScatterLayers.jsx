@@ -135,6 +135,7 @@ export default function ScatterLayers({
   matterLook = null,
   // B02: the circulation's matter and its consequences in residents' bodies (LifecycleLayer `circulation`).
   circulation = false,
+  weatherLook = null,
   // (A01 review) Translucent layers lying on the ground drawn first: the colony's ground skin here, the residue in
   // LifecycleLayer. Sorted by their middles, they were sometimes drawn after a resident standing on them, over it,
   // and a small resident seen close and face on all but vanished under the ground's texture.
@@ -355,6 +356,7 @@ export default function ScatterLayers({
           crestBead={crestBead}
           matterLook={matterLook}
           circulation={circulation}
+          weatherLook={weatherLook}
           deposit={!sediment}
           flocCap={!!sediment}
           groundFirst={groundFirst}
