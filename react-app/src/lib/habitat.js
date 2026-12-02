@@ -2791,7 +2791,7 @@ SPACES.ahab8c = { ...SPACES.ahab7, key: 'ahab8c', title: 'Accreted Habitat · fi
 SPACES.ahab8 = { ...SPACES.ahab7, key: 'ahab8', title: 'Accreted Habitat · final material (candidate)', accreted: { ...SPACES.ahab7.accreted, mat: 8, floor8: 0.14, look8: [0.8, 1.0, 0.55, 0.1] } }
 // (ahab9, docs/74: ahab8 with its colour as one substance's, graded by height and drifting slowly across the island,
 // instead of a family per body; everything else ahab8's.)
-SPACES.ahab9 = { ...SPACES.ahab8, key: 'ahab9', title: 'Accreted Habitat · final material, colour harmony (candidate)', accreted: { ...SPACES.ahab8.accreted, harmony: 1 } }
+SPACES.ahab9 = { ...SPACES.ahab8, key: 'ahab9', title: 'Accreted Habitat · final material, colour harmony (approved)', accreted: { ...SPACES.ahab8.accreted, harmony: 1 } }
 SPACES.ahab7c = { ...SPACES.ahab5, key: 'ahab7c', title: 'Accreted Habitat · free membranes: whorl (experiment)', accreted: { drift: [0.6, 0.8], kit: 7, mv: 'whorl', maxTopM: 2.3, trial: TRIAL7 } }
 
 /**
