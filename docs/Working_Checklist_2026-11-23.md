@@ -1217,6 +1217,50 @@
 - [ ] **Q01 — Integrated truthful visual verification.** In fixed seed, view synchronized A and B events at walking, macro and wide perspectives; compare before/after, check no visual double-counted material, enough clarity without labels, ledger conservation, build/lint, acceptable frame time, and no changes to Explore/Atlas/other variants. **Acceptance:** user walkthrough confirms, not just Claude rendered stills.
   - *Note 2026-11-23, updated after the user's second report ("still stutters"):* the stalls in the first minute came from grown 02/04 forms arriving from their workers. Each arrival rebuilt the visitor's whole collision body, which also stopped the visitor, and re-placed and re-uploaded every earlier 04 form. In development, React also cloned the camera's props. Fixed for every Habitat space without changing anything drawn: the colonies' collision part is built once, each form's part once, and placed 04 forms are kept. Measured in dev on `/habitat/a01`: each arrival now costs 0.10–0.17 s, down from 0.6–1.1 s, with no motion reset. Steady walking near colony 8 runs at about 72 fps (p99 17 ms). The 13 s initial load is unchanged.
 
+## Phase II — Ecological & temporal evolution (from 2026-12-02)
+
+*How does a living world develop its own history, spatial identity and atmosphere over time?*
+
+There is no presentation deadline. ahab9 stays the public release, and experiments stay on the research branch.
+Performance, reproducibility and simulation integrity are considered throughout. Order: C04 → C05 → C06 / C07 → C08 → C09.
+
+- [ ] **C04 — Weathering & material recycling.** How can the world recycle its matter without losing its memory? Not
+  perpetual survival, the largest population, or simply removing the 15 % remnant.
+  - *2026-12-02, investigated, awaiting review (doc 78).* The C03 checkpoint was committed first (`c1989d3`). Headless on
+    ahab11: W0 (unchanged), W1 (one pool: 150 s, 1 lifespan), W2 (the remnant at 2, 8, 32 lifespans), seeds 0–2, 24 h.
+    - **Code:** `lib/lifecycle.js` `WEATHER.slow` (opt-in, the remnant's own rate; no route uses it); `research/c04/`
+      (`weathering.mjs`, `c04_analyse.py`, `c04_digest.json`).
+    - **Verified:** W0 identical to C03's ahab11 runs every minute (24 h for seed 0, 16 h for seeds 1–2); matter
+      conserved to float32 drift (≤ 1.2 × 10⁻⁴ in W0, ≤ 1.1 × 10⁻³ in the variants); lint and build.
+    - **Findings:**
+      - Over 24 h the decline is the remnant: W0 falls to 10–11; every rule releasing it within 8 lifespans holds
+        16–23; 32 lifespans still declines (15).
+      - Memory survives recycling: the same places persist or are abandoned (class agreement with W0 72–87 %), and
+        newborns rise on the dead's ground (60–70 % of the residue under them; 0.3–0.4 m from remains against 1.8 m at
+        random). The record differs more between places (cv 0.35–0.68 against 0.28–0.34).
+      - The remnant (1.8 % of a body) is invisible in the drawing: every contour shows at the 0.2 floor.
+      - Recycling displaces matter into the band just beyond the colonies (1.5–2.3 against 1.2–1.5 in W0).
+    - **Evidence:** `images/c04-population.png`, `c04-pools.png`, `c04-sensitivity.png`, `c04-histories.png`,
+      `c04-record-maps.png`, `c04-contour-diagnostic.png`.
+    - **Recommendation:** W2 · 8 L (remnant at 5.3 h): holds as well as faster rules, keeps each death's material trace
+      for generations, and displaces least among the rules that hold.
+    - **Weak (honest):** 3 seeds, 24 h, one world; the extension (5 seeds, 48 h) was stopped at 16 h by choice;
+      stability past a day unproven; the visual consequences analysed, not rendered.
+    - **Next (needs approval):** choose the rule (then `/habitat/ahab12`); the long-run check, run lightly; a
+      displacement rule decision; a weathering diagnostic of one contour; 64-bit residue and contour retirement before
+      multi-day runs.
+- [ ] **C05 — Local historical identity.** Places that become distinct through what happened there. From C04: the
+  record's 30-minute cap and its erasure on uptake limit a place's memory; an information legacy per place, separate
+  from matter, is the proposed lever.
+- [ ] **C06 — Ecological atmosphere.** The air and light carrying the ecology's state (E01's medium, the cues) over long
+  periods.
+- [ ] **C07 — Long-term spatial evolution.** Continues C02 (doc 75): the Habitat's spatial character over many
+  generations, once C04 and C05 keep life and history going. Needs multi-day runs (drift, contour retirement).
+- [ ] **C08 — Historical visitor experience.** How a visitor reads a place's past in ordinary exploration, at walking
+  height.
+- [ ] **C09 — Atlas & world archive.** The world's history kept and presented: the Atlas, and a record a run leaves
+  behind.
+
 ## Cross-cutting art direction
 
 - [x] **X01 — Palette, material hierarchy and spatial depth.** The Habitat reads as overly monochromatic and plain: sky, ground, water, atmosphere and translucent forms share too much of one purple/lavender range. Later, explore a more nuanced palette, material hierarchy and depth while keeping the soft, luminous, dreamlike identity. **Do not begin a global palette or lighting redesign** until it is discussed.

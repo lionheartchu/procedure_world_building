@@ -19,3 +19,6 @@ soundscape/out/
 **/.DS_Store
 .obsidian/workspace.json
 .firebase/
+
+# C04 run outputs (about 10 MB each), kept locally as evidence; research/c04/c04_digest.json holds the numbers
+research/c04/runs/

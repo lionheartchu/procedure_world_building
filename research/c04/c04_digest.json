@@ -1,0 +1,2936 @@
+{
+"runs": {
+"w0_s0": {
+"recurrence": -0.006941924232260412,
+"late_from_early_dead": 0.4242640687119289,
+"late_births": 102,
+"reach": {
+"0": {
+"ground": 1.83774,
+"edge": 0.90382,
+"unreachable": 0.07551
+},
+"480": {
+"ground": 4.47253,
+"edge": 1.51088,
+"unreachable": 0.28838
+},
+"960": {
+"ground": 4.45951,
+"edge": 1.32957,
+"unreachable": 0.28838
+},
+"1440": {
+"ground": 4.2350200000000005,
+"edge": 1.3418299999999999,
+"unreachable": 0.28838
+}
+},
+"col_recur": 0.8098566560420407,
+"nurse": [
+0.4242640687119289,
+1.8555650565857702
+],
+"cost": 101.22630381666525,
+"alive": {
+"0": 36,
+"120": 22,
+"240": 19,
+"480": 18,
+"720": 17,
+"960": 14,
+"1200": 14,
+"1440": 11
+},
+"colonies_alive_end": 4,
+"births": 339,
+"deaths": 364,
+"gen_max": 34,
+"lifespan_med": 37.40166666666664,
+"persistent": 3,
+"recolonized": 7,
+"abandoned": 3,
+"refoundings": 51,
+"on_remains": 0.6860412979351032,
+"from_contour": 0.026556213017751483,
+"drift": 4.000000000026205e-05,
+"pools_end": {
+"bodies": 1.2616,
+"flight": 0,
+"residual": 5.86625,
+"residue": {
+"colony": 3.81061,
+"colonyWater": 0.42499,
+"water": 0.53834,
+"open": 1.09231
+},
+"contourLabile": 0.00172,
+"contourStable": 2.34387,
+"contours": 2.34559,
+"lost": 0,
+"transit": 0,
+"total": 9.47343,
+"ended": 364,
+"traces": 0,
+"oldestTrace": 0,
+"contourAge": 46817.11439
+},
+"weathered": 7.96039,
+"weathered_slow": 0,
+"collective": {
+"480": 73,
+"960": 72,
+"1440": 74
+},
+"drops": 804,
+"regains": 704,
+"record": {
+"480": 7017.0,
+"960": 6896.0,
+"1440": 6969.0
+},
+"record_8_24": 0.656559710755295,
+"record_4_24": 0.6164366670364902,
+"shown": {
+"480": 153,
+"960": 151,
+"1440": 158
+},
+"establishable": {
+"480": 2,
+"960": 3,
+"1440": 0
+},
+"heap_end": 93.3,
+"residents_end": 375,
+"log_end": 8097,
+"wall": 2440.608,
+"steps": 2402.91,
+"H": {
+"0": [
+"abandoned",
+0
+],
+"1": [
+"persistent",
+0
+],
+"2": [
+"recolonized",
+2
+],
+"3": [
+"recolonized",
+11
+],
+"4": [
+"persistent",
+0
+],
+"5": [
+"recolonized",
+1
+],
+"6": [
+"recolonized",
+12
+],
+"7": [
+"abandoned",
+0
+],
+"8": [
+"recolonized",
+20
+],
+"9": [
+"recolonized",
+4
+],
+"10": [
+"recolonized",
+1
+],
+"11": [
+"abandoned",
+0
+],
+"12": [
+"persistent",
+0
+]
+}
+},
+"w0_s1": {
+"recurrence": 0.05911366997742002,
+"late_from_early_dead": 0.2999999999999998,
+"late_births": 86,
+"reach": {
+"0": {
+"ground": 1.78409,
+"edge": 0.95501,
+"unreachable": 0.06394000000000001
+},
+"480": {
+"ground": 4.63114,
+"edge": 1.5805699999999998,
+"unreachable": 0.25786
+},
+"960": {
+"ground": 4.20823,
+"edge": 1.65641,
+"unreachable": 0.25786
+},
+"1440": {
+"ground": 4.23244,
+"edge": 1.5229499999999998,
+"unreachable": 0.25786
+}
+},
+"col_recur": 0.8682768804321885,
+"nurse": [
+0.2999999999999998,
+1.8676726432319861
+],
+"cost": 108.26983396762998,
+"alive": {
+"0": 36,
+"120": 23,
+"240": 19,
+"480": 17,
+"720": 16,
+"960": 14,
+"1200": 14,
+"1440": 10
+},
+"colonies_alive_end": 4,
+"births": 318,
+"deaths": 344,
+"gen_max": 35,
+"lifespan_med": 39.6016666666667,
+"persistent": 3,
+"recolonized": 5,
+"abandoned": 5,
+"refoundings": 35,
+"on_remains": 0.6326477987421383,
+"from_contour": 0.03066352201257862,
+"drift": 0.00012000000000078614,
+"pools_end": {
+"bodies": 1.24379,
+"flight": 0,
+"residual": 6.01379,
+"residue": {
+"colony": 3.68731,
+"colonyWater": 0.54454,
+"water": 0.59437,
+"open": 1.18757
+},
+"contourLabile": 0.00053,
+"contourStable": 2.21521,
+"contours": 2.21574,
+"lost": 0,
+"transit": 0,
+"total": 9.47332,
+"ended": 344,
+"traces": 0,
+"oldestTrace": 0,
+"contourAge": 47995.93646
+},
+"weathered": 7.30078,
+"weathered_slow": 0,
+"collective": {
+"480": 67,
+"960": 71,
+"1440": 73
+},
+"drops": 750,
+"regains": 661,
+"record": {
+"480": 7194.0,
+"960": 6900.0,
+"1440": 7130.0
+},
+"record_8_24": 0.6849364495916374,
+"record_4_24": 0.7042831485428185,
+"shown": {
+"480": 160,
+"960": 161,
+"1440": 168
+},
+"establishable": {
+"480": 4,
+"960": 3,
+"1440": 1
+},
+"heap_end": 98,
+"residents_end": 354,
+"log_end": 8245,
+"wall": 2627.25,
+"steps": 2588.84,
+"H": {
+"0": [
+"abandoned",
+0
+],
+"1": [
+"persistent",
+0
+],
+"2": [
+"recolonized",
+2
+],
+"3": [
+"recolonized",
+8
+],
+"4": [
+"persistent",
+0
+],
+"5": [
+"abandoned",
+0
+],
+"6": [
+"recolonized",
+3
+],
+"7": [
+"abandoned",
+0
+],
+"8": [
+"recolonized",
+20
+],
+"9": [
+"abandoned",
+0
+],
+"10": [
+"recolonized",
+2
+],
+"11": [
+"abandoned",
+0
+],
+"12": [
+"persistent",
+0
+]
+}
+},
+"w0_s2": {
+"recurrence": -0.043025507387850485,
+"late_from_early_dead": 0.42426406871192857,
+"late_births": 96,
+"reach": {
+"0": {
+"ground": 1.7752100000000002,
+"edge": 0.93662,
+"unreachable": 0.07443999999999999
+},
+"480": {
+"ground": 4.92969,
+"edge": 1.0849300000000002,
+"unreachable": 0.27008
+},
+"960": {
+"ground": 4.4017,
+"edge": 1.17562,
+"unreachable": 0.27008
+},
+"1440": {
+"ground": 4.371359999999999,
+"edge": 1.1499700000000002,
+"unreachable": 0.27008
+}
+},
+"col_recur": 0.8333299126308196,
+"nurse": [
+0.42426406871192857,
+1.902865436401172
+],
+"cost": 104.6252,
+"alive": {
+"0": 36,
+"120": 25,
+"240": 19,
+"480": 18,
+"720": 18,
+"960": 15,
+"1200": 13,
+"1440": 11
+},
+"colonies_alive_end": 5,
+"births": 324,
+"deaths": 349,
+"gen_max": 31,
+"lifespan_med": 42.16333333333326,
+"persistent": 3,
+"recolonized": 7,
+"abandoned": 3,
+"refoundings": 22,
+"on_remains": 0.6537067901234568,
+"from_contour": 0.021003086419753087,
+"drift": 0.00011999999999900979,
+"pools_end": {
+"bodies": 1.42948,
+"flight": 0,
+"residual": 5.79198,
+"residue": {
+"colony": 3.65882,
+"colonyWater": 0.71204,
+"water": 0.48254,
+"open": 0.93858
+},
+"contourLabile": 0.00089,
+"contourStable": 2.25108,
+"contours": 2.25198,
+"lost": 0,
+"transit": 0,
+"total": 9.47344,
+"ended": 349,
+"traces": 0,
+"oldestTrace": 0,
+"contourAge": 46412.24369
+},
+"weathered": 6.99346,
+"weathered_slow": 0,
+"collective": {
+"480": 69,
+"960": 59,
+"1440": 65
+},
+"drops": 895,
+"regains": 796,
+"record": {
+"480": 7917.0,
+"960": 6755.0,
+"1440": 7125.0
+},
+"record_8_24": 0.6381882601775867,
+"record_4_24": 0.5734007845355522,
+"shown": {
+"480": 166,
+"960": 143,
+"1440": 148
+},
+"establishable": {
+"480": 2,
+"960": 1,
+"1440": 3
+},
+"heap_end": 101.4,
+"residents_end": 360,
+"log_end": 8901,
+"wall": 2655.256,
+"steps": 2615.63,
+"H": {
+"0": [
+"recolonized",
+3
+],
+"1": [
+"persistent",
+0
+],
+"2": [
+"recolonized",
+1
+],
+"3": [
+"recolonized",
+1
+],
+"4": [
+"persistent",
+0
+],
+"5": [
+"recolonized",
+2
+],
+"6": [
+"recolonized",
+5
+],
+"7": [
+"abandoned",
+0
+],
+"8": [
+"recolonized",
+1
+],
+"9": [
+"abandoned",
+0
+],
+"10": [
+"recolonized",
+9
+],
+"11": [
+"abandoned",
+0
+],
+"12": [
+"persistent",
+0
+]
+}
+},
+"w1f_s0": {
+"recurrence": -0.025801916084907804,
+"late_from_early_dead": 0.4242640687119284,
+"late_births": 99,
+"reach": {
+"0": {
+"ground": 1.83774,
+"edge": 0.90382,
+"unreachable": 0.07551
+},
+"480": {
+"ground": 4.82526,
+"edge": 1.47119,
+"unreachable": 0.28838
+},
+"960": {
+"ground": 4.7739,
+"edge": 2.05952,
+"unreachable": 0.28838
+},
+"1440": {
+"ground": 4.65327,
+"edge": 1.95839,
+"unreachable": 0.28838
+}
+},
+"col_recur": 0.8328223346071719,
+"nurse": [
+0.4242640687119284,
+1.8694960454776322
+],
+"cost": 135.02908638488182,
+"alive": {
+"0": 36,
+"120": 27,
+"240": 18,
+"480": 21,
+"720": 20,
+"960": 20,
+"1200": 19,
+"1440": 20
+},
+"colonies_alive_end": 6,
+"births": 347,
+"deaths": 363,
+"gen_max": 30,
+"lifespan_med": 41.858333333333334,
+"persistent": 6,
+"recolonized": 4,
+"abandoned": 3,
+"refoundings": 35,
+"on_remains": 0.642057636887608,
+"from_contour": 0.015051873198847264,
+"drift": 6.999999999912632e-05,
+"pools_end": {
+"bodies": 2.54124,
+"flight": 0,
+"residual": 6.90098,
+"residue": {
+"colony": 4.00195,
+"colonyWater": 0.64758,
+"water": 0.7108,
+"open": 1.54064
+},
+"contourLabile": 0.03116,
+"contourStable": 0,
+"contours": 0.03116,
+"lost": 0,
+"transit": 0,
+"total": 9.47338,
+"ended": 363,
+"traces": 1,
+"oldestTrace": 155.3,
+"contourAge": 224.72709
+},
+"weathered": 10.16024,
+"weathered_slow": 0,
+"collective": {
+"480": 86,
+"960": 81,
+"1440": 85
+},
+"drops": 921,
+"regains": 826,
+"record": {
+"480": 7783.0,
+"960": 7678.0,
+"1440": 7463.0
+},
+"record_8_24": 0.6637080990909363,
+"record_4_24": 0.49351254362563296,
+"shown": {
+"480": 151,
+"960": 163,
+"1440": 164
+},
+"establishable": {
+"480": 2,
+"960": 3,
+"1440": 2
+},
+"heap_end": 118.5,
+"residents_end": 383,
+"log_end": 10605,
+"wall": 4056.636,
+"steps": 4015.63,
+"H": {
+"0": [
+"recolonized",
+5
+],
+"1": [
+"persistent",
+0
+],
+"2": [
+"recolonized",
+2
+],
+"3": [
+"persistent",
+0
+],
+"4": [
+"persistent",
+0
+],
+"5": [
+"recolonized",
+1
+],
+"6": [
+"recolonized",
+27
+],
+"7": [
+"abandoned",
+0
+],
+"8": [
+"persistent",
+0
+],
+"9": [
+"abandoned",
+0
+],
+"10": [
+"persistent",
+0
+],
+"11": [
+"abandoned",
+0
+],
+"12": [
+"persistent",
+0
+]
+}
+},
+"w1f_s1": {
+"recurrence": 0.022506666072422164,
+"late_from_early_dead": 0.4242640687119283,
+"late_births": 101,
+"reach": {
+"0": {
+"ground": 1.78409,
+"edge": 0.95501,
+"unreachable": 0.06394000000000001
+},
+"480": {
+"ground": 5.04946,
+"edge": 1.6769800000000001,
+"unreachable": 0.25786
+},
+"960": {
+"ground": 5.06753,
+"edge": 1.7840399999999998,
+"unreachable": 0.25786
+},
+"1440": {
+"ground": 4.43647,
+"edge": 1.63693,
+"unreachable": 0.25786
+}
+},
+"col_recur": 0.870707680580236,
+"nurse": [
+0.4242640687119283,
+1.793492703414324
+],
+"cost": 134.27328054446699,
+"alive": {
+"0": 36,
+"120": 25,
+"240": 19,
+"480": 20,
+"720": 19,
+"960": 19,
+"1200": 22,
+"1440": 23
+},
+"colonies_alive_end": 6,
+"births": 348,
+"deaths": 361,
+"gen_max": 28,
+"lifespan_med": 44.01500000000002,
+"persistent": 6,
+"recolonized": 4,
+"abandoned": 3,
+"refoundings": 19,
+"on_remains": 0.656948275862069,
+"from_contour": 0.017456896551724138,
+"drift": 6.999999999912632e-05,
+"pools_end": {
+"bodies": 3.1353,
+"flight": 0,
+"residual": 6.33307,
+"residue": {
+"colony": 3.96392,
+"colonyWater": 0.46815,
+"water": 0.63585,
+"open": 1.26514
+},
+"contourLabile": 5e-05,
+"contourStable": 0,
+"contours": 5e-05,
+"lost": 0,
+"transit": 0.00504,
+"total": 9.47346,
+"ended": 361,
+"traces": 0,
+"oldestTrace": 0,
+"contourAge": 34541.73567
+},
+"weathered": 9.86774,
+"weathered_slow": 0,
+"collective": {
+"480": 79,
+"960": 88,
+"1440": 86
+},
+"drops": 1053,
+"regains": 964,
+"record": {
+"480": 7919.0,
+"960": 8271.0,
+"1440": 7434.0
+},
+"record_8_24": 0.6623569113880111,
+"record_4_24": 0.5919339896122865,
+"shown": {
+"480": 163,
+"960": 179,
+"1440": 166
+},
+"establishable": {
+"480": 4,
+"960": 5,
+"1440": 2
+},
+"heap_end": 119.1,
+"residents_end": 384,
+"log_end": 10575,
+"wall": 4143.908,
+"steps": 4103.66,
+"H": {
+"0": [
+"recolonized",
+1
+],
+"1": [
+"persistent",
+0
+],
+"2": [
+"recolonized",
+2
+],
+"3": [
+"persistent",
+0
+],
+"4": [
+"persistent",
+0
+],
+"5": [
+"recolonized",
+3
+],
+"6": [
+"recolonized",
+13
+],
+"7": [
+"abandoned",
+0
+],
+"8": [
+"persistent",
+0
+],
+"9": [
+"abandoned",
+0
+],
+"10": [
+"persistent",
+0
+],
+"11": [
+"abandoned",
+0
+],
+"12": [
+"persistent",
+0
+]
+}
+},
+"w1f_s2": {
+"recurrence": -0.026441822461209786,
+"late_from_early_dead": 0.4242640687119277,
+"late_births": 97,
+"reach": {
+"0": {
+"ground": 1.7752100000000002,
+"edge": 0.93662,
+"unreachable": 0.07443999999999999
+},
+"480": {
+"ground": 5.11318,
+"edge": 1.4045200000000002,
+"unreachable": 0.27008
+},
+"960": {
+"ground": 4.85045,
+"edge": 1.68028,
+"unreachable": 0.27008
+},
+"1440": {
+"ground": 5.35075,
+"edge": 1.96786,
+"unreachable": 0.27008
+}
+},
+"col_recur": 0.8949494885168147,
+"nurse": [
+0.4242640687119277,
+1.7871929980577725
+],
+"cost": 136.10488308115544,
+"alive": {
+"0": 36,
+"120": 26,
+"240": 22,
+"480": 22,
+"720": 17,
+"960": 19,
+"1200": 19,
+"1440": 17
+},
+"colonies_alive_end": 6,
+"births": 329,
+"deaths": 348,
+"gen_max": 35,
+"lifespan_med": 40.712500000000034,
+"persistent": 4,
+"recolonized": 6,
+"abandoned": 3,
+"refoundings": 30,
+"on_remains": 0.6318510638297872,
+"from_contour": 0.019176291793313073,
+"drift": 0.0007399999999986306,
+"pools_end": {
+"bodies": 1.88368,
+"flight": 0,
+"residual": 7.58893,
+"residue": {
+"colony": 4.57496,
+"colonyWater": 0.77362,
+"water": 0.97127,
+"open": 1.26908
+},
+"contourLabile": 0.00155,
+"contourStable": 0,
+"contours": 0.00155,
+"lost": 0,
+"transit": 0,
+"total": 9.47415,
+"ended": 348,
+"traces": 0,
+"oldestTrace": 0,
+"contourAge": 1577.04034
+},
+"weathered": 9.72788,
+"weathered_slow": 0,
+"collective": {
+"480": 78,
+"960": 85,
+"1440": 96
+},
+"drops": 977,
+"regains": 896,
+"record": {
+"480": 8419.0,
+"960": 7972.0,
+"1440": 8744.0
+},
+"record_8_24": 0.5079588685659371,
+"record_4_24": 0.4265377398749758,
+"shown": {
+"480": 172,
+"960": 155,
+"1440": 170
+},
+"establishable": {
+"480": 4,
+"960": 3,
+"1440": 5
+},
+"heap_end": 138.3,
+"residents_end": 365,
+"log_end": 10678,
+"wall": 3998.019,
+"steps": 3957.93,
+"H": {
+"0": [
+"recolonized",
+5
+],
+"1": [
+"persistent",
+0
+],
+"2": [
+"recolonized",
+2
+],
+"3": [
+"recolonized",
+14
+],
+"4": [
+"persistent",
+0
+],
+"5": [
+"recolonized",
+2
+],
+"6": [
+"recolonized",
+6
+],
+"7": [
+"abandoned",
+0
+],
+"8": [
+"recolonized",
+1
+],
+"9": [
+"abandoned",
+0
+],
+"10": [
+"persistent",
+0
+],
+"11": [
+"abandoned",
+0
+],
+"12": [
+"persistent",
+0
+]
+}
+},
+"w1l_s0": {
+"recurrence": -0.1483772576406501,
+"late_from_early_dead": 0.3000000000000007,
+"late_births": 108,
+"reach": {
+"0": {
+"ground": 1.83774,
+"edge": 0.90382,
+"unreachable": 0.07551
+},
+"480": {
+"ground": 4.75394,
+"edge": 1.3469699999999998,
+"unreachable": 0.28838
+},
+"960": {
+"ground": 4.869,
+"edge": 1.66179,
+"unreachable": 0.28838
+},
+"1440": {
+"ground": 4.44333,
+"edge": 1.87222,
+"unreachable": 0.28838
+}
+},
+"col_recur": 0.8020165084319429,
+"nurse": [
+0.3000000000000007,
+1.834020762165763
+],
+"cost": 138.08190514149064,
+"alive": {
+"0": 36,
+"120": 26,
+"240": 21,
+"480": 19,
+"720": 21,
+"960": 20,
+"1200": 19,
+"1440": 20
+},
+"colonies_alive_end": 6,
+"births": 354,
+"deaths": 370,
+"gen_max": 27,
+"lifespan_med": 45.121666666666655,
+"persistent": 4,
+"recolonized": 7,
+"abandoned": 2,
+"refoundings": 22,
+"on_remains": 0.6041440677966102,
+"from_contour": 0.02650282485875706,
+"drift": 0.000140000000000029,
+"pools_end": {
+"bodies": 2.66323,
+"flight": 0,
+"residual": 6.6053,
+"residue": {
+"colony": 3.87176,
+"colonyWater": 0.57232,
+"water": 0.62112,
+"open": 1.54009
+},
+"contourLabile": 0.20477,
+"contourStable": 0,
+"contours": 0.20477,
+"lost": 0,
+"transit": 0,
+"total": 9.4733,
+"ended": 370,
+"traces": 2,
+"oldestTrace": 348.2,
+"contourAge": 2362.585
+},
+"weathered": 8.85164,
+"weathered_slow": 0,
+"collective": {
+"480": 81,
+"960": 92,
+"1440": 86
+},
+"drops": 1084,
+"regains": 981,
+"record": {
+"480": 7625.0,
+"960": 7760.0,
+"1440": 7093.0
+},
+"record_8_24": 0.514025714743658,
+"record_4_24": 0.4969633480702673,
+"shown": {
+"480": 163,
+"960": 154,
+"1440": 152
+},
+"establishable": {
+"480": 3,
+"960": 6,
+"1440": 4
+},
+"heap_end": 134.1,
+"residents_end": 390,
+"log_end": 9999,
+"wall": 4196.577,
+"steps": 4157.37,
+"H": {
+"0": [
+"recolonized",
+4
+],
+"1": [
+"persistent",
+0
+],
+"2": [
+"recolonized",
+4
+],
+"3": [
+"persistent",
+0
+],
+"4": [
+"persistent",
+0
+],
+"5": [
+"recolonized",
+1
+],
+"6": [
+"recolonized",
+6
+],
+"7": [
+"abandoned",
+0
+],
+"8": [
+"recolonized",
+2
+],
+"9": [
+"recolonized",
+4
+],
+"10": [
+"recolonized",
+1
+],
+"11": [
+"abandoned",
+0
+],
+"12": [
+"persistent",
+0
+]
+}
+},
+"w1l_s1": {
+"recurrence": -0.38177544702989563,
+"late_from_early_dead": 0.8485281374238571,
+"late_births": 112,
+"reach": {
+"0": {
+"ground": 1.78409,
+"edge": 0.95501,
+"unreachable": 0.06394000000000001
+},
+"480": {
+"ground": 4.59193,
+"edge": 1.6337000000000002,
+"unreachable": 0.25786
+},
+"960": {
+"ground": 4.83878,
+"edge": 1.8401,
+"unreachable": 0.25786
+},
+"1440": {
+"ground": 4.67801,
+"edge": 1.97892,
+"unreachable": 0.25786
+}
+},
+"col_recur": 0.8609643861144016,
+"nurse": [
+0.8485281374238571,
+1.9660977484631599
+],
+"cost": 137.10666440563,
+"alive": {
+"0": 36,
+"120": 27,
+"240": 21,
+"480": 21,
+"720": 21,
+"960": 17,
+"1200": 19,
+"1440": 19
+},
+"colonies_alive_end": 6,
+"births": 338,
+"deaths": 355,
+"gen_max": 29,
+"lifespan_med": 43.975,
+"persistent": 4,
+"recolonized": 6,
+"abandoned": 3,
+"refoundings": 21,
+"on_remains": 0.631301775147929,
+"from_contour": 0.03060059171597633,
+"drift": 0.0001499999999996504,
+"pools_end": {
+"bodies": 2.35768,
+"flight": 0,
+"residual": 6.91439,
+"residue": {
+"colony": 4.23342,
+"colonyWater": 0.44403,
+"water": 0.82425,
+"open": 1.41269
+},
+"contourLabile": 0.19633,
+"contourStable": 0,
+"contours": 0.19633,
+"lost": 0,
+"transit": 0.00504,
+"total": 9.47343,
+"ended": 355,
+"traces": 0,
+"oldestTrace": 0,
+"contourAge": 2798.61759
+},
+"weathered": 8.44283,
+"weathered_slow": 0,
+"collective": {
+"480": 70,
+"960": 78,
+"1440": 83
+},
+"drops": 1026,
+"regains": 921,
+"record": {
+"480": 7204.0,
+"960": 7736.0,
+"1440": 7477.0
+},
+"record_8_24": 0.659720424704839,
+"record_4_24": 0.5874149890967614,
+"shown": {
+"480": 166,
+"960": 152,
+"1440": 151
+},
+"establishable": {
+"480": 2,
+"960": 4,
+"1440": 3
+},
+"heap_end": 127.8,
+"residents_end": 374,
+"log_end": 10011,
+"wall": 4083.216,
+"steps": 4042.59,
+"H": {
+"0": [
+"recolonized",
+3
+],
+"1": [
+"persistent",
+0
+],
+"2": [
+"recolonized",
+4
+],
+"3": [
+"recolonized",
+3
+],
+"4": [
+"persistent",
+0
+],
+"5": [
+"recolonized",
+2
+],
+"6": [
+"recolonized",
+7
+],
+"7": [
+"abandoned",
+0
+],
+"8": [
+"recolonized",
+2
+],
+"9": [
+"abandoned",
+0
+],
+"10": [
+"persistent",
+0
+],
+"11": [
+"abandoned",
+0
+],
+"12": [
+"persistent",
+0
+]
+}
+},
+"w1l_s2": {
+"recurrence": -0.2399231125743691,
+"late_from_early_dead": 0.4242640687119283,
+"late_births": 103,
+"reach": {
+"0": {
+"ground": 1.7752100000000002,
+"edge": 0.93662,
+"unreachable": 0.07443999999999999
+},
+"480": {
+"ground": 4.90135,
+"edge": 1.43376,
+"unreachable": 0.27008
+},
+"960": {
+"ground": 4.71982,
+"edge": 1.98421,
+"unreachable": 0.27008
+},
+"1440": {
+"ground": 4.42491,
+"edge": 2.06834,
+"unreachable": 0.27008
+}
+},
+"col_recur": 0.8241642407039599,
+"nurse": [
+0.4242640687119283,
+1.8537487242443982
+],
+"cost": 137.07655598870815,
+"alive": {
+"0": 36,
+"120": 27,
+"240": 21,
+"480": 19,
+"720": 18,
+"960": 19,
+"1200": 19,
+"1440": 18
+},
+"colonies_alive_end": 6,
+"births": 338,
+"deaths": 356,
+"gen_max": 29,
+"lifespan_med": 44.156666666666816,
+"persistent": 4,
+"recolonized": 6,
+"abandoned": 3,
+"refoundings": 34,
+"on_remains": 0.6254615384615385,
+"from_contour": 0.02795845697329377,
+"drift": 9.000000000014552e-05,
+"pools_end": {
+"bodies": 2.48587,
+"flight": 0,
+"residual": 6.76279,
+"residue": {
+"colony": 3.92448,
+"colonyWater": 0.49871,
+"water": 0.59156,
+"open": 1.74804
+},
+"contourLabile": 0.21464,
+"contourStable": 0,
+"contours": 0.21464,
+"lost": 0,
+"transit": 0.01008,
+"total": 9.47337,
+"ended": 356,
+"traces": 2,
+"oldestTrace": 379.7,
+"contourAge": 2432.71796
+},
+"weathered": 8.60477,
+"weathered_slow": 0,
+"collective": {
+"480": 79,
+"960": 85,
+"1440": 78
+},
+"drops": 1054,
+"regains": 942,
+"record": {
+"480": 7814.0,
+"960": 7519.0,
+"1440": 7244.0
+},
+"record_8_24": 0.5339563462175015,
+"record_4_24": 0.5689886320380104,
+"shown": {
+"480": 173,
+"960": 169,
+"1440": 160
+},
+"establishable": {
+"480": 2,
+"960": 4,
+"1440": 4
+},
+"heap_end": 197,
+"residents_end": 374,
+"log_end": 10458,
+"wall": 4119.594,
+"steps": 4078.85,
+"H": {
+"0": [
+"recolonized",
+5
+],
+"1": [
+"persistent",
+0
+],
+"2": [
+"recolonized",
+3
+],
+"3": [
+"recolonized",
+8
+],
+"4": [
+"persistent",
+0
+],
+"5": [
+"recolonized",
+1
+],
+"6": [
+"recolonized",
+9
+],
+"7": [
+"abandoned",
+0
+],
+"8": [
+"recolonized",
+8
+],
+"9": [
+"abandoned",
+0
+],
+"10": [
+"persistent",
+0
+],
+"11": [
+"abandoned",
+0
+],
+"12": [
+"persistent",
+0
+]
+}
+},
+"w2l_s0": {
+"recurrence": -0.06060226278086126,
+"late_from_early_dead": 0.4242640687119285,
+"late_births": 103,
+"reach": {
+"0": {
+"ground": 1.83774,
+"edge": 0.90382,
+"unreachable": 0.07551
+},
+"480": {
+"ground": 4.36184,
+"edge": 1.6234,
+"unreachable": 0.28838
+},
+"960": {
+"ground": 4.30286,
+"edge": 1.46693,
+"unreachable": 0.28838
+},
+"1440": {
+"ground": 4.54411,
+"edge": 1.54352,
+"unreachable": 0.28838
+}
+},
+"col_recur": 0.8451651507801742,
+"nurse": [
+0.4242640687119285,
+1.8676726432319861
+],
+"cost": 153.9402985074627,
+"alive": {
+"0": 36,
+"120": 22,
+"240": 20,
+"480": 19,
+"720": 16,
+"960": 17,
+"1200": 14,
+"1440": 15
+},
+"colonies_alive_end": 5,
+"births": 342,
+"deaths": 363,
+"gen_max": 34,
+"lifespan_med": 39.84833333333336,
+"persistent": 4,
+"recolonized": 7,
+"abandoned": 2,
+"refoundings": 69,
+"on_remains": 0.6496842105263159,
+"from_contour": 0.026137426900584796,
+"drift": 8.999999999836916e-05,
+"pools_end": {
+"bodies": 1.74527,
+"flight": 0,
+"residual": 6.37714,
+"residue": {
+"colony": 3.96996,
+"colonyWater": 0.57478,
+"water": 0.59513,
+"open": 1.23727
+},
+"contourLabile": 0.00684,
+"contourStable": 1.34426,
+"contours": 1.3511,
+"lost": 0,
+"transit": 0,
+"total": 9.47351,
+"ended": 363,
+"traces": 0,
+"oldestTrace": 0,
+"contourAge": 38543.39522
+},
+"weathered": 8.6234,
+"weathered_slow": 1.00012,
+"collective": {
+"480": 77,
+"960": 74,
+"1440": 82
+},
+"drops": 857,
+"regains": 762,
+"record": {
+"480": 6967.0,
+"960": 6832.0,
+"1440": 7429.0
+},
+"record_8_24": 0.5979412132449005,
+"record_4_24": 0.5327887550749434,
+"shown": {
+"480": 153,
+"960": 153,
+"1440": 161
+},
+"establishable": {
+"480": 4,
+"960": 2,
+"1440": 1
+},
+"heap_end": 101.1,
+"residents_end": 378,
+"log_end": 8635,
+"wall": 4011.81,
+"steps": 3970.89,
+"H": {
+"0": [
+"recolonized",
+2
+],
+"1": [
+"persistent",
+0
+],
+"2": [
+"recolonized",
+3
+],
+"3": [
+"recolonized",
+21
+],
+"4": [
+"persistent",
+0
+],
+"5": [
+"recolonized",
+2
+],
+"6": [
+"recolonized",
+21
+],
+"7": [
+"abandoned",
+0
+],
+"8": [
+"recolonized",
+13
+],
+"9": [
+"recolonized",
+7
+],
+"10": [
+"persistent",
+0
+],
+"11": [
+"abandoned",
+0
+],
+"12": [
+"persistent",
+0
+]
+}
+},
+"w2l_s1": {
+"recurrence": 0.152391553869142,
+"late_from_early_dead": 0.3000000000000007,
+"late_births": 113,
+"reach": {
+"0": {
+"ground": 1.78409,
+"edge": 0.95501,
+"unreachable": 0.06394000000000001
+},
+"480": {
+"ground": 4.7807,
+"edge": 1.49427,
+"unreachable": 0.25786
+},
+"960": {
+"ground": 4.52257,
+"edge": 1.6906700000000001,
+"unreachable": 0.25786
+},
+"1440": {
+"ground": 4.35403,
+"edge": 1.78353,
+"unreachable": 0.25786
+}
+},
+"col_recur": 0.9409122908396921,
+"nurse": [
+0.3000000000000007,
+1.8676726432319861
+],
+"cost": 153.10888252148996,
+"alive": {
+"0": 36,
+"120": 24,
+"240": 18,
+"480": 17,
+"720": 17,
+"960": 15,
+"1200": 15,
+"1440": 15
+},
+"colonies_alive_end": 7,
+"births": 353,
+"deaths": 374,
+"gen_max": 36,
+"lifespan_med": 38.945000000000014,
+"persistent": 3,
+"recolonized": 6,
+"abandoned": 4,
+"refoundings": 64,
+"on_remains": 0.6970311614730877,
+"from_contour": 0.026558073654390935,
+"drift": 0.00046999999999997044,
+"pools_end": {
+"bodies": 1.67346,
+"flight": 0,
+"residual": 6.39677,
+"residue": {
+"colony": 3.77522,
+"colonyWater": 0.5755,
+"water": 0.6301,
+"open": 1.41595
+},
+"contourLabile": 0.00015,
+"contourStable": 1.40342,
+"contours": 1.40358,
+"lost": 0,
+"transit": 0,
+"total": 9.47381,
+"ended": 374,
+"traces": 0,
+"oldestTrace": 0,
+"contourAge": 37635.36567
+},
+"weathered": 9.15053,
+"weathered_slow": 1.00585,
+"collective": {
+"480": 80,
+"960": 77,
+"1440": 70
+},
+"drops": 875,
+"regains": 773,
+"record": {
+"480": 7670.0,
+"960": 7115.0,
+"1440": 6906.0
+},
+"record_8_24": 0.6002923284578778,
+"record_4_24": 0.6006350876098097,
+"shown": {
+"480": 163,
+"960": 149,
+"1440": 143
+},
+"establishable": {
+"480": 3,
+"960": 3,
+"1440": 4
+},
+"heap_end": 110.9,
+"residents_end": 389,
+"log_end": 8774,
+"wall": 3889.051,
+"steps": 3847.32,
+"H": {
+"0": [
+"recolonized",
+3
+],
+"1": [
+"persistent",
+0
+],
+"2": [
+"recolonized",
+3
+],
+"3": [
+"recolonized",
+6
+],
+"4": [
+"persistent",
+0
+],
+"5": [
+"abandoned",
+0
+],
+"6": [
+"recolonized",
+28
+],
+"7": [
+"abandoned",
+0
+],
+"8": [
+"recolonized",
+20
+],
+"9": [
+"abandoned",
+0
+],
+"10": [
+"recolonized",
+4
+],
+"11": [
+"abandoned",
+0
+],
+"12": [
+"persistent",
+0
+]
+}
+},
+"w2l_s2": {
+"recurrence": -0.10728473214325548,
+"late_from_early_dead": 0.3000000000000007,
+"late_births": 97,
+"reach": {
+"0": {
+"ground": 1.7752100000000002,
+"edge": 0.93662,
+"unreachable": 0.07443999999999999
+},
+"480": {
+"ground": 4.73956,
+"edge": 1.5687900000000001,
+"unreachable": 0.27008
+},
+"960": {
+"ground": 4.37967,
+"edge": 1.60129,
+"unreachable": 0.27008
+},
+"1440": {
+"ground": 4.54153,
+"edge": 1.6644100000000002,
+"unreachable": 0.27008
+}
+},
+"col_recur": 0.7240848208635147,
+"nurse": [
+0.3000000000000007,
+1.8225946409374503
+],
+"cost": 150.80263668088406,
+"alive": {
+"0": 36,
+"120": 26,
+"240": 17,
+"480": 17,
+"720": 15,
+"960": 18,
+"1200": 16,
+"1440": 15
+},
+"colonies_alive_end": 5,
+"births": 318,
+"deaths": 339,
+"gen_max": 26,
+"lifespan_med": 43.14500000000001,
+"persistent": 5,
+"recolonized": 5,
+"abandoned": 3,
+"refoundings": 19,
+"on_remains": 0.6136037735849057,
+"from_contour": 0.015160377358490568,
+"drift": 0.00018999999999991246,
+"pools_end": {
+"bodies": 1.74534,
+"flight": 0,
+"residual": 6.47533,
+"residue": {
+"colony": 3.88454,
+"colonyWater": 0.65,
+"water": 0.67018,
+"open": 1.27061
+},
+"contourLabile": 0.00226,
+"contourStable": 1.25067,
+"contours": 1.25293,
+"lost": 0,
+"transit": 0,
+"total": 9.4736,
+"ended": 339,
+"traces": 0,
+"oldestTrace": 0,
+"contourAge": 38389.19053
+},
+"weathered": 7.81227,
+"weathered_slow": 0.93044,
+"collective": {
+"480": 77,
+"960": 69,
+"1440": 74
+},
+"drops": 912,
+"regains": 809,
+"record": {
+"480": 7669.0,
+"960": 7164.0,
+"1440": 7558.0
+},
+"record_8_24": 0.6209401336103523,
+"record_4_24": 0.5365476786288734,
+"shown": {
+"480": 164,
+"960": 144,
+"1440": 154
+},
+"establishable": {
+"480": 5,
+"960": 1,
+"1440": 2
+},
+"heap_end": 128.4,
+"residents_end": 354,
+"log_end": 9188,
+"wall": 3929.961,
+"steps": 3889.2,
+"H": {
+"0": [
+"recolonized",
+4
+],
+"1": [
+"persistent",
+0
+],
+"2": [
+"recolonized",
+3
+],
+"3": [
+"recolonized",
+5
+],
+"4": [
+"persistent",
+0
+],
+"5": [
+"recolonized",
+2
+],
+"6": [
+"recolonized",
+5
+],
+"7": [
+"abandoned",
+0
+],
+"8": [
+"persistent",
+0
+],
+"9": [
+"abandoned",
+0
+],
+"10": [
+"persistent",
+0
+],
+"11": [
+"abandoned",
+0
+],
+"12": [
+"persistent",
+0
+]
+}
+},
+"w2m_s0": {
+"recurrence": 0.07354488590866964,
+"late_from_early_dead": 0.3000000000000007,
+"late_births": 97,
+"reach": {
+"0": {
+"ground": 1.83774,
+"edge": 0.90382,
+"unreachable": 0.07551
+},
+"480": {
+"ground": 4.68935,
+"edge": 1.52822,
+"unreachable": 0.28838
+},
+"960": {
+"ground": 4.98709,
+"edge": 1.23353,
+"unreachable": 0.28838
+},
+"1440": {
+"ground": 5.11045,
+"edge": 1.51443,
+"unreachable": 0.28838
+}
+},
+"col_recur": 0.9103085307727361,
+"nurse": [
+0.3000000000000007,
+1.854549279663075
+],
+"cost": 147.9623665641397,
+"alive": {
+"0": 36,
+"120": 22,
+"240": 17,
+"480": 20,
+"720": 19,
+"960": 17,
+"1200": 17,
+"1440": 18
+},
+"colonies_alive_end": 5,
+"births": 345,
+"deaths": 363,
+"gen_max": 35,
+"lifespan_med": 41.95416666666668,
+"persistent": 4,
+"recolonized": 6,
+"abandoned": 3,
+"refoundings": 46,
+"on_remains": 0.6496724637681159,
+"from_contour": 0.01855072463768116,
+"drift": 0.0010899999999995913,
+"pools_end": {
+"bodies": 2.13051,
+"flight": 0,
+"residual": 6.91383,
+"residue": {
+"colony": 4.56512,
+"colonyWater": 0.5452,
+"water": 0.7933,
+"open": 1.01021
+},
+"contourLabile": 0.00708,
+"contourStable": 0.42309,
+"contours": 0.43017,
+"lost": 0,
+"transit": 0,
+"total": 9.47451,
+"ended": 363,
+"traces": 0,
+"oldestTrace": 0,
+"contourAge": 20575.84065
+},
+"weathered": 9.82382,
+"weathered_slow": 1.917,
+"collective": {
+"480": 79,
+"960": 84,
+"1440": 87
+},
+"drops": 1016,
+"regains": 921,
+"record": {
+"480": 7213.0,
+"960": 8000.0,
+"1440": 8244.0
+},
+"record_8_24": 0.5521622257365891,
+"record_4_24": 0.48195212878810817,
+"shown": {
+"480": 143,
+"960": 157,
+"1440": 161
+},
+"establishable": {
+"480": 4,
+"960": 4,
+"1440": 3
+},
+"heap_end": 106,
+"residents_end": 381,
+"log_end": 9273,
+"wall": 4128.965,
+"steps": 4088.94,
+"H": {
+"0": [
+"recolonized",
+3
+],
+"1": [
+"persistent",
+0
+],
+"2": [
+"recolonized",
+3
+],
+"3": [
+"recolonized",
+8
+],
+"4": [
+"persistent",
+0
+],
+"5": [
+"recolonized",
+4
+],
+"6": [
+"recolonized",
+24
+],
+"7": [
+"abandoned",
+0
+],
+"8": [
+"recolonized",
+4
+],
+"9": [
+"abandoned",
+0
+],
+"10": [
+"persistent",
+0
+],
+"11": [
+"abandoned",
+0
+],
+"12": [
+"persistent",
+0
+]
+}
+},
+"w2m_s1": {
+"recurrence": -0.058709858320299006,
+"late_from_early_dead": 0.4242640687119289,
+"late_births": 109,
+"reach": {
+"0": {
+"ground": 1.78409,
+"edge": 0.95501,
+"unreachable": 0.06394000000000001
+},
+"480": {
+"ground": 4.89811,
+"edge": 1.42688,
+"unreachable": 0.25786
+},
+"960": {
+"ground": 4.59417,
+"edge": 1.6773600000000002,
+"unreachable": 0.25786
+},
+"1440": {
+"ground": 4.65852,
+"edge": 1.67024,
+"unreachable": 0.25786
+}
+},
+"col_recur": 0.8696915102594515,
+"nurse": [
+0.4242640687119289,
+1.9144156126028808
+],
+"cost": 144.57979953739397,
+"alive": {
+"0": 36,
+"120": 25,
+"240": 17,
+"480": 19,
+"720": 18,
+"960": 19,
+"1200": 19,
+"1440": 17
+},
+"colonies_alive_end": 6,
+"births": 351,
+"deaths": 370,
+"gen_max": 30,
+"lifespan_med": 43.97083333333333,
+"persistent": 5,
+"recolonized": 5,
+"abandoned": 3,
+"refoundings": 24,
+"on_remains": 0.6357207977207978,
+"from_contour": 0.02092,
+"drift": 0.000140000000000029,
+"pools_end": {
+"bodies": 2.38716,
+"flight": 0,
+"residual": 6.58708,
+"residue": {
+"colony": 4.04108,
+"colonyWater": 0.61772,
+"water": 0.64112,
+"open": 1.28716
+},
+"contourLabile": 0.00785,
+"contourStable": 0.4863,
+"contours": 0.49416,
+"lost": 0,
+"transit": 0.00517,
+"total": 9.47356,
+"ended": 370,
+"traces": 0,
+"oldestTrace": 0,
+"contourAge": 18469.23845
+},
+"weathered": 9.59691,
+"weathered_slow": 1.89684,
+"collective": {
+"480": 81,
+"960": 76,
+"1440": 73
+},
+"drops": 1017,
+"regains": 918,
+"record": {
+"480": 7769.0,
+"960": 7408.0,
+"1440": 7316.0
+},
+"record_8_24": 0.52291465972043,
+"record_4_24": 0.572619898583385,
+"shown": {
+"480": 163,
+"960": 158,
+"1440": 158
+},
+"establishable": {
+"480": 5,
+"960": 2,
+"1440": 5
+},
+"heap_end": 131.3,
+"residents_end": 387,
+"log_end": 9596,
+"wall": 4165.205,
+"steps": 4125.44,
+"H": {
+"0": [
+"recolonized",
+4
+],
+"1": [
+"persistent",
+0
+],
+"2": [
+"recolonized",
+3
+],
+"3": [
+"persistent",
+0
+],
+"4": [
+"persistent",
+0
+],
+"5": [
+"recolonized",
+1
+],
+"6": [
+"recolonized",
+14
+],
+"7": [
+"abandoned",
+0
+],
+"8": [
+"recolonized",
+2
+],
+"9": [
+"abandoned",
+0
+],
+"10": [
+"persistent",
+0
+],
+"11": [
+"abandoned",
+0
+],
+"12": [
+"persistent",
+0
+]
+}
+},
+"w2m_s2": {
+"recurrence": 0.2276973004375634,
+"late_from_early_dead": 0.4242640687119295,
+"late_births": 119,
+"reach": {
+"0": {
+"ground": 1.7752100000000002,
+"edge": 0.93662,
+"unreachable": 0.07443999999999999
+},
+"480": {
+"ground": 4.45251,
+"edge": 1.22627,
+"unreachable": 0.27008
+},
+"960": {
+"ground": 4.60821,
+"edge": 1.37664,
+"unreachable": 0.27008
+},
+"1440": {
+"ground": 4.29175,
+"edge": 1.4831100000000002,
+"unreachable": 0.27008
+}
+},
+"col_recur": 0.950303890421413,
+"nurse": [
+0.4242640687119295,
+1.8676726432319861
+],
+"cost": 138.92825304586125,
+"alive": {
+"0": 36,
+"120": 26,
+"240": 16,
+"480": 20,
+"720": 23,
+"960": 19,
+"1200": 20,
+"1440": 21
+},
+"colonies_alive_end": 6,
+"births": 359,
+"deaths": 374,
+"gen_max": 28,
+"lifespan_med": 42.08833333333334,
+"persistent": 4,
+"recolonized": 6,
+"abandoned": 3,
+"refoundings": 15,
+"on_remains": 0.6612116991643454,
+"from_contour": 0.018658263305322133,
+"drift": 0.0004199999999983106,
+"pools_end": {
+"bodies": 2.90737,
+"flight": 0,
+"residual": 6.04546,
+"residue": {
+"colony": 3.83174,
+"colonyWater": 0.45984,
+"water": 0.62293,
+"open": 1.13095
+},
+"contourLabile": 0.00193,
+"contourStable": 0.51904,
+"contours": 0.52097,
+"lost": 0,
+"transit": 0,
+"total": 9.47381,
+"ended": 374,
+"traces": 0,
+"oldestTrace": 0,
+"contourAge": 17585.09607
+},
+"weathered": 9.67708,
+"weathered_slow": 1.88908,
+"collective": {
+"480": 62,
+"960": 72,
+"1440": 74
+},
+"drops": 987,
+"regains": 888,
+"record": {
+"480": 6913.0,
+"960": 7673.0,
+"1440": 7075.0
+},
+"record_8_24": 0.688374443384304,
+"record_4_24": 0.5966702829507725,
+"shown": {
+"480": 152,
+"960": 156,
+"1440": 151
+},
+"establishable": {
+"480": 2,
+"960": 3,
+"1440": 2
+},
+"heap_end": 104.5,
+"residents_end": 395,
+"log_end": 10039,
+"wall": 4246.095,
+"steps": 4207.72,
+"H": {
+"0": [
+"recolonized",
+2
+],
+"1": [
+"persistent",
+0
+],
+"2": [
+"recolonized",
+2
+],
+"3": [
+"persistent",
+0
+],
+"4": [
+"persistent",
+0
+],
+"5": [
+"recolonized",
+3
+],
+"6": [
+"recolonized",
+6
+],
+"7": [
+"abandoned",
+0
+],
+"8": [
+"recolonized",
+1
+],
+"9": [
+"abandoned",
+0
+],
+"10": [
+"recolonized",
+1
+],
+"11": [
+"abandoned",
+0
+],
+"12": [
+"persistent",
+0
+]
+}
+},
+"w2s_s0": {
+"recurrence": -0.13191476062848273,
+"late_from_early_dead": 0.4242640687119277,
+"late_births": 106,
+"reach": {
+"0": {
+"ground": 1.83774,
+"edge": 0.90382,
+"unreachable": 0.07551
+},
+"480": {
+"ground": 4.68701,
+"edge": 1.75715,
+"unreachable": 0.28838
+},
+"960": {
+"ground": 4.61684,
+"edge": 2.23384,
+"unreachable": 0.28838
+},
+"1440": {
+"ground": 4.882020000000001,
+"edge": 2.2473,
+"unreachable": 0.28838
+}
+},
+"col_recur": 0.8563917629113666,
+"nurse": [
+0.4242640687119277,
+1.8676726432319861
+],
+"cost": 140.3244010524858,
+"alive": {
+"0": 36,
+"120": 25,
+"240": 21,
+"480": 20,
+"720": 19,
+"960": 17,
+"1200": 17,
+"1440": 17
+},
+"colonies_alive_end": 6,
+"births": 342,
+"deaths": 361,
+"gen_max": 27,
+"lifespan_med": 42.330000000000005,
+"persistent": 4,
+"recolonized": 6,
+"abandoned": 3,
+"refoundings": 34,
+"on_remains": 0.6258771929824561,
+"from_contour": 0.017511695906432753,
+"drift": 0.0005299999999994753,
+"pools_end": {
+"bodies": 1.92426,
+"flight": 0,
+"residual": 7.41769,
+"residue": {
+"colony": 4.197,
+"colonyWater": 0.68105,
+"water": 1.04731,
+"open": 1.49233
+},
+"contourLabile": 0.01443,
+"contourStable": 0.11253,
+"contours": 0.12696,
+"lost": 0,
+"transit": 0.00504,
+"total": 9.47395,
+"ended": 361,
+"traces": 0,
+"oldestTrace": 0,
+"contourAge": 4663.0758
+},
+"weathered": 9.75879,
+"weathered_slow": 2.21179,
+"collective": {
+"480": 78,
+"960": 95,
+"1440": 93
+},
+"drops": 995,
+"regains": 903,
+"record": {
+"480": 7425.0,
+"960": 7574.0,
+"1440": 8130.0
+},
+"record_8_24": 0.5761019559267707,
+"record_4_24": 0.4283028335417449,
+"shown": {
+"480": 166,
+"960": 183,
+"1440": 175
+},
+"establishable": {
+"480": 4,
+"960": 5,
+"1440": 4
+},
+"heap_end": 102.6,
+"residents_end": 378,
+"log_end": 10414,
+"wall": 4093.624,
+"steps": 4053.13,
+"H": {
+"0": [
+"recolonized",
+3
+],
+"1": [
+"persistent",
+0
+],
+"2": [
+"recolonized",
+3
+],
+"3": [
+"recolonized",
+6
+],
+"4": [
+"persistent",
+0
+],
+"5": [
+"recolonized",
+2
+],
+"6": [
+"recolonized",
+18
+],
+"7": [
+"abandoned",
+0
+],
+"8": [
+"recolonized",
+2
+],
+"9": [
+"abandoned",
+0
+],
+"10": [
+"persistent",
+0
+],
+"11": [
+"abandoned",
+0
+],
+"12": [
+"persistent",
+0
+]
+}
+},
+"w2s_s1": {
+"recurrence": -0.28624884769809883,
+"late_from_early_dead": 0.3000000000000007,
+"late_births": 101,
+"reach": {
+"0": {
+"ground": 1.78409,
+"edge": 0.95501,
+"unreachable": 0.06394000000000001
+},
+"480": {
+"ground": 4.52859,
+"edge": 1.41747,
+"unreachable": 0.25786
+},
+"960": {
+"ground": 4.81231,
+"edge": 1.7819500000000001,
+"unreachable": 0.25786
+},
+"1440": {
+"ground": 4.611140000000001,
+"edge": 1.7125499999999998,
+"unreachable": 0.25786
+}
+},
+"col_recur": 0.8314540170384754,
+"nurse": [
+0.3000000000000007,
+1.9239499941251852
+],
+"cost": 137.71000803858522,
+"alive": {
+"0": 36,
+"120": 25,
+"240": 20,
+"480": 22,
+"720": 21,
+"960": 19,
+"1200": 20,
+"1440": 20
+},
+"colonies_alive_end": 6,
+"births": 344,
+"deaths": 360,
+"gen_max": 28,
+"lifespan_med": 43.49750000000005,
+"persistent": 5,
+"recolonized": 5,
+"abandoned": 3,
+"refoundings": 36,
+"on_remains": 0.6166773255813953,
+"from_contour": 0.020005813953488372,
+"drift": 0.00023999999999979593,
+"pools_end": {
+"bodies": 2.79005,
+"flight": 0,
+"residual": 6.58166,
+"residue": {
+"colony": 4.04508,
+"colonyWater": 0.5612,
+"water": 0.84533,
+"open": 1.13005
+},
+"contourLabile": 2e-05,
+"contourStable": 0.10193,
+"contours": 0.10196,
+"lost": 0,
+"transit": 0,
+"total": 9.47366,
+"ended": 360,
+"traces": 0,
+"oldestTrace": 0,
+"contourAge": 5533.00706
+},
+"weathered": 9.58298,
+"weathered_slow": 2.21546,
+"collective": {
+"480": 72,
+"960": 78,
+"1440": 81
+},
+"drops": 1070,
+"regains": 968,
+"record": {
+"480": 7167.0,
+"960": 7900.0,
+"1440": 7438.0
+},
+"record_8_24": 0.6788393650819968,
+"record_4_24": 0.5546699554497665,
+"shown": {
+"480": 156,
+"960": 172,
+"1440": 164
+},
+"establishable": {
+"480": 2,
+"960": 4,
+"1440": 3
+},
+"heap_end": 108.8,
+"residents_end": 380,
+"log_end": 10363,
+"wall": 4151.986,
+"steps": 4111.47,
+"H": {
+"0": [
+"recolonized",
+7
+],
+"1": [
+"persistent",
+0
+],
+"2": [
+"recolonized",
+4
+],
+"3": [
+"persistent",
+0
+],
+"4": [
+"persistent",
+0
+],
+"5": [
+"recolonized",
+2
+],
+"6": [
+"recolonized",
+19
+],
+"7": [
+"abandoned",
+0
+],
+"8": [
+"recolonized",
+4
+],
+"9": [
+"abandoned",
+0
+],
+"10": [
+"persistent",
+0
+],
+"11": [
+"abandoned",
+0
+],
+"12": [
+"persistent",
+0
+]
+}
+},
+"w2s_s2": {
+"recurrence": -0.15692967672753153,
+"late_from_early_dead": 0.4242640687119284,
+"late_births": 91,
+"reach": {
+"0": {
+"ground": 1.7752100000000002,
+"edge": 0.93662,
+"unreachable": 0.07443999999999999
+},
+"480": {
+"ground": 4.54608,
+"edge": 1.67873,
+"unreachable": 0.27008
+},
+"960": {
+"ground": 4.76231,
+"edge": 1.64418,
+"unreachable": 0.27008
+},
+"1440": {
+"ground": 4.92445,
+"edge": 1.99527,
+"unreachable": 0.27008
+}
+},
+"col_recur": 0.7722376880141701,
+"nurse": [
+0.4242640687119284,
+1.817528744203822
+],
+"cost": 142.88621581928805,
+"alive": {
+"0": 36,
+"120": 26,
+"240": 19,
+"480": 20,
+"720": 20,
+"960": 18,
+"1200": 16,
+"1440": 16
+},
+"colonies_alive_end": 5,
+"births": 338,
+"deaths": 358,
+"gen_max": 29,
+"lifespan_med": 42.972499999999975,
+"persistent": 4,
+"recolonized": 6,
+"abandoned": 3,
+"refoundings": 30,
+"on_remains": 0.6668727810650888,
+"from_contour": 0.02106508875739645,
+"drift": 0.00022999999999839815,
+"pools_end": {
+"bodies": 2.13666,
+"flight": 0,
+"residual": 7.18972,
+"residue": {
+"colony": 4.27531,
+"colonyWater": 0.64549,
+"water": 0.74489,
+"open": 1.52403
+},
+"contourLabile": 0.04165,
+"contourStable": 0.10561,
+"contours": 0.14726,
+"lost": 0,
+"transit": 0,
+"total": 9.47363,
+"ended": 358,
+"traces": 1,
+"oldestTrace": 21.3,
+"contourAge": 3450.24307
+},
+"weathered": 9.73812,
+"weathered_slow": 2.20211,
+"collective": {
+"480": 80,
+"960": 78,
+"1440": 83
+},
+"drops": 1011,
+"regains": 909,
+"record": {
+"480": 7298.0,
+"960": 7518.0,
+"1440": 8002.0
+},
+"record_8_24": 0.6492419421168184,
+"record_4_24": 0.554711288640816,
+"shown": {
+"480": 156,
+"960": 158,
+"1440": 163
+},
+"establishable": {
+"480": 3,
+"960": 4,
+"1440": 4
+},
+"heap_end": 105.1,
+"residents_end": 374,
+"log_end": 10224,
+"wall": 4127.821,
+"steps": 4086.26,
+"H": {
+"0": [
+"recolonized",
+7
+],
+"1": [
+"persistent",
+0
+],
+"2": [
+"recolonized",
+2
+],
+"3": [
+"recolonized",
+13
+],
+"4": [
+"persistent",
+0
+],
+"5": [
+"recolonized",
+2
+],
+"6": [
+"recolonized",
+5
+],
+"7": [
+"abandoned",
+0
+],
+"8": [
+"recolonized",
+1
+],
+"9": [
+"abandoned",
+0
+],
+"10": [
+"persistent",
+0
+],
+"11": [
+"abandoned",
+0
+],
+"12": [
+"persistent",
+0
+]
+}
+}
+},
+"agree_with_w0": {
+"w2l": 0.8717948717948718,
+"w2m": 0.7948717948717948,
+"w2s": 0.7948717948717948,
+"w1l": 0.8461538461538461,
+"w1f": 0.717948717948718
+},
+"rank_vs_w0": {
+"w2l": [
+0.7527472527472527,
+0.8131868131868131,
+0.8736263736263737
+],
+"w2m": [
+0.7802197802197801,
+0.6923076923076923,
+0.5439560439560439
+],
+"w2s": [
+0.7747252747252747,
+0.576923076923077,
+0.5054945054945055
+],
+"w1l": [
+0.7802197802197801,
+0.6043956043956044,
+0.6263736263736264
+],
+"w1f": [
+0.8791208791208791,
+0.5604395604395606,
+0.7802197802197801
+]
+}
+}

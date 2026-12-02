@@ -142,6 +142,12 @@ const NOTICE = { cell: 2e-4, take: 0.006, give: 0.002 }
  * to its own ground, and only the existing rules can form from it. It is not
  * an arrival (it has lain longer than `rest` already), so it does not reset
  * the ground's rest. The remnant is the trace that stays.
+ *
+ * C04 (docs/78; opt-in, `slow`, seconds): the remnant weathers too, at its own,
+ * slower time constant. Two pools: what lies above `keeps` (labile) returns at
+ * `tau`, the remnant (stable, at most `keeps` of what it held at ending) at
+ * `slow`, both by the same way and to the same ground. `keeps: 0` is one pool.
+ * Without `slow` the remnant stays, as Study 32 left it.
  */
 export const WEATHER = { after: 30, tau: 150, keeps: 0.15, reach: 0.45 }
 
@@ -1961,11 +1967,16 @@ export class Lifecycle {
   weatherContours(dt) {
     const W = this.weather
     const k = 1 - Math.exp(-dt / W.tau)
+    // (C04, `slow`) The remnant's own share each look; none without it.
+    const ks = W.slow ? 1 - Math.exp(-dt / W.slow) : 0
     let moved = false
     for (const r of this.residents) {
       if (r.stage !== 'ended' || r.stageTime < W.after) continue
-      const spare = r.contour - W.keeps * r.contour0
-      if (spare <= 1e-7) continue
+      // (C04) With `slow`, the remnant is kept apart from the first look on, and weathers by its own share.
+      const floor = W.slow ? (r.stable ??= Math.min(r.contour, W.keeps * r.contour0)) : W.keeps * r.contour0
+      const spare = r.contour - floor
+      const slowPart = floor * ks
+      if (spare <= 1e-7 && slowPart <= 1e-9) continue
       const d = r.desc
       // Where it lies: from its foot along its lean, about as far as it is tall.
       const along = 0.45 * d.height
@@ -1975,7 +1986,7 @@ export class Lifecycle {
       let sum = 0
       this.footprint(x, z, R, (c, w) => (sum += w))
       if (sum <= 0) continue
-      const a = spare * k
+      const a = Math.max(0, spare) * k + slowPart
       let mine = this.bySource.get(r.id)
       if (!mine) this.bySource.set(r.id, (mine = new Float32Array(this.residual.length)))
       this.footprint(x, z, R, (c, w) => {
@@ -1984,6 +1995,10 @@ export class Lifecycle {
         mine[c] += m
       })
       r.contour -= a
+      if (W.slow) {
+        r.stable = floor - slowPart
+        this.weatheredSlow = (this.weatheredSlow ?? 0) + slowPart
+      }
       r.weatheredAt = this.t
       if (!r.weatherBegan) {
         r.weatherBegan = this.t
