@@ -1,2 +1,21 @@
 # macOS
 .DS_Store
+
+# Recordings and production exports: large, archived outside the repository
+docs/presentation/final/media/*.mp4
+docs/presentation/final/media/*.mov
+docs/presentation/final/production/**
+!docs/presentation/final/production/*.md
+# Reference packs and pasted references: sources not all confirmed, not redistributed
+Accreted_Habitat_Reference_Pack/
+C01_Core_Reference_Package/
+Lifecycle_Transmission_Pack_v1/
+Material_Languages_Archive_v2/
+Visual_Research_Archive_v1/
+docs/references/session-pastes/
+# Generated audio candidates (SND01, suspended)
+soundscape/out/
+# Local editor and OS state
+**/.DS_Store
+.obsidian/workspace.json
+.firebase/

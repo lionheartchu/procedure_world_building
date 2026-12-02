@@ -96,8 +96,21 @@ export const WISPS_GLSL = /* glsl */ `
   uniform float uCueHeight;
   uniform float uCueFilaments;
   bool cueSource(float s) {
+    #ifdef MEDIUM
+    // E01: the cue has no release points of its own; the medium shows it in its own residue (CUE_REVEAL).
+    return false;
+    #else
     return s > REGION_SOURCES - SOURCES_PER_REGION - 0.5 && s < REGION_SOURCES - 0.5;
+    #endif
   }
+  #ifdef CUE_FLOW
+  // Study 42 (AirWisps \`cueFront: 'flow'\`): what each slot's air carries (0 a release, 1 a need).
+  uniform float uCueSlotKind[${7}];
+  float cueKind(float s) {
+    int k = int(s - (REGION_SOURCES - SOURCES_PER_REGION) + 0.5);
+    return uCueSlotKind[k];
+  }
+  #endif
   vec4 cueSlot(float s) {
     int k = int(s - (REGION_SOURCES - SOURCES_PER_REGION) + 0.5);
     return uCueSlot[k];
@@ -117,6 +130,77 @@ export const WISPS_GLSL = /* glsl */ `
     }
     return vec2(c, c > 1e-9 ? t / c : 0.0);
   }
+  #ifdef CUE_REVEAL
+  // Study 42d (AirWisps \`cueFront: 'reveal'\`): what each puff is (0 a release, 1 a need). The cue at xz as cueAt
+  // gives it, and how much of it is a need's.
+  uniform float uCueKind[${32}];
+  vec3 cueRevealAt(vec2 xz) {
+    float c = 0.0;
+    float t = 0.0;
+    float n = 0.0;
+    for (int i = 0; i < ${32}; i++) {
+      vec4 q = uCuePuff[i];
+      if (q.w <= 0.0) continue;
+      #if defined(MEDIUM) && !defined(FINE)
+      // (E01: read a little wider than the puff's own radius, 1.6 times, so the medium has air there to show it; its
+      // place and strength are the simulated cue's. Iteration 2, FINE: at its own radius, as the simulation has it.)
+      vec2 d = (xz - q.xy) / (1.6 * q.z);
+      #else
+      vec2 d = (xz - q.xy) / q.z;
+      #endif
+      float v = q.w * exp(-dot(d, d));
+      c += v;
+      t += v * uCueTravelled[i];
+      n += v * uCueKind[i];
+    }
+    return c > 1e-9 ? vec3(c, t / c, n / c) : vec3(0.0);
+  }
+  #endif
+  #ifdef CUE_FRONT
+  // Study 39b (AirWisps \`cueFront\`): each puff's heading (where the air has taken it over its last second). Only
+  // a band at a puff's leading edge is drawn, so the cue shows as a brief, directional change in the air's own
+  // traces where it passes, and they settle back behind it.
+  // (x, z: its heading; and how much of its front is drawn, 0..1: rising as it leaves, gone as it falls to the
+  // weakest of the puffs passed, so none appears or goes at once.)
+  uniform vec3 uCueDir[${32}];
+  uniform float uCueFrontRef;
+  // The front at xz: how strongly it is there (0..1), and its heading.
+  vec3 cueFrontAt(vec2 xz) {
+    float f = 0.0;
+    vec2 h = vec2(0.0);
+    for (int i = 0; i < ${32}; i++) {
+      vec4 q = uCuePuff[i];
+      if (q.w <= 0.0) continue;
+      vec2 d = (xz - q.xy) / q.z;
+      vec2 hd = uCueDir[i].xy;
+      float along = dot(d, hd);
+      float side = dot(d, vec2(-hd.y, hd.x));
+      // An arc a little inside the edge it moves into, about a third of its width deep.
+      float band = exp(-pow((along - 0.75) / 0.38, 2.0) - side * side * 0.8);
+      float v = q.w * band * uCueDir[i].z;
+      f += v;
+      h += hd * v;
+    }
+    return vec3(1.0 - exp(-f / uCueFrontRef), length(h) > 1e-12 ? normalize(h) : vec2(1.0, 0.0));
+  }
+  // (Study 40b: how far the front's puffs have travelled, 0..1, weighed by how much each is there.)
+  float cueFrontTravelled(vec2 xz) {
+    float f = 0.0;
+    float t = 0.0;
+    for (int i = 0; i < ${32}; i++) {
+      vec4 q = uCuePuff[i];
+      if (q.w <= 0.0) continue;
+      vec2 d = (xz - q.xy) / q.z;
+      vec2 hd = uCueDir[i].xy;
+      float along = dot(d, hd);
+      float side = dot(d, vec2(-hd.y, hd.x));
+      float v = q.w * exp(-pow((along - 0.75) / 0.38, 2.0) - side * side * 0.8) * uCueDir[i].z;
+      f += v;
+      t += v * uCueTravelled[i];
+    }
+    return f > 1e-12 ? t / f : 0.0;
+  }
+  #endif
   #endif
 
   bool colonySource(float s) {
@@ -135,6 +219,27 @@ export const WISPS_GLSL = /* glsl */ `
     }
     return c;
   }
+
+  #ifdef MEDIUM
+  // E01 (AirWisps medium): the medium's own release points, across the whole world, so the air is everywhere and the
+  // visitor walks into it (residue shows only some tens of seconds after it is let out, so points kept about the
+  // visitor showed the air where the visitor had been). One point in each cell of a 6 by 6 lattice over the world,
+  // at its own place in the cell; the lattice drifts slowly downwind and comes round again, as the regions did. About
+  // two-thirds of the points hug the ground (0.12 to 1 m: the air following the land); the rest are held between 1.2
+  // and 3.8 m, so there is air at and above the eye. All of them rise and fall gently over the land.
+  vec3 mediumPlace(float s, float t) {
+    vec2 cell = vec2(mod(s, 6.0), floor(s / 6.0));
+    vec2 jitter = vec2(wHash(s * 3.71 + 0.3), wHash(s * 5.31 + 1.7));
+    float hw = 0.5 * uFieldSize;
+    vec2 xz = -hw + (cell + 0.15 + 0.7 * jitter) * (uFieldSize / 6.0);
+    xz.x = -hw + mod(xz.x + hw + 0.03 * t, uFieldSize);
+    xz += vec2(0.5 * sin(0.017 * t + s * 1.3), 0.5 * sin(0.013 * t + s * 1.7));
+    float hk = wHash(s * 9.13 + 0.41);
+    float h = hk < 0.66 ? 0.12 + 0.88 * pow(hk / 0.66, 1.6) : 1.2 + 2.6 * pow((hk - 0.66) / 0.34, 1.2);
+    h *= 0.8 + 0.4 * sin(0.31 * xz.x + 0.23 * xz.y + 0.02 * t);
+    return vec3(xz.x, h, xz.y);
+  }
+  #endif
 
   // A region drifts slowly downwind across the land and comes round again,
   // each in its own band, wandering a little across it.
@@ -172,6 +277,9 @@ export const WISPS_GLSL = /* glsl */ `
       q += vec2(0.3 * sin(0.019 * t + s * 1.3), 0.3 * sin(0.015 * t + s * 1.7));
       return vec3(q.x, h, q.y);
     }
+    #ifdef MEDIUM
+    return mediumPlace(s, t);
+    #endif
     float r = floor(s / SOURCES_PER_REGION);
     vec2 c = regionCentre(r, t);
     // Two of the regions are broader, so the air reads across more of the world.
@@ -194,7 +302,12 @@ export const WISPS_GLSL = /* glsl */ `
     float w2 = 0.11 + 0.05 * wHash(s * 6.7);
     float a = (0.5 + 0.5 * sin(t * w1 + s * 3.3)) * (0.55 + 0.45 * sin(t * w2 + s * 1.9));
     // A colony's incoming air flows more steadily.
+    #ifdef MEDIUM
+    // (E01: the medium's air flows more steadily too, with gaps.)
+    return colonySource(s) ? smoothstep(-0.1, 0.3, a) : smoothstep(-0.05, 0.38, a);
+    #else
     return colonySource(s) ? smoothstep(-0.1, 0.3, a) : smoothstep(0.08, 0.45, a);
+    #endif
   }
 
   // How widely residue is released: breathing between a thin trace and a spread.
@@ -215,6 +328,11 @@ export const WISPS_GLSL = /* glsl */ `
   }
 
   float sourcePeriod(float s) {
+    #ifdef CUE_FLOW
+    // (Study 42, AirWisps 'flow': about forty seconds of where it went, so its threads run a couple of metres
+    // from their source in this slow air (about 5 cm a second). A minute's made one long sheet of them.)
+    if (cueSource(s)) return 34.0 + 10.0 * wHash(s * 4.93);
+    #endif
     #ifdef CUE
     // Short-lived: it shows the last half minute of where the cue went.
     if (cueSource(s)) return 26.0 + 6.0 * wHash(s * 4.93);

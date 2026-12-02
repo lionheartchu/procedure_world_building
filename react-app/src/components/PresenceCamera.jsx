@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { buildScatterGeometry } from '../lib/traceForms'
-import { chooseEntry, formProxy, Presence, PRESENCE, supportAt } from '../lib/presence'
+import { chooseEntry, formProxy, Presence, PRESENCE, supportAt, unionProxy } from '../lib/presence'
 
 /**
  * Study 11, first-person exploration (phase A), behind `?presence=1`: the
@@ -103,9 +103,25 @@ function buildBody(world, scatter, lifecycle, colonies, withhold = [], contacts 
   for (const part of [geometry.bridgework.solid, geometry.bridgework.film, geometry.bloom.film, geometry.bloom.solid]) {
     if (part?.attributes?.position) positions.push(part.attributes.position.array)
   }
-  const proxy = formProxy([...positions, ...forms], { size: world.size })
+  const base = formProxy(positions, { size: world.size })
   for (const layer of Object.values(geometry)) for (const part of Object.values(layer ?? {})) part?.dispose?.()
-  return new Presence({ world, proxy, colonies, blooms: bloom.instances, contacts, smooth, bound, nearAir, unstick })
+  const presence = new Presence({ world, proxy: unionProxy(base, formsProxy(forms, world)), colonies, blooms: bloom.instances, contacts, smooth, bound, nearAir, unstick })
+  // (The colonies' own part, kept, so that only the forms' part is made again when they change.)
+  presence.base = base
+  presence.forms = forms
+  return presence
+}
+
+/** The forms' part of what the presence meets: one proxy a form, each made once (none: null). */
+const FORM_PROXIES = new WeakMap()
+const formsProxy = (forms, world) => {
+  let all = null
+  for (const m of forms) {
+    let p = FORM_PROXIES.get(m)
+    if (!p) FORM_PROXIES.set(m, (p = formProxy([m], { size: world.size })))
+    all = all ? unionProxy(all, p) : p
+  }
+  return all
 }
 
 /** Nothing withheld, no contacts (stable defaults). */
@@ -118,7 +134,7 @@ const NONE = []
  * smooth motion, and a step aligned to the display's frames), and no `onLeave`: Escape then
  * does nothing, as there is no overview to return to.
  */
-export default function PresenceCamera({ world, scatter, lifecycle, air, inside, onLeave, arrival: fixed = null, withhold = NONE, contacts = NONE, forms = NONE, smooth = false, bound = PRESENCE.bound, nearAir = false, unstick = false }) {
+export default function PresenceCamera({ world, scatter, lifecycle, air, inside, onLeave, arrival: fixed = null, withhold = NONE, contacts = NONE, forms = NONE, formsRef = null, smooth = false, bound = PRESENCE.bound, nearAir = false, unstick = false }) {
   const camera = useThree((s) => s.camera)
   const controls = useThree((s) => s.controls)
   const element = useThree((s) => s.events.connected)
@@ -137,12 +153,22 @@ export default function PresenceCamera({ world, scatter, lifecycle, air, inside,
     leave.current = onLeave
   }, [air, onLeave])
 
-  // The body belongs to one world: begun again when the world or its colonies change.
+  // The body belongs to one world: begun again when the world or its colonies change. The forms it meets (`formsRef`,
+  // read each frame: the Habitat's, which arrive as they are grown) only make their own part again, and it goes on
+  // as it was. (Made again whole for each form that arrived, the frame stalled for a fraction of a second while every
+  // colony's geometry was built again, and the presence stopped where it was.)
   const ensureBody = () => {
-    const key = [world, scatter, lifecycle?.active ? lifecycle : null, withhold, contacts, forms, smooth, bound, nearAir, unstick]
+    const met = formsRef ? formsRef.current : forms
+    const key = [world, scatter, lifecycle?.active ? lifecycle : null, withhold, contacts, smooth, bound, nearAir, unstick]
     const b = body.current
-    if (b && b.key.every((k, i) => k === key[i])) return b
-    const next = buildBody(world, scatter, lifecycle, scatter.colonies, withhold, contacts, forms, smooth, bound, nearAir, unstick)
+    if (b && b.key.every((k, i) => k === key[i])) {
+      if (b.forms !== met) {
+        b.proxy = unionProxy(b.base, formsProxy(met, world))
+        b.forms = met
+      }
+      return b
+    }
+    const next = buildBody(world, scatter, lifecycle, scatter.colonies, withhold, contacts, met, smooth, bound, nearAir, unstick)
     next.key = key
     if (b) next.place(b.p, b.yaw, b.pitch)
     body.current = next

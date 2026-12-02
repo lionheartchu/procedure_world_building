@@ -283,7 +283,7 @@ const groundAt = (world, x, z) => world.groundY(...world.toUV(x, z))
  * The first version was a thick deck with a second tier joined by struts: a
  * footbridge that dominated every frame.
  */
-function buildBridgework(instances, world, { solid, film }, { registry = null, sheath = false } = {}) {
+export function buildBridgework(instances, world, { solid, film }, { registry = null, sheath = false } = {}) {
   for (const inst of instances) {
     const random = mulberry32(inst.seed)
     const A = inst.a
@@ -780,7 +780,7 @@ export const bloomSurfaces = new WeakMap()
  * up ([across, up]), for a membrane drawn with folds the coarse grid cannot
  * hold. The same shape: no random draw depends on the grid.
  */
-export function buildBlooms(instances, world, ribs, { detail = [1, 1], registry = null, sheath = null } = {}) {
+export function buildBlooms(instances, world, ribs, { detail = [1, 1], registry = null, sheath = null, bead = true } = {}) {
   const solid = new FormWriter()
   const film = new FormWriter()
   const deg = (v) => (v * Math.PI) / 180
@@ -789,7 +789,20 @@ export function buildBlooms(instances, world, ribs, { detail = [1, 1], registry 
     const random = mulberry32(inst.seed)
     const pick = ([a, b]) => lerp(a, b, random())
     const anchorRole = inst.role === 'anchor'
-    const shape = anchorRole ? ANCHOR_SHAPE : BLOOM_SHAPE
+    // (Study 28, docs/28-morphology-range.md: an instance may carry its own
+    // `shape`, over the role's; and `fold`, `pleat`, the base line's fold
+    // amplitude and frequency, which are otherwise as below. Study 28A,
+    // docs/28a-morphology-refinement.md, adds more, each off unless given:
+    // `arc`, a base line curving round a centre behind it (radians), its
+    // columns growing outward from that centre; `lobe` and `round`, broader
+    // and rounder lobes between several crests; `blend`, curl and twist
+    // shared between neighbouring crests rather than switching where one
+    // takes over; `warp`, pleats unevenly spaced and deep; `valleys`
+    // ({ count, phase }, with `arc`), pleats at fixed bearings round the
+    // centre, so frills nested round one centre fold together; `hand`, every
+    // crest twisting the same way; `endRound`, the ends rounded down to the
+    // ground rather than cut along a straight ramp.)
+    const shape = inst.shape ? { ...(anchorRole ? ANCHOR_SHAPE : BLOOM_SHAPE), ...inst.shape } : anchorRole ? ANCHOR_SHAPE : BLOOM_SHAPE
     const P = inst.p
     const m = inst.maturity
     const birth = inst.birth
@@ -808,13 +821,16 @@ export function buildBlooms(instances, world, ribs, { detail = [1, 1], registry 
       const single = n === 1
       const hand = single ? 0 : random() < 0.5 ? -1 : 1
       const at = single ? (random() < 0.5 ? -1 : 1) * pick(shape.crest) : lerp(-0.68, 0.68, k / (n - 1)) + (random() - 0.5) * 0.16
+      const height = k === tallest ? 1 : 0.42 + 0.3 * random()
+      const curl = deg(lerp(shape.curl[0], shape.curl[1], m)) * (0.85 + 0.3 * random())
+      const turn = random() < 0.5 ? -1 : 1
       return {
         at,
         // A single crest falls steeply toward the near end, as the lab chose.
         hand: single ? Math.sign(at) : hand,
-        height: k === tallest ? 1 : 0.42 + 0.3 * random(),
-        curl: deg(lerp(shape.curl[0], shape.curl[1], m)) * (0.85 + 0.3 * random()),
-        scroll: (random() < 0.5 ? -1 : 1) * pick(shape.scroll),
+        height,
+        curl,
+        scroll: (shape.hand ?? turn) * pick(shape.scroll),
       }
     })
     // Between crests the frill neither stays high (a flat-topped curtain)
@@ -825,18 +841,19 @@ export function buildBlooms(instances, world, ribs, { detail = [1, 1], registry 
     // stopping at a vertical edge.
     const spacing = n === 1 ? 1 : 1.36 / (n - 1)
     const single = n === 1
+    const lobe = shape.lobe ?? 1
     const bump = (c, w) => {
       const reach = (w - c.at) * c.hand > 0
-        ? (single ? shape.fall : 0.3 * spacing)
-        : (single ? shape.rise : 0.62 * spacing)
-      return c.height * Math.pow(Math.max(0, 1 - Math.pow((w - c.at) / reach, 2)), single ? 0.6 : 0.75)
+        ? (single ? shape.fall : 0.3 * spacing * lobe)
+        : (single ? shape.rise : 0.62 * spacing * lobe)
+      return c.height * Math.pow(Math.max(0, 1 - Math.pow((w - c.at) / reach, 2)), shape.round ?? (single ? 0.6 : 0.75))
     }
     const web = single ? 0 : 0.32
     const taper = (w) => 1 - smoothstep(0.62, 1, Math.abs(w))
 
     const I = Math.round(Math.max(16, 15 * n) * detail[0])
     const J = Math.round((anchorRole ? 24 : 18) * detail[1])
-    const fold = 0.1 * H * (n > 1 ? 1 : 0.4)
+    const fold = 0.1 * H * (n > 1 ? 1 : 0.4) * (shape.fold ?? 1)
     const phase = random() * 6
     const thetaGround = deg(8 + 8 * random())
     const theta0 = deg(pick(shape.lean))
@@ -848,9 +865,17 @@ export function buildBlooms(instances, world, ribs, { detail = [1, 1], registry 
       let sum = 0
       let lead = crests[0]
       let leadValue = -1
+      // (`blend`: each crest's curl and twist, weighted as the soft maximum weighs it.)
+      let bendSum = 0
+      let scrollSum = 0
       for (const c of crests) {
         const v = bump(c, w)
         sum += v ** 4
+        if (shape.blend) {
+          const nc = c.height > 0 ? v / c.height : 0
+          bendSum += v ** 4 * c.curl * (1 - shape.curlFocus + shape.curlFocus * nc)
+          scrollSum += v ** 4 * c.scroll * nc
+        }
         if (v > leadValue) {
           leadValue = v
           lead = c
@@ -858,22 +883,46 @@ export function buildBlooms(instances, world, ribs, { detail = [1, 1], registry 
       }
       const b = Math.min(1.05, Math.pow(sum, 0.25))
       const rise = Math.max(shape.low + (1 - shape.low) * b, web * taper(w))
-      const ends = single ? 1 : 0.25 + 0.75 * taper(w)
+      const ends = shape.endRound ? 0.12 + 0.88 * Math.sqrt(Math.max(0, 1 - smoothstep(0.3, 1, Math.abs(w)) ** 2)) : single ? 1 : 0.25 + 0.75 * taper(w)
       const L = Hk * rise * ends * (1 + 0.03 * Math.sin(w * 4 + phase))
-      const dir = rotateAbout(d, UP, shape.flare * w * (n > 1 ? 0.45 : 1))
-      // The base line meanders, so the frill is pleated between its crests.
-      const bow = shape.cup * (w * w - 0.35) * W * 0.25 + fold * Math.sin(w * Math.PI * n * 0.9 + phase)
-      const flat = add(add(P, scale(across, (w * W) / 2)), scale(d, bow))
+      // (`arc`: the column's direction outward from the centre behind it.)
+      const radial = shape.arc ? rotateAbout(d, UP, (-w * shape.arc) / 2) : null
+      // The base line meanders, so the frill is pleated between its crests
+      // (`warp`: unevenly, and more deeply in places; `valleys`: by bearing).
+      let pleatPhase = w * Math.PI * n * (shape.pleat ?? 0.9) + phase
+      let pleatDepth = 1
+      if (radial && shape.valleys) {
+        const bearing = Math.atan2(radial[2], radial[0])
+        const v = shape.valleys
+        pleatPhase = v.count * bearing + v.phase + (shape.warp ?? 0) * Math.sin(2 * bearing + v.phase * 1.7)
+        pleatDepth = 1 + 0.45 * Math.sin(bearing + v.phase * 2.3)
+      } else if (shape.warp) {
+        pleatPhase += shape.warp * Math.sin(w * 2.3 + phase * 1.7)
+        pleatDepth = 1 + 0.45 * Math.sin(w * 1.7 + phase * 2.3)
+      }
+      const bow = shape.cup * (w * w - 0.35) * W * 0.25 + fold * pleatDepth * Math.sin(pleatPhase)
+      let dir
+      let flat
+      if (radial) {
+        // Round a centre behind the frill: each column grows outward from it.
+        const R = W / shape.arc
+        flat = add(sub(P, scale(d, R)), scale(radial, R + bow))
+        dir = rotateAbout(radial, UP, -shape.flare * w * 0.3)
+      } else {
+        dir = rotateAbout(d, UP, shape.flare * w * (n > 1 ? 0.45 : 1))
+        flat = add(add(P, scale(across, (w * W) / 2)), scale(d, bow))
+      }
       const base = [flat[0], groundAt(world, flat[0], flat[2]) - 0.03, flat[2]]
       const near = lead.height > 0 ? leadValue / lead.height : 0
-      const bend = lead.curl * (1 - shape.curlFocus + shape.curlFocus * near)
+      const bend = shape.blend ? bendSum / Math.max(sum, 1e-9) : lead.curl * (1 - shape.curlFocus + shape.curlFocus * near)
+      const twist = shape.blend ? scrollSum / Math.max(sum, 1e-9) : lead.scroll * near
       const column = [base]
       let p = base
       for (let j = 0; j < J; j++) {
         const sj = j / J
         // Low along the surface first, then rising, then turning at a crest.
         const theta = lerp(thetaGround, theta0, smoothstep(0, shape.peel * 1.6, sj)) - bend * Math.pow(sj, 2)
-        const heading = rotateAbout(dir, UP, lead.scroll * near * sj * sj)
+        const heading = rotateAbout(dir, UP, twist * sj * sj)
         p = add(p, scale(add(scale(heading, Math.cos(theta)), scale(UP, Math.sin(theta))), L / J))
         if (sj < shape.peel * 2) {
           // While it runs along the surface it may not cut into it.
@@ -916,12 +965,15 @@ export function buildBlooms(instances, world, ribs, { detail = [1, 1], registry 
         rib(ribs, columns, i, { H: H * (k ? 0.75 : 1), side: across, birth: birth + 0.16 + k * 0.05, random, registry, seed: inst.seed * 7 + k, sheath, tone })
       })
     } else if (random() < m * 0.7) {
-      // A bead gathers on the curled lip of the tallest crest.
+      // A bead gathers on the curled lip of the tallest crest. (E01's close, `bead: false`: none. It read as an
+      // organ of its own or a drop of matter, and is neither; its random draw is kept, so nothing else changes.)
       const tip = columns[order[0].i].column[J]
       const r = 0.02 + 0.016 * random()
-      solid.set({ anchor: tip, birth: birth + 0.18, span: 0.05, sway: 1, tone: 0.8, glow: 0, alpha: 1, open: 0 })
-      sphere(solid, add(tip, scale(UP, -r * 1.2)), r)
-      solid.set({ sway: 0, tone })
+      if (bead) {
+        solid.set({ anchor: tip, birth: birth + 0.18, span: 0.05, sway: 1, tone: 0.8, glow: 0, alpha: 1, open: 0 })
+        sphere(solid, add(tip, scale(UP, -r * 1.2)), r)
+        solid.set({ sway: 0, tone })
+      }
     }
   }
 
@@ -1370,7 +1422,7 @@ function buildBeads(instances) {
  * first, into writers the blooms also draw into: an anchor's ribs belong to
  * Bridgework, so soloing Membrane Bloom shows the membrane without them.
  */
-export function buildScatterGeometry(scatter, world, { tendrils = false } = {}) {
+export function buildScatterGeometry(scatter, world, { tendrils = false, bead = true } = {}) {
   const { layers } = scatter
   const structure = { solid: new FormWriter(), film: new FormWriter() }
   // M3C: the strands that end in the air drawn as tendrils, each recorded
@@ -1382,7 +1434,7 @@ export function buildScatterGeometry(scatter, world, { tendrils = false } = {}) 
   const sheath = tendrils === 'sheath'
   if (sheath) structure.film.strandUsed = true
   buildBridgework(layers.bridgework.instances, world, structure, { registry, sheath })
-  const bloom = buildBlooms(layers.bloom.instances, world, structure.solid, { registry, sheath: sheath ? structure.film : null })
+  const bloom = buildBlooms(layers.bloom.instances, world, structure.solid, { registry, sheath: sheath ? structure.film : null, bead })
   const solid = structure.solid.toGeometry()
   if (solid && registry) solid.userData.tendrils = registry
   return {

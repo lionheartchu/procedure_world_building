@@ -50,5 +50,33 @@ export function softLink(to) {
   }
 }
 
+/**
+ * Which of Study 28's variants a path is: '28a' (the refinement,
+ * docs/28a-morphology-refinement.md), '28b' (the expressive exploration,
+ * docs/28b-expressive-morphology.md), '28c' (the focused exploration,
+ * docs/28c-focused-morphology.md), '28d' (reference-directed,
+ * docs/28d-reference-morphology.md), '28e' (gathered and airy,
+ * docs/28e-gathered-and-airy.md), or null.
+ */
+export const morphologyVariant = (path) => (['28a', '28b', '28c', '28d', '28e', '28f', '28g', '28h', '28i', '28j', '28k'].find((v) => path === `/study/${v}` || path.startsWith(`/study/${v}/`)) ?? null)
+
+/** Whether a path is Study 28, the morphology range, or one of its variants (their own page; docs/28-morphology-range.md). */
+export const isMorphologyStudy = (path) => path === '/study/28' || path.startsWith('/study/28/') || morphologyVariant(path) !== null
+
+/** Whether a path is Study 36, the mature Core (its own page; docs/36-core-mature.md). */
+export const isCoreStudy = (path) => path === '/study/core' || path.startsWith('/study/core/')
+
+/** Whether a path is Study A, one sculptural surface (its own page; lib/surfaceBand.js). */
+export const isSurfaceStudy = (path) => path === '/study/surface' || path.startsWith('/study/surface/')
+
+/** Whether a path is Study B, the optical material on simple test pieces (its own page; lib/opticsMaterial.js). */
+export const isOpticsStudy = (path) => path === '/study/optics' || path.startsWith('/study/optics/')
+
+/** Whether a path is Study 37, mature Cores composed from Studies A and B (its own page; lib/coreComposition.js). */
+export const isComposedStudy = (path) => path === '/study/composed' || path.startsWith('/study/composed/')
+
+/** Whether a path is Study 38, the control: Study 36's Folded against Study 37, in both glasses (lib/controlStudy.js). */
+export const isControlStudy = (path) => path === '/study/control' || path.startsWith('/study/control/')
+
 /** Whether a path belongs to the Atlas. */
 export const isAtlas = (path) => path === '/atlas' || path.startsWith('/atlas/')

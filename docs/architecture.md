@@ -484,6 +484,700 @@ M3S (`/habitat/m3s`, [study 27](27-sheath-and-passage.md)) is M3C with:
   - Resident films compile the form shader's `PASSAGE`: the sheet's spring
     back and thin-film colour at a fresh release mark.
 
+Study 28 (`/study/28`, [Morphology Range](28-morphology-range.md)) is its
+own page (`MorphologyStudy.jsx`, `isMorphologyStudy` in `lib/route.js`). It
+shares no state with the Habitat. It adds three opt-ins to shared code,
+none of them used elsewhere:
+- **`buildBlooms`:** an optional per-instance `shape`, with `fold` and
+  `pleat`.
+- **`buildBridgework`:** now exported.
+- **`createFormMaterial({ holes })`:** a film's openings and outline cut by
+  an `aHole` attribute.
+
+Its generator (`lib/morphology.js`) grows colonies from genomes with
+those builders and adds a connective membrane between growth centres.
+
+Study 28A (`/study/28a`, [Morphology Refinement](28a-morphology-refinement.md))
+is the same page growing a refined grammar (`lib/morphologyRefined.js`),
+with Study 28 a toggle away (`morphologyVariant` in `lib/route.js`). It adds more
+`buildBlooms` shape opt-ins (`lobe`, `round`, `blend`, `warp`, `arc`,
+`valleys`, `hand`, `endRound`), again unused elsewhere. It cuts outlines and
+openings in the geometry, so it does not use `holes`.
+
+Study 28B (`/study/28b`, [Expressive Morphology](28b-expressive-morphology.md))
+is the same page again (`lib/morphologyExpressive.js`). It builds its
+membranes with two new constructions, used only there:
+- **`lib/sheetSolver.js`:** a particle sheet grown, tensioned and settled
+  by position-based dynamics, with self-contact.
+- **`lib/isosurface.js`:** surface nets over an implicit field.
+
+From the shared builders it uses only `buildBridgework`, `FormWriter` and `sphere`.
+
+Study 28C (`/study/28c`, [Focused Morphology](28c-focused-morphology.md))
+shows two alternatives each for 01 and 02 (`lib/morphologyFocused.js`). It
+extends the sheet solver with three things:
+- per-constraint target lengths, so a sheet can be compressed or creased
+  along any direction
+- masked (non-rectangular) sheets
+- smooth refinement of a coarsely solved sheet
+
+Study 28D (`/study/28d`, [Reference-Directed Morphology](28d-reference-morphology.md))
+builds 01 and 02 as several bodies solved as one lattice
+(`lib/morphologyReference.js`). Each body is a block of rows, with ghost
+rows between, so self-contact works across bodies. 03 and 04 are 28B's.
+
+Study 28E (`/study/28e`, [Gathered and Airy](28e-gathered-and-airy.md))
+drops 03 and builds 01 and 02 anew (`lib/morphologyAiry.js`):
+- **01:** grows its members with `buildBlooms` and bakes in the M3L
+  living folds on the CPU (the same rule as the `LIVING` vertex block).
+- **02:** is one constructed surface carried by a rotation-minimising
+  frame and parted lengthwise into lanes.
+- **Placement:** the study page places and frames each colony by its own
+  version's genomes.
+- **`refineSheet`** gains an opt-in B-spline basis (unused by 28E now).
+- **04:** 28B's.
+
+Study 28F (`/study/28f`, [Cellular Accretion](28f-cellular-accretion.md))
+builds 04 anew (`lib/morphologyCellular.js`).
+- **Construction:** chambers accreted by rule, one implicit field meshed by
+  surface nets (`lib/isosurface.js`) as a thin shell.
+- **The film:** carries `aCore`, a per-vertex weight for where matter has
+  gathered, read by a new opt-in material, `createFormMaterial({ core })`
+  (the `CORE` define, with `uCore` 0..1). Every other material compiles as
+  before.
+- **Its Habitat preview, M3U:** `tendencies.cells` makes `composeTendencies`
+  return 04's places (`sites`) rather than its forms. The page builds what
+  grows there with `cellularForms` (`lib/habitatComposition.js`), and draws
+  it with `Formation`'s `core` and `cull`.
+
+Study 28G (`/study/28g`, [Porous Accretive Membrane](28g-porous-accretive-membrane.md))
+builds 04C (`lib/morphologyMembrane.js`).
+- **Construction:** bodies and broad webs united in one field and shelled
+  once, on 28F's helpers (exported from `lib/morphologyCellular.js`).
+- **`createFormMaterial({ dense })`:** a new opt-in define that damps the
+  ground light a film's folds hold, as `core` does, without its glow.
+- **Its preview, M3V:** M3U's places, with `tendencies.cells` naming the
+  variants offered (`variants`, `initial`).
+
+Study 28H (`/study/28h`, [Membrane Hierarchy](28h-membrane-hierarchy.md))
+adds 04C′ (`spanBody`, `SPAN` in `lib/morphologyMembrane.js`).
+- **Spans:** swept along a sampled centre line.
+- **The film:** `cellFilm` gains opt-in `faceOf` / `innerAlpha` / `rimEdge`,
+  for a fainter inner face and quieter rims. Without them, as before.
+- **Its preview:** M3W, with the variant `c2`.
+
+Study 28I (`/study/28i`, [Membrane Signal](28i-membrane-signal.md)) adds a
+signalling 04C′ (`SIGNAL` in `lib/morphologyMembrane.js`).
+- **Geometry:** a light polish of the spans, gated by `genome.polish`;
+  without it, `spanBody` is 28H's.
+- **The film:** `cellFilm` gains opt-in `outerAlpha` (a denser outer face)
+  and `rimOf` (a per-vertex `aRim`, where a signal shows most).
+- **`createFormMaterial({ signal })`:** a new opt-in define. A faint thin
+  film at grazing angles, and a front set by `uSignalA` (origin, start
+  time) and `uSignalB` (strength, speed, width, afterglow).
+- **Its preview, M3X:** the variant `c3`. `SignalDriver` (Habitat.jsx)
+  reads the lifecycles' logs, read only, and starts a form's front on a
+  `settle` (inward) or a `form` (outward) near it.
+- **The grow worker** (`lib/growWorker.js`, added when `/study/28h` froze
+  the page): grows the morphology studies' colonies off the page's thread,
+  and now the Habitat's membrane previews (`cellularJobs`, for M3V, M3W
+  and M3X). Geometry crosses it through `lib/grownGeometry.js`.
+
+Study 28J (`/study/28j`, [Tissue Transmission](28j-tissue-transmission.md))
+adds `TRANSMIT` (`lib/morphologyMembrane.js`, the same geometry as 28I's).
+- **Path network:** `tissuePaths` builds a graph of the grown structure
+  (body centres, web and span ends; spans at half cost) and gives each
+  vertex its distance through the tissue to the core, the ports whose paths
+  pass it, rows, junction and core (`cellFilm`'s opt-in `pathOf`: `aPath`,
+  `aPathB`).
+- **`createFormMaterial({ transmit })`:** a new opt-in define. At rest as
+  28I's; an event (`uTxA`, `uTxB`, `uTxC`) runs in, gathers and runs out
+  along those paths. Its light is spectral thin film, soft rows and
+  highlights, added in the film's additive channel.
+- **`shellLocal`** (`spanBody`, opt-in, 28J only): the shell thickens near
+  webs and spans and their junctions, and a band too thin to keep a hollow
+  is closed (`solid` also returns the nearest band and its half thickness).
+- **Its preview, M3Y:** the variant `c4`. `SignalDriver` gives these forms
+  an entry port (`settle`) or a port to send to (`form`).
+
+Study 28K (`/study/28k`, [02, Grown](28k-grown-membrane.md)) adds
+`lib/morphologyGrown.js`: 02 as a grown sheet, B and D; and E, convolute
+(`convolute`: an analytic course and spiral sections, no solve); and F, E's surface
+as the middle of a two-skinned tissue swollen by a thickness field (`inflated`).
+G and its developments are analytic too:
+- **G:** `sleeve`.
+- **G2:** plies, `plies`.
+- **G3:** one wound sheet, `wrapped`.
+- **G4 and G5:** plies whose growth follows where matter gathers, `enclosing`.
+  G5, the proposed form, adds opt-in `peel`, `fine`, `density` and `columns`.
+
+They share `sleeveCourse`, `seatCourse` and `sleeveFolds`, and are assembled
+by `partsFilm`.
+- **The sheet solver:** `solveSheet` gains three opt-in options: `lift`,
+  `pressure` (along the normal) and `stiffOf` (per constraint). Off unless
+  given.
+- **Its preview, M3Z:** `tendencies.silks` has M3T's 02 places returned
+  as `silkSites`, without silks. `grown02Jobs` and `grown02Forms` grow
+  them by variant: 28E's here; B, D, E, F, G, G2, G4 and G5 in the grow
+  worker (`grown02` jobs). M3Z opens on G5. The Habitat's `Formation` gains `kind: 'tension'` for D's
+  structure.
+
+Study 30 ([Habitat integration and living perception](30-living-perception.md)) adds M4 and M4L.
+- **M4:** `tendencies` with both `cells` (04C′, `c4`) and `silks` (G5). `aim02` aims each 02 from its
+  colony along where the commons' cue has passed before arrival (`aimAlongPassage` in
+  `lib/habitatComposition.js`, read once from `commons.passage`).
+- **M4L:** `cue02`. `CueDriver` (`Habitat.jsx`) reads the commons' puffs (`now()`, not `cueAt`) and its
+  passage record along each 02 each frame, into the film material's opt-in `cue` (`uCue`, `uCueRise`,
+  `uCueHist`, indexed by each vertex's share along its course from `aBirth`). Read only: the
+  simulation is M3T's.
+
+Study 31 ([Ecological legibility](31-ecological-legibility.md)) adds M4C.
+- **The cue in the air:** `cueVeil`, `CueVeil` in `Habitat.jsx`, instanced soft billboards per commons
+  puff (`now()`). (E01's `/habitat/e01d` also sets `cueVeil: true` for AirWisps' fold pass, so it shows these
+  veils too, faintly; `/habitat/e01e` uses its own flag `airFolds` for AirWisps `cueVeil: 'refined'`, CUE_FOLD,
+  which draws the layer from a hook after the scene's solid forms, with their depth copied for the folds;
+  `/habitat/e01f` sets `airFolds: 'lifted'`, the same folds suspended in a band per puff that rises as it spreads,
+  FOLD_LIFT; `/habitat/e01g`, `airFolds: 'stretched'`, draws those folds out along the air's prevailing current,
+  FOLD_WIND. The band is drawing only: the sensed cue has no height, `cueAt(x, z)` in `lib/morph.js`.)
+- **The receiver:** `cueLegible`, `ScatterLayers` to `LifecycleLayer`'s stain, from `dose` and
+  `respondedAt`.
+- **G5 fuller where it carries:** `grown02Look: 'legible'`, `GROWN02.legible` and the film option
+  `structure`.
+- **A verification overlay:** `CueDebug`, `?cuedebug`.
+
+All read only.
+
+Study 32 ([The material cycle](32-material-cycle.md)) adds M4M and an opt-in lifecycle rule.
+- **M4M:** `cycle`. A Cycle row in `Habitat.jsx` switches in place between M4C's presentation and the
+  revised one: `LifecycleLayer`'s `cycle` (`CYCLE`, `warmOf`), the tissue material's `uWarmSheen`,
+  `AmbientAir`'s `lingering`, the cue veil's gain, and no `SignalDriver` for 04C′.
+- **Reproducing a sequence:** `?at=` steps every lifecycle together past arrival (`buildLifecycles`,
+  `ahead`). `CycleDebug` (`?cycledebug`) draws and lists the lifecycles' own records.
+- **`buildLifecycles`:** the Habitat's lifecycle construction, moved out of the component. With it,
+  `window.__habitat.remake(options)` builds the same lifecycles again, unrendered, for long
+  comparisons.
+- **`weather`** (`WEATHER`, `weatherContours` in `lib/lifecycle.js`; `?weather`): old contours return
+  matter above a remnant to the residue where they lie. Off by default, and the lifecycle is then
+  exactly as before.
+- **The cue veil** fades within about its own size of the eye, in every space that has it.
+
+Study 33 ([Pockets](33-pockets.md)) adds M5.
+- **`pockets`:** `gatherPockets` (`lib/habitatPockets.js`) moves listed colonies, each as a whole (every
+  scatter instance with that colony index, each point keeping its height over the ground), and nudges
+  them onto land clear of streams and of each other. `Habitat.jsx` applies it to the derived scatter
+  before `composeSpace`, so the lifecycles, accumulation, residue and tendencies all read the moved one.
+  The ground's record is not moved.
+- **`LOOKS.open5`:** `open3e` with the sky, haze, ground ramp and water lower in lightness, the same hues.
+
+Study 34 ([Hierarchy](34-hierarchy.md)) adds M5R.
+- **`farQuiet`** (look `form`, film materials only; `FAR_QUIET` in `lib/formMaterial.js`): with distance, a
+  sheet's bright lines, rim light and overlap light recede, its tones draw together, and its body fills a
+  little. It reaches every membrane through `formOptions`.
+- **`aim02Clear`:** `aimAlongPassage`'s `avoid` skips headings that cross or graze another colony.
+- **`arriveAt`** takes the space's bound (`H.bound`) instead of PRESENCE's, so an authored arrival in D's
+  wider world is not clamped.
+
+Study 35 ([Embodied hierarchy](35-embodied-hierarchy.md)) adds M5R2.
+- **`focus`:** `FocusDriver` (`Habitat.jsx`) groups colonies into pockets and writes the attended pocket into
+  `FAR_FOCUS` (`lib/formMaterial.js`), one uniform object shared by every `farQuiet` material, which spares
+  it. **`landmarkFar`:** the Formation forms get a farther band.
+- **`embody`** (look `form`, films only; `EMBODY`): alpha and a milkier tint at a sheet's root (`vAbove`),
+  folds (curvature) and thickness (`vLook.x`).
+- **`strayResidue`'s `outskirts`** (`lib/scatter.js`): a second, separately budgeted placement on the dry
+  ground 1.2–6 m around each colony.
+
+Study 36 ([The Core, mature](36-core-mature.md)) adds the Core study and M5R2C.
+- **`lib/core.js`:** `syntheticHistory` (flagged synthetic), `coreForm` (bulk masses on a leaning spine, a
+  stratum per epoch, fused or free), `buildCore` (surface-nets mesh and an RGBA history volume). Off the page's
+  thread in `lib/coreWorker.js`.
+- **`lib/coreMaterial.js`:** an opaque ShaderMaterial that refracts the view ray into the volume (a
+  Data3DTexture) and marches it through. At its exit it refracts what is behind or reflects internally.
+- **`components/CoreGlass.jsx`:** draws the scene without the Core into a half-size target before each frame,
+  while the Core is in view (`createCoreTransmission`), for the material to look through.
+- **`CoreStudy.jsx`** at `/study/core` (`isCoreStudy` in `lib/route.js`).
+- **`corePreview`:** `useCorePreview` and `CorePreview` in `Habitat.jsx` place one, its vertices added to the
+  presence's forms. Not read by the simulation.
+
+Study 39 ([One real signal, followed](39-signal.md)) adds M5R2S. The simulation's rules are unchanged, apart from
+one opt-in rule.
+- **Drawn between steps (every space).** The simulation moves in steps of 0.1 s; what is drawn of it runs a step
+  behind, between its last two. `Lifecycle` keeps each resident's changing quantities and each film's place as they
+  were before each step (`was`, `DRAWN`), and gives `between` (0..1) and `drawnT`. `LifecycleLayer` draws residents
+  (`drawnOf`) and films (`filmAt`) from them. `Commons.drawn` gives the puffs the same way (`frac`, set by the
+  lifecycles): the veils, MorphAir, the wisps' cue and its release points, and the strand use it.
+- **`lib/signal.js`:** `puffPath` (a commons puff's whole path, carried again exactly as `Commons.carryOne` does),
+  `cueTerms` (`cueAt`'s terms, puff by puff), and `Acknowledging` (which residents a puff has reached, at the
+  level a resident's gathering registers, from which side; `window.__signal`).
+- **`cueStrand`:** `components/CueStrand.jsx`, in place of the veils (`cueVeil: false`). Each puff is drawn as a
+  pulse along its own path: one eased height, fixed lanes, a least width of about a pixel. M5R2S's first drawing,
+  now behind `?strand`.
+- **39b, three kinds of thing (M5R2S).**
+  - `airSoft`: AmbientAir `soft`, the decoration's chips and bright points soft.
+  - `cueFront`: AirWisps `cueFront`, define `CUE_FRONT`, `cueFrontAt` in `lib/wisps.js`. The cue is drawn as the
+    leading band of each puff in the air's own traces, combed along its heading, in place of the strand and the tint.
+  - `filmTrack`: LifecycleLayer `filmTrack`, the film define `TRACK`. Films carrying matter hold a warm light.
+- **`cueAck`:** `acknowledging` through `ScatterLayers` to `LifecycleLayer`'s `Resident`, and the film option `ack`
+  (define `CUE_ACK`): the arrival registered on the film in 02's opal, surface only. `?ackgather` adds a slight,
+  brief gathering, for review.
+- **`residentSense`** (E01 part 2, `/habitat/e01r`): `ScatterLayers` to `LifecycleLayer`'s `Resident` (`sense`,
+  constants `SENSE`), and the film option `sense` (define `SENSE`). Read only: each frame it reads the simulation's
+  own fields (`cue`, `dose`, `needCue`, `needDose`, `heard`, the stage and its time, `sentAt`/`gave`, `toGive`,
+  `inflow`, `calling.last`) and draws perception as a comb-jelly shimmer in part of the membrane (its light added
+  through the film's `layered` path, as Study 28J's, its rows and region measured along the sheet by `uv.y`), and
+  commitment, readiness, a gift, uptake and calling through the existing gathering spring, crest lean (`uWind`),
+  breath, posture and a lower-body squeeze. `cueAck` and the stain are off there. `window.__senseLog`, when set, is
+  filled with what each resident's drawing reads (diagnostics). `residentSense: 'soft'` (`/habitat/e01s`, after e01r
+  was rejected) keeps the reading and draws only perception, with the film's `SENSE_SOFT` (a soft pearlescent region,
+  fuller and turning colour with the viewing angle, no rows) and an adaptation on the world's clock; the body is
+  untouched (no squeeze, gathering, lean, breath or unrolling).
+- **`crestBead: false`** (`/habitat/e01t`, E01's close): `buildBlooms` / `buildScatterGeometry` option `bead` (traceForms),
+  through `ScatterLayers` and `LifecycleLayer`: no sphere under the tallest crest, its random draws kept so nothing else
+  moves. **`tendrilCalm`**: the `Tendrils` driver's `calm` (lib/tendrils.js `TENDRIL_CALM`: no reaches, the bulb's lag
+  damped) and the material option `tendril: 'calm'` (define `TENDRIL_CALM`: no tremble); drift and attention kept.
+- **`supportLook: 'nacre'`** (`/habitat/b01`, B01/B02's first study): `SupportLayer` → `SupportSubstrateFlow` with
+  `NACRE` (its own fragment shader: liquid nacre, absorbed and scattering, no emission, fogged through three's fog
+  uniforms; a filled length by amount in the attribute `aFill`; nothing ahead; the tissue clearing behind).
+  **`matterLook: 'nacre'`**: through `ScatterLayers` to `LifecycleLayer`'s `Resident`; the warm accent's uptake channel
+  (`uGrow`) recoloured to nacre fullness for standing, dormant and forming residents (`NACRE_HELD`), and driven also by
+  a sent parcel's first 0.8 m of root (the donor draining) and by `toGive` (a trickle gathering). (b01: rejected,
+  kept.)
+- **`supportLook: 'filament'`** (`/habitat/b01b`, B01/B02 revised): `SupportSubstrateFlow` with `FILAMENT`, M5B8's own
+  renderer and shader with new constants and a few template-time branches (`look === 'filament'`): a tapered tip and a
+  body length by amount (the attribute `aFill`: its length, and its settling at arrival), less absorption than light
+  (`opacity`, `veins`), a slower inner drift, the arrival settling wider and flatter in the residue's colours.
+- **`supportLook: 'opticAmber' | 'opticGlass' | 'opticOpal' | 'opticMineral' | 'opticMineralR' | 'opticMineralR2' |
+  'opticOpalescent'`** (`/habitat/b01c`, `b01d`, `b01e`, `b01f`, `b01h`, `b01i`, `b01g`; B01 optical exploration, F,
+  F′, F″ and the rejected synthesis, docs/47 §9–13). `OPTIC_MINERAL_R` adds `inclusions`, `inclusionSigma`,
+  `inclusionGlow`, `specGain` and a hue-keeping `shoulder` to F. `OPTIC_MINERAL_R2` adds `structureScale`,
+  `bodyShoulder` and `broadSpec` to F′. Each earlier path is unchanged: `SupportSubstrateFlow` with `OPTIC_AMBER`, `OPTIC_GLASS` or `OPTIC_OPAL` (`look: 'optic'`,
+  the `optic` key choosing the material). It has its own layered fragment shader (`opticFragmentFor`), fogged through
+  three's fog, on the filament's geometry, body length and arrival:
+  - per-channel absorption by thickness (`sigma`, and for the glass a core of another glass, `sigmaCore`);
+  - structure drawn in the matter's frame (`u` from its front), so it never runs ahead of the parcel: caustic lines,
+    darker regions, opal patches from a warped lattice;
+  - a glass surface: Fresnel, sharp highlights, a reflected colour of its own, and for the glass a thin film;
+  - what lies behind tinted through it, given against `uGround`, since the blend has one alpha (`tint`).
+- **`circulation`** (B02, `/habitat/b02` = b01i + this flag; docs/48 §6): `ScatterLayers` to `LifecycleLayer`'s `Resident`
+  (constants `CIRCULATION`), and the film option `circulation` (define `CIRCULATION`, uniforms `uCirc`, `uCircA–C`), drawing only.
+  Each frame it reads:
+  - the resident's own uptake of B's matter (`takenFrom` keys of support);
+  - its own moving parcels (distance along the root, amount);
+  - its stage, fill and `wokeAt`.
+  
+  It drives:
+  - the grow accent's B share (luminance-preserving recolour toward B's champagne, violet and pearl, plus density and a little glow);
+  - the dormant rest and fold by the share of the way from its lowest fill to waking, short of `gap`;
+  - waking over `wake` seconds.
+  
+  The simulation's recline (where films leave) is unchanged. `window.__circLog`, when set, is filled with each resident's drawn values (diagnostics).
+- **`circulation: 'bloom'`** (B02b, `/habitat/b02b`; docs/48 §7): as `circulation`, with B's matter drawn as the film's
+  `CIRC_BLOOM` instead of b02's tint (A's warm accent kept). Uniforms:
+  - `uBloom`: strength, centre and radius along the sheet (m), warmth;
+  - `uBloomS`: the layers' drift, the sheet's length, the dormant quiet;
+  - `uWake`: strength, front and edge (m).
+
+  The colours are `uBloomCore`, `uBloomLilac` and `uBloomSheen` (with `uCircA–C`). `LifecycleLayer` `BLOOM` drives them from:
+  - giving: its own moving parcel's distance and amount;
+  - uptake: its own `takenFrom` support share;
+  - waking: `wokeAt`;
+  - quiet: its dormancy and recovered share.
+
+  **`circulation: 'bloomFront'`** (B02c, `/habitat/b02c`; docs/48 §8): the film's `BLOOM_FRONT`, with uniforms:
+  - `uDiff`: assimilation (strength, its margin and width along the sheet in m, how far taken in);
+  - `uConv`: giving (strength, its margin, how gathered at the foot, how far settled back);
+  - colours `uBloomVio` and `uBloomMauve`;
+  - its helper `bloomColour`.
+
+  `LifecycleLayer` `BLOOM_FRONT` drives them from its own uptake and its own parcels. **`circulation: 'bloomSoft'`** (B02d, `/habitat/b02d`; docs/48 §9): the film's `BLOOM_SOFT`, with the same `uDiff` / `uConv` read as permeation (warmth, reach, soft edge, retained fullness) and gathering. It has no pattern of its own: B02b's colour treatment, with the sheet's `fres` and `fold` for depth, driven by `LifecycleLayer` `BLOOM_SOFT`. **`circulation: 'nourish'`** (B02e, `/habitat/b02e`; docs/48 §10): `BLOOM_SOFT`'s optics, and `LifecycleLayer` `NOURISH`, an envelope (`C.n1` → `C.n2`, two followers) from its own uptake of B's matter. It lowers the rest and curl the living shape reads (tension, gathering, breath, roll), adds to its folds' and lobes' fullness, and opens the posture's fold a little (`restK`); the foot stays. `window.__bloomLog` holds its `nour`. **`circulation: 'fullness'`** (B02f, `/habitat/b02f`; docs/48 §11): `BLOOM_SOFT`'s optics, and `LifecycleLayer` `FULLNESS`, an event `C.ev` (rise, hold, settle) on each completed bout of its own uptake (`C.bout`). It lowers the living shape's rest and adds fold fullness; the film's `LIVING_SWELL` (uniform `uLivingSwell`) swells its middle along its own normal; `uNoticeCup.z` unrolls its curl from above (the cup's curvature plus z·h²); and it opens the posture's fold a little. `livingAt` (the encounter's copy) carries the swell (`liv.swell`); `poseFilm` already leaves out the curl, so the unrolling is not mirrored. A bout counts from 30% of the simulation's smallest gift (`FULLNESS.least` × `support.S.trickle`). The dormant posture's anchors (its lowest fill and deepest lie in this dormancy) come from the simulation's records `r.lowFill` and `r.deepest` (lib/lifecycle.js `to()` and the dormant step; nothing in the simulation reads them), so a resident first drawn mid-dormancy is drawn as one watched since it fell asleep. B02 closed 2026-11-28 with `b02f` as the cumulative baseline (docs/48 §12).
+- **B03a** (`/habitat/b03a`; docs/49 §8): `lib/support.js` SUPPORT rules, off unless a space's `support` asks for them (Habitat passes an object over SUPPORT).
+  - `direct`: `Support.graphOf(life)` is a colony's Gabriel graph of its living residents' feet and its hub, rebuilt as residents come and end. `linkOf` lays each join once and keeps it (`live` false when no longer joined), in `Support.links`. `pathIn` is the shortest way within a colony; `send` routes within a colony through it, and between colonies from it to the hub, then along the strands.
+  - `keepFor` (s): `Lifecycle.receiveSupport` records a reservation (cells, amounts, addressee, time). `Lifecycle.keptFor(r)` blocks it in `takeUp` for anyone else, foreign uptake included; `useKept` draws the addressee's down. `claimed` and `unclaimed` are records.
+  - `reachable`: `Support.reachable(life, to)` is the hub components (`comp`). `Commons.cueAt(…, reach)` also returns `cReach` and `topReach`. `hearNeed` gathers `reachDose` and gives only to reachable needs; `spendToNeed` likewise.
+  - Records per join and strand: `carried`, `count`, `firstAt`, `lastAt`, `use`.
+- **B03b** (`/habitat/b03fold`, `b03lam`, `b03grow`; docs/49 §9): `supportLook: 'tissueFolded' | 'tissueLaminated' | 'tissueOutgrowth'`. SupportLayer draws `components/LivingTissue.jsx` with b01i's matter (`SupportSubstrateFlow` with `OPTIC_MINERAL_R2_TISSUE`: rules `skinScale` 0 and `specScale`, the sleeve off).
+  - LivingTissue merges one mesh for every join and strand (geometry per morphology, plus an imprint). It is rebuilt when the joins change (`netVersion`, keys).
+  - Each join's eased presence (from its record) and up to 12 parcel entries (join, front, body, strength, kind, direction, settle length; parcels in flight, the segment just left, recent arrivals) reach the vertex shader as uniform arrays. A per-frame texture had cost the GPU 6–7.5 ms.
+  - `veinPulse: false` (ScatterLayers → the tissue material's `uVeinPulse`) stills and dims the colony skin's vein light.
+- **B03b-2** (`/habitat/b03tide`; docs/49 §11): `supportLook: 'tissueTidal'`. SupportLayer draws `components/TidalTissue.jsx` and the same sleeveless matter.
+  - LivingTissue now exports `smooth`, `wobble`, `lineOf`, `hashOf` and `driveTissue` (the presence and parcel uniform driver it uses itself), so both tissues share them.
+  - TidalTissue merges one mesh:
+    - the stacked body layers per join (`aKind` 0, or 4 on a cord; a lipped thickness profile, thinning into the pools at its ends);
+    - the laminae (`aKind` 1, or 3 on a cord);
+    - the junction pools (`aKind` 2, one per foot or hub, on its most established join's row and at its end of it).
+  - Each vertex has a low-tide position and `aTide` toward its high-tide pose; the shader moves between them with a per-section phase (`aPhase`, period `uPeriod`) and by how established the join is.
+  - A colony's own joins (kinds 0–2) keep at least 80% of their density and opacity at rest; a cord's (kinds 3 and 4) are drawn and unfold as far as it is established.
+  - Presence eases in simulation time (the support's step count `n` × 0.1 s), so a seek lands in its state and a pause holds.
+  - On a network change, a join that has left the network is kept until its presence has receded (below 0.02) and its pool with it; a new join grows in from 0.
+- **B03b-3** (2026-11-29; docs/49 §12): b03tide archived.
+  - `supportLook: 'veinAgate' | 'veinBraid'` (`/habitat/b03vein`, `b03veinb`) draws `components/VeinStudy.jsx` on one join only (`VEIN.join`, `'6:2-3'`), with b01i's matter as in B03b.
+  - The tube's form is placed in the vertex shader from per-ring spine frames (`aSpine`, `aFrame`, `aShape`, `aVary`).
+  - The fragment shader gathers agate laminations along the view ray's chord through the elliptical section, clipped by the ground.
+  - Parcels come through `driveTissue` (one row), eased in simulation time.
+- **B03b-4** (`/habitat/b03veinr`, look `veinMineral`; `/habitat/b03veinx`, look `veinNone`, the matter alone for comparison).
+  - Each VeinStudy variant carries a `look`: lamination densities, base and core density, lines, surface, its response to matter, how much fuller, and its render order.
+  - A keeps `LOOK_A` (exactly as reviewed, drawn after the matter at 3.5).
+  - The refined tissue is drawn at 2.95, before the matter. Neither writes depth, so the order decides which lies in front.
+- **B03b-5** (`/habitat/b03veinc`, look `veinCarry`; `b03veincx` its matter alone).
+  - `VEIN.carry` draws two meshes on one geometry, its materials sharing their uniforms but `uPass`: 0 is its body (2.95, before the matter), 1 is its near wall and surface (3.05, after it).
+  - `driveTissue(…, settleScale)` (default 1) lengthens its settling.
+  - The matter uses `OPTIC_MINERAL_R2_VEIN` (`coreContinuity`: in the mineral structure, the lit sheets' floor along its core).
+- **B03b-6** (`/habitat/b03net`, look `veinNet`): `components/VeinNetwork.jsx`.
+  - VeinStudy `carry`'s material and two-pass shader over every join and cord as one geometry: rows with `aLink` (presence, parcels) and `aRow` (phase offset, cord or join, turn sign, length).
+  - Presence is from records, eased in simulation time, with the rebuild logic of the tidal tissue.
+  - `uRest` scales its resting motion; `uAhead` its fullness ahead of matter.
+  - `driveTissue(…, settleScale, maxEntries)`: with `maxEntries` it keeps the strongest entries (16 for the network).
+- **B03b-7** (`/habitat/b03final`, look `veinNetFinal`): `VeinNetwork refine` (define `REFINE`).
+  - `aForm`: its width's own variation, its root-like end envelope reaching the node, and the ground's curvature across.
+  - It follows the ground's curvature; its ends go in flatter and wider, quiet at rest and present with matter.
+  - It has a width floor and organic variation, a thicker section and less twist.
+  - `uTideForce` (review only) holds the tide. **`residueDense`** (B02c): `ScatterLayers` to `SharedResidue` `dense` to `createPatchMaterial({ dense })` (define `DENSE`): a deposit counts only as far as it holds a share of its local peak (`peakAround`, filtered samples at fixed offsets: continuous). Its margin is torn by the ground's noise, it is fullest at its core, deeper and less silvered when dense, with no arrival flash.
+- **C01** (`/habitat/c01s`, `c01r`, `c01f`; space field `coreSite`): HYPOTHETICAL Core formations, studies only (doc 51).
+  - `hooks/useCoreSite.js` gathers the actual island from the page (ground on a 0.1 grid, residents' feet, colonies, joins and cords, residue at arrival) and builds in `lib/coreSiteWorker.js`.
+  - `lib/coreSite.js`: kinds `strata`, `sanctuary`, `terraces`, each a distance field, sampled once on the mesh's grid, meshed by `surfaceNets`, and a volume (RGBA half floats: age, layer coordinate, height above ground, inside) with its band table (96 bands).
+  - `components/CoreSite.jsx` draws it with `lib/coreSiteMaterial.js` (the Core's glass as layered ice: bands from the table, no amber) and `createCoreTransmission` (the scene behind, re-drawn each frame); every sixth vertex is met by the visitor. Exposed as `window.__habitat.coreSite`.
+- **C01 revised** (`/habitat/c01arm`; space field `coreArmature`): a SPECULATIVE distributed armature (doc 52).
+  - `hooks/useArmature.js` gathers the actual Habitat (ground, feet, colonies, joins and cords, residue at arrival) and builds it on the page's thread (about 0.1 s).
+  - `lib/armature.js`: bands (rings across a lipped band, per-point half width and turn, `aSide`, `aAge`), roots, overhead branches, laminae, pendants, threads, beads and reeds, in three families. Attributes per vertex: `aAlong`, `aSide`, `aThick`, `aAccum`, `aHang`, `aSway`, `aPhase` and `aAge`.
+  - `components/Armature.jsx` draws them with `lib/armatureMaterial.js` (defines `BAND`, `FILM`, fine; slow sway of what hangs). None writes depth: drawn after the residents and the tissue (3.5, 3.6, 3.7). The bands' lower vertices are met by the visitor. Exposed as `window.__habitat.armature`.
+- **C01 spatial field** (`/habitat/c01field`; `coreArmature.kind: 'field'`): a SPECULATIVE distributed field of formations (doc 53). ARCHIVED 2026-11-29 (route kept).
+  - `lib/armatureField.js` `buildField`: formations from control points `[x, height above ground, z, half width, turn]` (lying, then lifting), with eyes, a fork, folds, swellings and fine extensions; young formations rooted from the actual residue, their lying parts kept on land and clear of feet and joins. Bands only (films and fine empty); `aSway` is how free a part is.
+  - `band()` in `lib/armature.js` takes optional `rib` and `cup` (per point); c01arm passes neither.
+  - `lib/armatureMaterial.js` define `FIELD` with `FIELD_LOOK` (cooler, no warmth): clear between rib and lips, density in structure and inclusions; only free parts bend (`uBend`, periods of 70–130 s, the phase drifting along). `useArmature` picks the builder by kind.
+- **C01 refined** (`/habitat/c01arm2`; `coreArmature` as c01arm's, with opt-in options): c01arm with new ground connections and a cooler material (doc 54); `/habitat/c01arm` is its fallback (unchanged).
+  - `buildArmature` options: `follow` (heights eased along a band above the ground beneath, so lying parts follow it), `waterBase` (heights over water from its surface), `lyingRib` (lying parts rounded over a rib); per band, `roots: { start, end }` and `sideRoots` (lying roots narrowing into long tails via `groundRoot`, kept clear of feet and joins by their width; in `follow` mode random roots use it too).
+  - `band()` takes `rib` per point. `lib/armatureMaterial.js` adds `uGlow` (lips, nodes, veins; `ARMATURE_LOOK.glow` is its pearl, so c01arm is unchanged); c01arm2's colours come from its config's `look`.
+- **C01 accreted canopy** (`/habitat/c01acc`; `coreArmature.kind: 'accreted'`): the Core accumulated from smaller structures (doc 55); c01arm2 and c01arm are its fallbacks.
+  - `lib/armatureAccreted.js` `buildAccreted`: `volumes` (tubes along paths `[x, height, z, half across, half up, density]`, a frame along each), filled by local density:
+    - `underside`: `lamina` fans layered on the lower surface, with bellies, holes, and flatter low down;
+    - `membrane`: lipped strands tapered at both ends, a few broad ones at the top and sides, ending at `membraneFloor`;
+    - `accrete`: laminae on membranes;
+    - `hangAt`: pendants and threads;
+    - `deposit`: embedded `dome`s.
+  - Young accretions come from the actual residue. Every unit is kept clear of feet and joins by its size.
+  - `lib/armature.js` exports `lamina`, `strand` and `bead` for it (unchanged); `useArmature` picks the builder by `kind`. Rendered with the armature's families (bands: membranes and domes; films: laminae; fine).
+- **C01 grown sheets** (`/habitat/c01acc2`; `coreArmature.kind: 'sheets'`): the accreted canopy in the Habitat's own language (doc 56); c01acc and c01arm2 are its fallbacks.
+  - `lib/armatureSheets.js` `buildSheets`: one element, `sheet(spec)`. A surface along a course, from its source or `from` a host sheet: section cupped, rims rolled, young edges ruffled, folds, wandering veins, a second skin where old.
+  - **Its outline:** a field on its vertices (`aSway`, below 0 outside), from its sides, its source (none where `from` or `rooted`) and its convex free end, joined by a smooth minimum, broken by lobes, erosion and holes.
+  - **At every scale:** `sheets` (primary, fused secondaries), `buds` (small sheets fused at junctions), `crusts` (patina layers conforming to a host's underside) and `deposits` (the same on the ground).
+  - Every drawn surface is kept clear of feet and joins (the sheet is rejected otherwise).
+  - **Material:** `armatureMaterial.js` `SHEET` (two-sided, still). It discards outside the outline, draws a lip inside every edge, density by age and veins, embedded matter and a few growth lines near edges; a crust (`aThick` −1) is quieter.
+  - **Rendering:** `components/Armature.jsx` draws a `sheets` family when present (renderOrder 3.45) and skips empty bands. `useArmature` maps `kind` to builders.
+- **C01 woven** (`/habitat/c01acc4`; `coreArmature.kind: 'woven'`): c01acc's composition refined (doc 57); c01acc is its fallback.
+  - `lib/armatureWoven.js` `buildWoven`: `courses` (`[x, height, z, half width, bank, maturity?]`), each drawn as 2–3 braided `strands` (films round its axis; apart where young, drawn together where mature), soft `layers` within its body where mature (no lip), and a few `branches`. Maturity from c01acc's `volumes` (the envelope) and where courses meet, or given per point. `deposits: false` adds nothing on the ground.
+  - A film: rows along a spine with a cambered, S-curled section conformal to its course, rolled rims, lobed edges, rounded ends; its outline a field (`aSway`) cut in the shader; normals from the surface; cut into meshes of 34 rows so they sort. Rejected if it comes low near a foot or a join.
+  - **Material:** `armatureMaterial.js` `WOVEN`, premultiplied (the residents' film optics): a faint tint blended over, light added (lips at least two pixels, grazing, folds from curvature, held matter where mature), tone-mapped and fogged on its own. `Armature.jsx` draws `filmList` one mesh each (`armature-woven-<layer>`, renderOrder 3.45).
+- **C01 grown and accreted** (`/habitat/c01grow`, `c01growh`, `c01accr`, `c01accrh`; `coreArmature.kind: 'grown'`): docs 59–60; c01acc is their fallback.
+- **Accreted Habitat** (`/habitat/acchab3`, doc 65; `/habitat/ahab`, doc 66, the candidate). Both rest on the lifecycles' opt-in consolidation record (`lib/lifecycle.js` `consolidate` → `lain`: matter × s lain per residue cell, capped by the present matter × `hold`; read by nothing in the simulation).
+  - **The candidate:**
+    - `components/AccretedHabitat.jsx`, mounted when a space sets `accreted`.
+    - `lib/accretion.js`: `AccretionField` (record → maturity, box ∘ box, log calibration; tiles); `buildSkin` / `updateSkin` (mineral crust and collars); `sailMesh` (glass sails); `growTile` (the grammar per state, deterministic per tile).
+    - `lib/accretedMaterial.js`: mineral, glass and crystal shaders.
+  - **Live:** tiles are grown one state per frame; bodies follow the live maturity (per-mesh transforms, per-body uniforms on one material); crystals are one instanced mesh.
+  - **Review:** `?speed=K` (lifecycles' `setSpeed`) and a small clock in `Habitat.jsx` (`SimClock`), shown only with `?speed` or `?at` on such a space.
+  - **Refined candidate** (`/habitat/ahab2`, doc 67; `accreted.kit: 2`). The same component and runtime (field, tiles, follow, recession), with `lib/accretionV2.js` (ridge-traced sheets, families, crust and curved collars) and `lib/accretedMaterialV2.js` (`MeshPhysicalMaterial` transmission per body with injected per-vertex thickness and live warmth, a procedural PMREM sky; the crust shader with alpha-to-coverage edges). `ahab` takes the original kit unchanged.
+  - **Surface to structure** (`/habitat/ahab3`, doc 68; `accreted.kit: 3`): `lib/accretionV3.js` (flowstone crust, continuous collar ridges, one-surface sheets with growth coordinates, lateral sweeps) and `lib/accretedMaterialV3.js` (premultiplied sheet shader with growth lines, bands, two-toned faces and a mineral base; flowstone crust shader). Kits 1 and 2 unchanged.
+  - **ahab refined** (`/habitat/ahab4`, doc 69; `accreted.kit: 4`): `lib/accretionV4.js` and `lib/accretedMaterialV4.js`, copies of doc 66's files with a modest arrangement, crust and glass refinement; its crust tiles queued and built within about 3 ms a frame. **`?at=` on Accreted spaces** (`Habitat.jsx`): the ahead steps run in slices of about 40 ms after the lifecycles are built, the scene mounted only when they are done (elsewhere `?at=` is synchronous as before).
+  - **final polish** (`/habitat/ahab5`, doc 70; `accreted.kit: 5`): `lib/accretionV5.js` and `lib/accretedMaterialV5.js`, copies of kit 4's files: asymmetric crest profiles with the curl at the peak, wave proportions (height ≤ 0.6 × base), thicker roots and thinner lips, few scoops; glass colour families per body with a live mature identity (`uBody.w` = generation, kit 5 only), softer highlights, a desaturated light on the glass; a crust lower in chroma, partly transparent where moderately thick. Built as kit 4 (queued crust).
+  - **membrane-derived bodies** (`/habitat/ahab6`, doc 71; `accreted.kit: 6`, an experiment, stopped): `lib/accretionV6.js` `bloomMesh` calls `buildBlooms` (unchanged) for a sail's place, facing and size and builds the surface as a thick shell in the sails' layout; only in `accreted.trial` tiles; `lib/accretedMaterialV6.js` as kit 5's, denser, its root mineral further up.
+  - **free membranes** (`/habitat/ahab7`, doc 72; `accreted.kit: 7`; exploration routes `ahab7a`–`ahab7j`): `lib/accretionV7.js` grows, in trial tiles (or everywhere without `trial`) with a membrane variant `mv`, the residents' `buildBlooms` surfaces freely (leaders with families where most mature, young frills, widths capped) as variable-thickness shells (`tf`, root band `rootFrac`, crest veins; `aRoot` attribute); `lib/accretedMaterialV7.js` colour families, a thin-film shift, mineral roots, opal by maturity (`uOpal`, `uFloor`, `uRootMix`, `uRootA`).
+  - **final material** (`/habitat/ahab8`, doc 73): kit 7's geometry with `accreted.mat: 8` → `lib/accretedMaterialV8.js` glass (`look8` = glacial depth, opal fields, nacre luster, milk; `floor8`); object-space colour fields (`vL`), no grazing darkening; mineral and crystal as kit 7.
+  - **colour harmony** (`/habitat/ahab9`, doc 74): ahab8 with `accreted.harmony: 1` → the glass's tint from one continuous `ramp()` (ice → lavender-opal → pearly opal → rose) by the height above the body's root (`vHt`, world, live with growth) and a slow place field (`vW.xz`), instead of a family per body; everything else ahab8's.
+  - `lib/armatureGrown.js` `buildGrown`: each authored course is a sheet grown by `lib/sheetSolver.js` (unchanged; Study 28K's grammar): pinned at its source and along its middle, nearly weightless, growing only where mature (margins more than middle), self-contact; newer layers curl out of its margins, skins double its old parts, bridges span between close margins. Output `forms` (geometries in the film layout), drawn by `Habitat.jsx`'s `Formation` with the residents' film material.
+  - `accrete` (doc 60): generations of small grown sheets, each held in older tissue (any older generation or its own: accretion), reaching toward points of an accumulation field (c01acc's volumes, or the record); kept beneath and between the primaries, never hanging. One merged mesh per generation (`geometry.userData.part`).
+  - `historyMaturity`: maturity along courses and in the field from the pre-arrival record (`lib/coreHistory.js` `readRecord`), read only.
+  - Structural volume (doc 61; `/habitat/c01vol`, `c01volh`, `c01volh1800`), all opt-in:
+    - `accrete.rise`: leaning sheets from shared ground foundations into the tissue above, held at both ends;
+    - generation modes `edge` (beyond older margins), `bridge` (spans to a neighbouring sheet) and `chain` (develops earlier units), with `edgeHosts`;
+    - per-course `kMin`;
+    - `edgeW` (rims in metres);
+    - `historyMaturity.abs`/`ref` (how long matter has lain, a fixed calibration);
+    - per-generation `samples` (fixed opportunities instead of a target count).
+  - Collective morphology (doc 62; `/habitat/c01col`, `c01colh`, `c01colh1800`), all opt-in:
+    - `collective`: each course is split into bodies (mature, aloft stretches: intermediate sheets grown one out of another in strands, their orientation related along the course, rolled margins where mature; one merged mesh, `part: 'body'`) and clear extensions where it leaves them (sub-courses grown as primaries, narrow and held where they emerge: `inner` start, end or both; `part: 'ext'`);
+    - per generation `align` (grows along its host), `cover` (only between layers of other sheets) and `minH`.
+  - Readability and extension (doc 63; `/habitat/c01colr`, `c01colf`, `c01colx`, `c01colxg`), all opt-in:
+    - `collective.split` (each body sheet its own mesh, so three.js sorts them far to near); `optics` { a, t } and `rim` [young, mature] (film alpha, tone and rim width by maturity; also `extOptics`, `extRim`, and per generation `optics`);
+    - `bankMature`, `twistMature` (mature sheets turn and twist further); `spread` (maturity spread along a course, so bodies grow on from mature places; per course too);
+    - `fromSeed` (bodies grow both ways from where they matured first), `reach` and `spanMax` (young reaches beyond a body; clear joins between bodies), `extTip`;
+    - `develop`: births from the record (when each place became mature, `aBirth`, grown from `aAnchor`), ordered after their hosts, rescaled so all has grown by arrival (`stats.devScale`); revealed by the film's uGrowth (Formation holds it at 1).
+- **C01 from history** (`/habitat/c01hist`, `/habitat/c01hist1800`; `coreArmature.fromHistory`): the woven construction with its courses read from the pre-arrival record (doc 57 §5).
+  - `lib/coreHistory.js`: `readRecord(lives, support)` copies at arrival each colony's settled films (from `films` and `log`: where each came away, its lift, where it settled, matter, world time), the B03 strands (pts, carried) and colony ages. `coursesFromRecord` makes a stream per colony and period (matter-weighted flight direction, extent, a damped quadratic bend, spread, age) and an arch per cord between colonies with a history; crossings separated (older above); maturity from age and meeting; `years` a declared extrapolation. Read only: no matter is moved or added.
+  `window.__bloomLog` (with `__circLog`) holds the drawn values. **`supportLook: 'opticMineralR2Emerge'`**: F″ with `birth: 'emerge'`, born at full density, its lead taper scaled by the new attribute `aBirth` (0 leaving the root, 1 once `emergeLen` m out; `emergeMin` of its length at first). Every other look's shader ignores `aBirth`.
+- **`cueOwnColony`:** the commons' opt-in `ownByColony` (`lib/morph.js`). A resident's own puffs are its own
+  colony's; `Lifecycle.gather` passes its colony to `cueAt`. Off everywhere else.
+- **`?signaldebug`:** `components/SignalDebug.jsx`. Paths, puffs, releases, arrivals and films are drawn and named,
+  each arrival given as received / behaviour / matter, with a panel.
+- **`?quietair`:** the air's decoration hidden, for checking (`Habitat.jsx`).
+
+Study 40 ([Lifecycle states](40-lifecycle-states.md)) adds M5L (`/habitat/m5l`): M5R2S with lifecycle states.
+Both parts are opt-in; M5R2 and M5R2S are unchanged.
+- **`dormancy` (`lib/lifecycle.js` `DORMANCY`):** `Lifecycle.liveStates` in place of `live`.
+  - A standing resident spends matter (`upkeep`). `layShed` lays what it spent in a ring around its foot, once a
+    second.
+  - It takes up matter within its reach (`takeUp`, by stage; `reachOf` for a dormant one, growing while it
+    rests). It never takes up its own `bySource` matter.
+  - Stage `'dormant'`: entered below `enter`, left at `leave`, ended at `spent`. A resident whose films have gone
+    rests instead of ending.
+  - `flow` is a record for the display.
+- **`states` (`LifecycleLayer`, through `ScatterLayers`):** a resident drawn by its fill and flow (`LIFE_STATES`).
+  These drive its gathering's target and spring, its breath (phase carried on), and the air's bend. Its posture
+  follows the simulation's recline (`postureOf(r, states)`, `POSTURE.rest`). Noticing and the encounter take
+  `'dormant'` residents.
+
+Study 40b ([§8](40-lifecycle-states.md)) adds M5L2 (`/habitat/m5l2`). M5L is unchanged.
+- **`lifeStates: 'curl'`:** at rest a resident rolls its sides in through the noticing's cup (`uNoticeCup`, now also
+  set when it is not noticed) and relaxes its folds, instead of gathering. Its edges lead and lag
+  (`LIFE_STATES.curl`). Its crest uses a gentler posture (`POSTURE.restCurl`).
+- **`filmTrack: 'tissue'`:** the film define `TISSUE`, for curved, translucent films with warmth at the edge
+  (`components/AirFragments.jsx`).
+- **`cueFront: 'color'`:** AirWisps define `CUE_FRONT_COLOR`: the cue's colours by how far it has travelled
+  (`cueFrontTravelled`, `lib/wisps.js`), turning with the view, at the `CUE_OVER.color` strength.
+- **`transmitWakes`:** the SignalDriver runs in the revised view too, and a resident waking (`wake`, a log record
+  only) sets off a front as a resident forming does.
+
+Study 41 ([Exchange between colonies](41-exchange.md)) adds M5X (`/habitat/m5x`). M5L and M5L2 are unchanged.
+- **`exchange` (`lib/lifecycle.js` `EXCHANGE`, `Exchange`):** one `Exchange` is shared by the Habitat's lifecycles
+  (`buildLifecycles`).
+  - `takeUp` also reads nearby colonies' residue within a resident's reach. What is taken is that colony's
+    `exported` and this one's `imported`; the ledger counts both.
+  - A giver releases only its surplus above `reserve`, as several thinner films, and stands again.
+  - `carry` lets thinner films sink more slowly and hold their height longer.
+  - The SignalDriver's `imports` set off a landmark front at an `import` record.
+
+Study 42 ([Mutual support](42-mutual-support.md)) adds M5M (`/habitat/m5m`), M5M2 (`/habitat/m5m2`), M5M3
+(`/habitat/m5m3`) and M5M4 (`/habitat/m5m4`). The four share the simulation and differ only in how the cue's air
+and the films are drawn.
+M5X, M5L2 and M5L are unchanged.
+- **`support` (`lib/support.js` `SUPPORT`, `Support`):** one `Support` is shared by the Habitat's lifecycles
+  (`buildLifecycles`, with the exchange and the commons). `remake({ support: { … } })` takes rules over `SUPPORT`.
+  - The tissue: strands between colonies within 9 m over land (a spanning set, then each colony's nearest), and a
+    root per resident to its colony's hub. Parcels move along it on the world clock (`reach`).
+  - `Lifecycle.callForNeed` breathes a need into the commons; `hearNeed` gives surplus above a reserve to the need
+    gathered; `spendToNeed` sends a hearing resident's upkeep there instead of the ground; `receiveSupport` lays
+    what arrives at the needy resident's foot as residue (source `support from colony N`). The ledger counts
+    `given` and `received`.
+- **The commons (`lib/morph.js`):** puffs have a `kind` ('release' or 'need'), a display `show`, and their own
+  `fade` and `life`. `cueAt` reads one kind (releases unless asked), so needs set off nothing a release does.
+- **`components/SupportLayer.jsx`:** the tissue as faint pearl threads, fuller with use; a moving parcel is a pale
+  champagne bead in its thread.
+- **`cueAir` (`Habitat.jsx`):** the layer that draws the cue in the air, in place of MorphAir; each sets AirWisps'
+  `wispFollow`.
+  - `'threads'` (M5M, `components/CueThreads.jsx`): ribbon threads for each event.
+  - `'airthreads'` (M5M2, `components/AirThreads.jsx`): a standing field of flow lines along the wind, tinted where
+    the cue is.
+  - `'gusts'` (M5M3, `components/CueGusts.jsx`): no standing lines. Short traces are born at a cue puff's leading
+    edge, wherever it is relative to the visitor, ride the air and dissolve; they are drawn at world width, a need's
+    rose, a release's lilac and ice.
+  - `'wisps'` with `cueFront: 'reveal'` (M5M4, AirWisps `CUE_REVEAL`): nothing is drawn for the cue. Where the
+    simulated cue is (`cueAt`), the wisps' own residue and mist are fuller and take its colours (a release's lilac
+    to ice, a need's rose); M2's release points at events are not used.
+- **AirWisps `over` (`airOver`, M5M4):** the residue laid over the scene as pale air (premultiplied, `OVER`)
+  instead of screened. Screened, as Explore's dark ground wants, it hardly shows over the Habitat's pale one.
+- **`components/DriftSnow.jsx` (`filmTrack: 'drift'`, M5M2 and M5M3):** each film as a dispersing scatter of fine
+  specks and a remnant or two. It drifts, lands one piece at a time and is taken into the ground. It replaces
+  SnowFilms' flocs.
+- **AirWisps `cueFront: 'flow'` (`CUE_FLOW`), tried and not used (the spaces set `cueFront: false`):** slots go to
+  recent needs and releases by their `show`
+  (`cueFlowSlots`); the cue's own air lives a minute, is carried level at its own height and drawn as fine long
+  filaments. The front stays at half its threshold, the overlay is brighter, and the cue's traces are not let go
+  along the line of sight.
+- **`components/SnowFilms.jsx` (`filmTrack: 'snow'`):** each lifecycle film drawn as a few flocs of irregular
+  translucent tissue, in place of the instanced film and its traced path.
+- The new layers write their colours as seen (`setStyle(hex, LinearSRGBColorSpace)`), as AirWisps' literals are.
+
+Study 43 ([The cross-life material cycle](43-material-cycle.md)) adds M5A (`/habitat/m5a`): M5M4 with two opt-in
+rules on the Lifecycle. Off, as before.
+- **`inherit` (INHERIT):** two `travel` grids keep, per cell, the matter-weighted way its films came (from release
+  point to settling). They are reduced in share as matter is taken up or seeps (`forgetWay`). `form` turns the
+  deposit's lean toward that way by its agreement (`inheritedLean`) and records it (`r.lineage`, the `form` event's
+  `inherited`). `?inherit=0` turns it off for a same-seed comparison.
+- **`start` (START, 0.05):** the least matter a place must hold to start a resident, as a per-lifecycle value
+  (`this.start`; LIFECYCLE.start, 0.1, by default).
+- `CycleDebug` draws, at a new resident, the way its matter came (blue), the deposit's lean (grey) and its lean
+  (green).
+- M5A2 (`/habitat/m5a2`, `releaseBow`): LifecycleLayer `bow`, drawn only. `postureOf` bows a releasing resident by the
+  share of its need it gives (POSTURE.bow, from `shedTotal` and its films still to go), relaxes it from that bow
+  after a release, and folds a dormant one lower (POSTURE.dome). The simulation's recline, and where films leave,
+  are unchanged.
+
+Study 45 ([Demand–supply recovery, made visible](45-demand-supply-recovery.md)) adds M5B (`/habitat/m5b`): M5A2 with B
+drawn, the simulation unchanged.
+- **SupportLayer `look: 'bundle'` (`supportLook`):** each moving parcel drawn as an instanced bundle at its real
+  position, along its heading (SUPPORT_LOOK.bundle). The thread shows near a parcel and narrows just behind it
+  (`BUNDLE`). An arrival (`support.arrivals`) is drawn into the receiver's foot over `sink` s.
+- **LifecycleLayer `receive`:** the cycle's `grow` glow scaled by what the resident can take in now.
+- **`SupportDebug` (`?supportdebug`):** strands, roots, parcels, arrivals and need puffs drawn; events in world
+  seconds, receivers and the world ledger listed.
+- **M5B2, `supportLook: 'amber'` (`components/SupportAmber.jsx`, AMBER):** each parcel drawn as an instanced,
+  noise-displaced amber body (the Core's colours and absorption; flecks, glints and flow lines; a lavender rim) in an
+  instanced cradle of tissue. It gathers over `gather` s after `born`, is squeezed in pulses, and settles into the
+  receiver's foot over `absorb` s after its arrival. The thread's response is M5B's.
+- **M5B3, `supportLook: 'tissue'` (`components/SupportTissue.jsx`, TISSUE):** each parcel a ray-marched volume in an
+  instanced box. It holds a tissue swelling (skin, fibres, a closing tail) and amber-rich matter (three
+  concentrations and a trail, the Core's absorption). It gathers after `born` and opens after the arrival. The thread
+  (`TISSUE` define) is drawn only near moving parcels, as a soft vein.
+- **M5B4, `supportLook: 'vein'` (`components/SupportVein.jsx`, VEIN):** no thread. For each moving or just-arrived
+  parcel, the stretch of its route around the matter (`back` behind, `ahead` ahead) is rebuilt every frame as a
+  tube on the route's curve (`support.pointOn`). Its radius is stretched near the matter and made uneven by the
+  route's distance. In the shader, the matter's concentration runs along it from the front (`aU`), with strata that
+  move at `flow`. Its amber is absorbed through the channel's middle, and the tissue's fibres are fixed to the route
+  (`aG`). At an arrival the front stays at the foot and the body draws together there over `absorb` s.
+- **M5B5, `supportLook: 'infused'` (`components/SupportInfusion.jsx`, INFUSION):** no thread.
+  - **The band.** For each moving or just-arrived parcel (at most `most`, the nearest first), the stretch round its
+    matter is rebuilt every frame. It is a flattened dome across (`across`), with a flat strip of ground beside it
+    (`skirt`), along the route's curve.
+  - **Its size.** The dome's half width and height (`aSize`) swell near the matter and are made uneven by the
+    route's distance.
+  - **The volume.** Each dome fragment marches the eye's ray in the route's frame (`aDir`, `aCross`) to the dome's
+    far side or the ground (`steps`). Along the way it gathers tissue (two inner layers fixed to `aS`) and matter.
+  - **The matter.** Its envelope runs along from the front (`aU`, drawn together at an arrival). Inside it, a haze
+    and ridged strands of warped noise move at `flow`. It is absorbed per channel (`absorption`, `density`), with
+    emission equal to what it absorbs.
+  - **The rest.** The skin's sheen comes from fixed folds; the strip beside it carries a little warmth and shade.
+- **M5B6, `supportLook: 'flow'` (`components/SupportAmberFlow.jsx`, FLOW):** SupportInfusion's band and march,
+  with these changes.
+  - **The tissue.** No milky volume: one clear inner membrane. The skin shows as rim, fold highlights and shade, and
+    is shown over `back` and `ahead` (4 m and 1.2 m), with `present` and `stretched` reckoned in the shader from
+    `aU`. The swell is mostly in height.
+  - **The matter, two layers.** Below, a body: honey-gold tones, dark flow lines and sparse inclusions, moving at
+    0.85 × `flow`. Above, veils: ridged champagne strands, moving at 1.3 × `flow`.
+  - **Its front.** Fingered: the veils' envelope is offset ahead.
+  - **Its light.** Albedo below 1 where it is thick, and a gentler `absorption`.
+- **M5B7, `supportLook: 'substrate'` (`components/SupportSubstrateFlow.jsx`, SUBSTRATE):** M5B6's shading with the
+  geometry rebuilt.
+  - **Strips.** Each route segment within the shown stretch is its own strip (`pieces`, `rings`), its centre on a
+    Catmull-Rom spline through the segment's samples (`curveAt`).
+  - **Hubs.** Segments that meet at a hub run `cap` past it, with a rounded taper, and swell there (`node`,
+    `nodeReach`). The overlapping ends count half (`aMeta.y`).
+  - **Across.** A dome on the ground's slope (`aDir.z`, from `support.groundAt` either side), built only above the
+    ground. Its base sinks by `sink` + `sinkVary` and its crest stands by `crest` + `crestVary` + `crestSwell`. The
+    shader marches in coordinates measured from that sloping ground.
+  - **The matter.** A leading mass (`head`), concentrations behind it (`pockets`), two streams (`c1`, `c2`), and a
+    trail in patches. Their slowly varying terms are found once per fragment.
+- **M5B8, `supportLook: 'substrate8'`:** the same component with `SUBSTRATE8`.
+  - **At hubs.** `junctionReach` and `capSink`, with tissue and matter weighed apart (`aMeta.zw`).
+  - **The matter.** `bodyLength`, `pocketFloor`, `pocketDetail`, `veilFloor` and `veilWeight`.
+  - **The skin.** Quieter, by `spec` and `rim`.
+  - **The tissue.** Roused by the matter passing (`rouseByMatter`).
+
+A01 (`/habitat/a01`, [working checklist](Working_Checklist_2026-11-23.md)) is M5B8 with its films redrawn
+(`filmTrack: 'floc'`). The simulation's behaviour is unchanged; M5B8 and DriftSnow are kept.
+- **`components/FlocSnow.jsx`:** each film is one aggregate of fine grains with its own habit and size: a compact
+  mass with gaps, a loose strand or a branched one (`habits`). Its lumps are never round (two or three clumps run
+  together, each drawn out along its own axis) and are bridged by finer grains. Fuller grains toward a lump's middle
+  hold a lilac-grey body. Each clump is wrapped in a binding drawn as a fine net of tissue: warped open cells, thin
+  uneven walls, broken places. Where its cells would be finer than a few pixels it becomes a firm, holed, top-lit
+  body instead. Most films carry delicate fibres (fine continuous strands, some spanning two lumps); a fibre is not
+  drawn beyond a few metres. Rarely a film carries a membrane cell. In the air it loosens (the tail sooner, a few
+  fragments apart), is drawn out along the air and turns over. From afar the binding stands in for grains too fine to
+  draw (`farBinding`). Sprites are drawn at the depth of their nearest part, so the ground does not cut them.
+  Round each aggregate a loose periphery (A01 polish): a share of its grains, loose about the core, and a few small
+  flecks of binding, further out the looser the film (`periphery`, `reach`, `disperse`, `flecks`), drawn out
+  downwind (`trail`); its satellite clumps lie further out. For contrast against the pale ground the fuller grains
+  are more (`dense`), the lumps' lilac-grey depth deeper (`dense3`) and the binding a little firmer; nothing is
+  brighter. The grains are as many as before; the flecks and satellites add about 7% to a film's sprites
+  (`PER_FILM` 752). The film's path and landing are the simulation's, as before.
+- **Release posture (`releaseBow: 'continuous'`, LifecycleLayer `postureOf`):** the bow is drawn without the
+  stepwise jumps M5B8 shows. While it lies down, the bow takes the share it is about to give by the simulation's own
+  rule (the record is set only as the release begins). It starts from the posture it stood in. Between films it
+  deepens by the simulation's own release times rather than a notch a film. The posture is drawn only;
+  `releaseBow: true` (M5B8) is unchanged.
+- **Stalls as grown forms arrive (every Habitat space; nothing drawn changes):** as each grown 02/04 form came from its
+  worker, three things stalled the walk for a fraction of a second up to about a second:
+  - the presence's body was built again whole, with every colony's geometry, and the visitor stopped where it was;
+  - every earlier 04 form was placed and uploaded anew (`cellularForms`);
+  - in development, the camera's props were cloned by React's performance tracks.
+  Now the colonies' part of what the visitor meets is built once. Each form's part is built once and joined to it
+  (`unionProxy`), with the forms read by reference (`formsRef`). A 04 form, once placed, is kept (`PLACED_CELLS`).
+  What is left at an arrival is the new form's own placing and upload, about 0.1–0.17 s.
+- **Ground layers drawn first (`groundFirst`, A01 only):** the colony's ground skin and the residue are translucent and
+  sorted by their middles. Seen from places nearer the colony's middle than a resident, they were drawn after it,
+  over it, and a small resident seen close and face on all but vanished under the ground's texture. With
+  `groundFirst` they are drawn before everything else translucent (`renderOrder` −2). Nothing above the ground can be
+  behind them, so this is right from every place. M5B8 is unchanged.
+- **Landing (`lib/flocLanding.js`):** the simulation settles a film 0.1 above the ground and puts it there in one step.
+  The drawing comes down the rest of the way over `LANDING.land` s at its own sinking speed, goes on a little across
+  (`glide`), and its parts' drift slows to rest. Its parts then pass into the ground in order, fine and loose ones
+  first and each lump from its edge in (`passed`, `passedShare`).
+- **Handoff (the Deposit's `handoff`):** `settle` records where each film's matter went (`f.laid`; nothing in the
+  simulation reads it). The Deposit draws the residual less each settled film's share still to pass in, so a film's
+  matter is drawn once, and its fresh-deposit warmth follows the same share per film. Arrivals by support are drawn
+  as before. Once every film has passed in, the residue is drawn exactly as in M5B8.
+
+E03 (`/habitat/e03`, [working checklist](Working_Checklist_2026-11-23.md)) is A01 with what a visitor sees made
+legible where static forms meet and hide one another (ScatterLayers `readability`). The geometry, the simulation and
+B are unchanged; A01 is unchanged.
+- **Membranes drawn one by one (`sort`):** the colonies' static membranes were one mesh for the whole world, sorted at
+  its middle, so a resident behind a membrane was drawn over it. Each is now its own mesh (built again apart from its
+  own seed: the same geometry), sorted with the residents.
+- **Opening round a strand (`clear`):** where a Bridgework strand passes through a membrane, the membrane opens round
+  it, by how far the nearest strand passes each of its points (`aClear`, `CLEARANCE`). The strand no longer seems
+  cut where it enters the sheet.
+- **A strand at the eye (`near`, Bridgework solids, `NEAR_DITHER`):** within 0.7 of the eye a strand gives way as a
+  fine dissolve fixed to the screen, gone within 0.25, rather than walling off the view. It is opaque, so it is
+  dissolved rather than faded, which keeps it out of the translucent sort.
+- **The ground skin seen edge on (`graze`, `uGraze`):** the colony's ground skin is darker than the ground under it
+  and was most opaque seen edge on, so from a low eye its far fringe and veins drew a dark rod across the arrival.
+  It now gives way as the sight line flattens (a rise of 0.16 to 0.04). Seen from above or close by it is as
+  before. (Shading the veins as level ground further off did not remove the rod.)
+- Not changed: strands still pass through membranes and near residents, and shards still sink into the terrain.
+
+A02 (`/habitat/a02`; [working checklist](Working_Checklist_2026-11-23.md)) is E03 with the ground's shared matter
+drawn once, wherever it lies, as organic mineral accretion (ScatterLayers `sediment`). Each colony's Deposit
+is off there (LifecycleLayer `deposit`), and so is the colony skin's decorative crust (`uCrust`), so that only the
+residue reads as sediment; every other space keeps both.
+- **Source of truth (`lib/residueField.js`, read only):** the residual of every colony's lifecycle, summed per cell
+  (A's films, B's `receiveSupport` and `layShed` put matter there; `takeUp` and the tissue's seep take it out). Per
+  cell it draws the amount, how recently matter arrived, how long it has lain and how recently matter was taken, as
+  a 256² RGBA8 texture (amount sqrt-encoded). It is read again when a colony's `version` or its films passing in
+  change (about 1.8 ms with every colony changed).
+- **Coverage (`components/SharedResidue.jsx`):** tiles of 16 × 16 cells laid over the terrain wherever matter has
+  come within two cells, lit with the ground's slope. Before, each colony drew only its own grid inside a square
+  about itself, and about a fifth of the matter lay outside it.
+- **Surface (organic mineral accretion; the second pass, lamination, is `lib/sedimentLamination.js`, `/habitat/a02l`):**
+  two scales from the same field.
+  - A thin layer (`lib/sedimentMaterial.js`): a few sheets, each where the matter is enough for it (its log), each
+    a real slight thickness (a lip inside its edge, a crease of shadow outside), its edge broken finely and offset
+    from the others, so the sheets overlap partly rather than nesting; within, fine grain and nacre-like growth lines
+    running one way in a region and another in the next; warm grey, pearl, blush and a cooler pearl; a restrained
+    nacre and satin sheen; read through a cubic B-spline and a slow warp of the place.
+  - Where it is dense, small solid accretions standing in the layer (`components/ResidueAccretions.jsx`, geometry
+    `lib/accretionGeometry.js`, material `lib/accretionMaterial.js`): botryoidal aggregates (fused lobes of two
+    sizes, gathered in a cell about a point of their own), coralloid knobbled tufts, and nacreous chips where it
+    thins; milky, chalcedony-like (soft wrap, cooler translucent rims, light through the rim, fine growth layers).
+    Each cell holding matter has a few candidates fixed to its place; each appears once the cell's amount passes its
+    own threshold, grows with it and shrinks away as it is taken, so they represent the matter, never add to it.
+    Regions lean to lumps or tufts. Drawn instanced within 13 units of the visitor, re-read as the matter changes
+    (at most every 0.25 s) or the visitor moves 0.8.
+  Drawn after the colony's ground skin and before what stands on the ground (`renderOrder` −1). (The first pass,
+  an order of binding threads, cells and pores, read as noise and honeycomb; the second, soft terraces, as flat
+  discoloration with contour-like edges.)
+- **Patches (`lib/residuePatch.js`, `/habitat/a02p` and the spaces built on it):** soft lobed patches from the same
+  field, with no accretions; the colony skin's crust comes back, refined (`crust: 'refined'`). `uMaterial` carries
+  A02's final material study on x01c (`/habitat/a02v` violet infusion, `/habitat/a02s` silver accumulation): the
+  same spread and outline, each with its own colour, sheen and inner structure at walking scale (streaks in three
+  fixed directions, one mostly holding each region, fading out with distance). Both were rejected; `uMaterial` 3
+  (`/habitat/a02f`, the final refinement) has no pattern of its own: two passes over the ground as drawn, on the
+  same tiles (SharedResidue's second mesh), its depth multiplied and its satin screened (custom blending), varying
+  with the terrain's own value noise at the terrain's own scales.
+- **A01's landing:** a settled film's share still passing in is left out, as the Deposit's handoff did. If the ground
+  loses that matter first (uptake, seep, transport), the film's floc passes in sooner by as much (`FLOC_AHEAD`,
+  FlocSnow `ledgerCap`), so a floc is never drawn for matter the ground no longer holds.
+
+Study 29 (`/habitat/m3t`, [28E in the Habitat](29-habitat-composition.md))
+places 28E's forms in M3S (`lib/habitatComposition.js`).
+- **Composition:** `composeSpace` calls `composeTendencies` for a D-type
+  space with `tendencies`. It returns D's composition, plus a drawn
+  scatter (`drawn`) and the forms (`tendencies`).
+- **Two scatters:** the lifecycles live in the scatter as placed, where
+  whorl colonies' membranes carry a `shape` the simulation never reads.
+  ScatterLayers and the presence get the drawn one, in which those
+  colonies' anchors are reshaped.
+- **The forms:** static films drawn by the Habitat's `Formation`, each with
+  its own look, and met by the presence through `forms`.
+- **`lib/morphologyAiry.js`:** gains exports (`bakeLiving`, `silk`) and
+  opt-in silk options. 28E's output is unchanged.
+
 The earlier studies added four more:
 - `shapingOp` on `createField`;
 - `cue` on Terrain (`waterCue` on Scene);

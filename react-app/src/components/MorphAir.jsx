@@ -173,7 +173,8 @@ export default function MorphAir({ commons }) {
     const seen = new Set()
     let k = 0
     let drawn = 0
-    for (const { p, x, z, s, r, age } of commons.now()) {
+    // (Study 39: between the commons' steps, so the veils move continuously.)
+    for (const { p, x, z, s, r, age } of commons.drawn()) {
       if (drawn >= MOST) break
       const a = SHOW.alpha * Math.min(1, Math.pow(s / SHOW.full, SHOW.power))
       if (a < 0.004) continue

@@ -6,22 +6,34 @@
 
 <br>
 
-![A first-person view across the Habitat: pale translucent colonies on a lavender plain, one anchor's crest rising into a long tendril that hangs a small bulb](docs/images/readme/hero-m3s.jpg)
+![The approved Habitat (ahab9) forty minutes on: colony 1's accreted formation, glass membranes over mineral roots, with residents' veils against layered mountains](docs/images/readme/hero-ahab9.jpg)
 
 <br>
 
 <p align="center">
 The ground of this world carries a history. Sediment settles over a generated
 landform; translucent colonies grow where that record allows; residents rise,
-lie down and let their matter go on the air, and what settles feeds what grows
-next. It can be explored as a whole, or walked through.
+lie down and let their matter go on the air; what settles is taken up by what
+grows next, or lies and consolidates into accreted formations. It can be
+explored as a whole, or walked through.
 </p>
-
-<p align="center"><img src="docs/images/readme/divider.svg" alt="" width="240"></p>
 
 <p align="center"><i>How can a procedural world reveal its own history<br>through the traces its systems leave behind?</i></p>
 
 <p align="center"><img src="docs/images/readme/divider.svg" alt="" width="240"></p>
+
+## Final Review release · 2 December 2026
+
+| | |
+|---|---|
+| **Live** | **[residual-ecology.web.app](https://residual-ecology.web.app)**: Explore, the Habitat, the Atlas and the studies |
+| **The Habitat (featured: ahab9)** | [/habitat](https://residual-ecology.web.app/habitat): the approved world, from arrival · [/habitat/ahab9?at=2400](https://residual-ecology.web.app/habitat/ahab9?at=2400): the same world arriving forty minutes on (its history is simulated first; about a minute to arrive) |
+| **Video** | The 3:30 final review video, submitted with the course. Public link to be added |
+| **This version** | Tag `final-review-2026-12-02` (branch `release/final-review-2026-12-02`), merged into `main`. Experiments after the video live on separate branches (below) |
+
+The release is the project shown in the video: the generated world and its sediment history, procedural colonies and
+membrane families, the environmental fields and perception, lifecycle A (release, drift, deposition, uptake, new
+growth), matter exchange B, the Accreted Habitat (ahab9, docs 64–74), Explore, the Atlas, and the procedural studies.
 
 <br>
 
@@ -57,7 +69,7 @@ next. It can be explored as a whole, or walked through.
 
 ![An anchor's membrane crest opening into a leaf-like blade that narrows into a slender arcing tendril ending in a teardrop bulb](docs/images/readme/living-morphology.jpg)
 
-<sub><b>Morphology</b> &ensp;·&ensp; An anchor's crest carries on as a blade, then a tendril and its bulb, each drifting on its own clock &ensp;·&ensp; <a href="docs/27-sheath-and-passage.md">M3S</a></sub>
+<sub><b>Morphology</b> &ensp;·&ensp; An anchor's crest carries on as a blade, then a tendril and its bulb, each drifting on its own clock &ensp;·&ensp; <a href="docs/27-sheath-and-passage.md">M3S</a>, membrane families <a href="docs/28-morphology-range.md">28–28k</a></sub>
 
 <br><br>
 
@@ -69,7 +81,7 @@ next. It can be explored as a whole, or walked through.
 
 <img src="docs/images/readme/labels-sensing.svg" alt="At rest, then gathered, then open again" width="97%">
 
-<sub><b>Sensing</b> &ensp;·&ensp; A resident gathers as a visitor comes near and opens again once they leave: a response to presence, not a stage of its life &ensp;·&ensp; <a href="docs/24-noticing.md">M3N</a>, <a href="docs/25-living-membrane.md">M3L</a></sub>
+<sub><b>Sensing</b> &ensp;·&ensp; A resident gathers as a visitor comes near and opens again once they leave: a response to presence, not a stage of its life &ensp;·&ensp; <a href="docs/24-noticing.md">M3N</a>, <a href="docs/30-living-perception.md">30</a>, <a href="docs/46-perception-response-audit.md">46</a></sub>
 
 <br><br>
 
@@ -81,122 +93,137 @@ next. It can be explored as a whole, or walked through.
 
 <img src="docs/images/readme/labels-cycle.svg" alt="Standing, then releasing, then residue" width="97%">
 
-<sub><b>Lifecycle</b> &ensp;·&ensp; A resident lies down and lets its matter go as films on the air; they settle as residue that what grows next takes up &ensp;·&ensp; <a href="docs/22-habitat-m3e.md">M3E</a></sub>
+<sub><b>Lifecycle A</b> &ensp;·&ensp; A resident lies down and lets its matter go as films on the air; they settle as residue that what grows next takes up &ensp;·&ensp; <a href="docs/40-lifecycle-states.md">40</a>, <a href="docs/43-material-cycle.md">43</a></sub>
 
-<sub>Recordings: <a href="docs/images/27-passage.mp4">release and landing</a> &ensp;·&ensp; <a href="docs/images/27-sheath-walk.mp4">walking up to a colony</a> &ensp;·&ensp; <a href="docs/images/25-living-membrane-walk.mp4">a living membrane</a></sub>
+<sub><b>Exchange B</b> &ensp;·&ensp; A resident in need calls into the air; a fuller one answers, and matter travels through a shared tissue in the ground &ensp;·&ensp; <a href="docs/41-exchange.md">41</a>, <a href="docs/42-mutual-support.md">42</a>, <a href="docs/48-b02-receiving-recovery-waking.md">48</a>, <a href="docs/49-b03-tissue-network-audit.md">49</a></sub>
+
+<sub><b>Accreted Habitat</b> &ensp;·&ensp; Where matter has lain long, the ground keeps a consolidation record; a residual skin, rising tissue and collective formations grow from it, recede when residents take the matter, and regrow &ensp;·&ensp; <a href="docs/64-accumulation-directions.md">64</a>–<a href="docs/74-accreted-habitat-colour-harmony.md">74</a></sub>
 
 <br><br>
 
 <img src="docs/images/readme/section-03.svg" alt="03" height="34">
 
-## Current Exploration
+## What is procedural, and what is not
 
-**Morphology** &ensp;Membranes as living tissue; tendrils grown out of the colony.<br>
-<sub>[25](docs/25-living-membrane.md) · [26](docs/26-colony-motion.md) · [27](docs/27-sheath-and-passage.md)</sub>
+| Kind | In this project |
+|---|---|
+| **Authored rules and parameters** | the generation and simulation rules themselves; their constants (rates, thresholds, reaches, the Accreted Habitat's calibration); the colonies' sites and ages in the Habitat; palettes, materials and shading |
+| **Procedurally generated geometry** | the landform, water veins and sediment field; colonies and their membrane families; the accreted skin, glass bodies and crystals, grown from the record, deterministically per seed |
+| **Real-time simulation** | lifecycles on a fixed 0.1 s step from their seeds: release, drift, deposition, uptake, dormancy, waking, birth; exchange B through the tissue; the consolidation record; a conserved matter ledger |
+| **View-only rendering and animation** | the air's particles and wisps, membranes' breathing and sway, the residents' response to a visitor (presentation only: it writes nothing the simulation reads), the formations' optics |
+| **Historical accumulation** | the sediment record run before anything grows; each colony's pre-arrival history; the consolidation record (matter × time, capped at 30 minutes per cell); `?at=` arrivals step the real simulation first, then grow the formations from the record at that moment |
+| **Experimental or proposed** | studies kept as research history (each route below); post-review experiments on separate branches; proposals marked as such in the docs |
 
-**Sensing** &ensp;Residents that notice a visitor and answer by their own state.<br>
-<sub>[22](docs/22-habitat-m3e.md) · [24](docs/24-noticing.md)</sub>
-
-**Material circulation** &ensp;Release, residue and uptake under one conserved ledger; next, a transfer through the tendril sheath.<br>
-<sub>[10](docs/10-lifecycle-concept.md) · [21](docs/21-habitat-m3.md) · [27](docs/27-sheath-and-passage.md#next-a-conserved-transfer-through-the-sheath-assessment-not-built)</sub>
-
-**Collective morphogenesis** &ensp;A shared cue in the air, and what each resident can perceive.<br>
-<sub>[19](docs/19-collective-morphogenesis.md) · [20](docs/20-cue-flow.md) · [23](docs/23-distributed-perception.md)</sub>
+The same parameters always generate the same world. Air and animation run in real time.
 
 <br>
 
 <img src="docs/images/readme/section-04.svg" alt="04" height="34">
 
-## Visual References
+## Explore the project
 
-<p>
-<img src="docs/images/readme/ref-plane-of-incidence.jpg" alt="Plane of Incidence: dense iridescent organic growth on pale ground" width="32%">
-<img src="docs/images/readme/ref-ephemeral-lake.jpg" alt="The Ephemeral Lake: a translucent ring-like form over a rocky shore" width="32%">
-<a href="docs/references/tendril%20morphology.png"><img src="docs/images/readme/ref-tendril-study.jpg" alt="Tendril morphology study: tapered arcs ending in teardrop bulbs" width="32%"></a>
-</p>
+| Where | What |
+|---|---|
+| [`/`](https://residual-ecology.web.app) **Explore** | The whole world as a design tool: change a parameter or the seed and it is generated again. Drag to orbit, scroll to zoom, P hides the parameters |
+| [`/habitat`](https://residual-ecology.web.app/habitat) **Habitat** | The world in first person, the featured ahab9. W A S D to drift, Q E to lower and rise, drag to look. `?at=2400` arrives 40 minutes on; `?speed=20` runs it faster |
+| [`/atlas`](https://residual-ecology.web.app/atlas) **Atlas** | An editorial archive: World, Life Cycles, Matter Exchange, Field Notes, Fragments |
+| **Studies** | [`/study/28`](https://residual-ecology.web.app/study/28) and `/study/28a`–`28k` (membrane morphology, with wireframe and clay views) · [`/study/surface`](https://residual-ecology.web.app/study/surface) · [`/study/optics`](https://residual-ecology.web.app/study/optics) · [`/study/composed`](https://residual-ecology.web.app/study/composed) · [`/study/control`](https://residual-ecology.web.app/study/control) · [`/study/core`](https://residual-ecology.web.app/study/core) |
+| **Habitat research spaces** | `/habitat/<key>`: every earlier space keeps its route (M3S, the lifecycle and exchange studies, b03final, the Core studies, ahab to ahab8); see the [study index](docs/studies.md) |
+| **Debug views** | `?cycledebug` (lifecycle A and the ledger), `?supportdebug` (exchange B), `?debug=colonyair` (the air colonies touch) |
 
-<img src="docs/images/readme/labels-refs.svg" alt="Sabrina Ratté, Plane of Incidence, 2024; Jakob Kudsk Steensen, The Ephemeral Lake, 2024; concept study, tendril morphology, AI-generated" width="97%">
-
-<sub>Also: Alisa Andrasek / Wonderlab, <a href="https://www.alisaandrasek.com/projects/xenocells"><i>XenoCells</i></a> · Nervous System, <a href="https://n-e-r-v-o-u-s.com/projects/floraform/"><i>Floraform</i></a> · Studio DRIFT, <a href="https://studiodrift.com/work/shylight/"><i>Shylight</i></a> · Philip Beesley, <i>Hylozoic Ground</i> · thatgamecompany, <i>Journey</i> · Giant Squid, <i>ABZÛ</i>. References are others' work or concept studies, not output of this project; more in <a href="docs/references/">docs/references</a>.</sub>
-
-<br><br>
+<br>
 
 <img src="docs/images/readme/section-05.svg" alt="05" height="34">
 
-## Explore the Project
+## Documentation and development history
 
-**Habitat** &ensp;The world in first person: drift among the colonies and be noticed by them.<br>
-<sub>`/habitat` (M3S, also at `/habitat/m3s`; earlier spaces keep their routes, see the <a href="docs/studies.md">study index</a>) · local only · W A S D to drift, Q E lower and rise, drag to look</sub>
+- **[Study index](docs/studies.md)** (studies 01–74): each study's question, what was built, what was rejected and why.
+- **[Architecture](docs/architecture.md)**: modules, data flow, and the simulation's rules.
+- **[Working checklist](docs/Working_Checklist_2026-11-23.md)**: the canonical tracker: tasks, reviews, acceptances and rejections in order.
+- **[Aesthetic language](AESTHETIC_LANGUAGE.md)** · **[Project direction](PROJECT_DIRECTION.md)** · **[Presentation notes](docs/presentation/README.md)** · **[Final video shot list](docs/presentation/final/production/SHOTLIST.md)** · **[Reference library](docs/references/README.md)**
 
-**Explore** &ensp;The whole world as a design tool: change a parameter and it is generated again.<br>
-<sub>`/` · online at [residual-ecology.web.app](https://residual-ecology.web.app) · drag to orbit, scroll to zoom, P hides the parameters</sub>
+**Phases:**
+1. **World and Explore** (studies 01–09): landform, sediment, water veins, colonies, light, air.
+2. **Habitat** (10–27): first person, lifecycles, sensing, morphology through M3S.
+3. **Membrane families** (28–28k).
+4. **Composition, perception and legibility** (29–35).
+5. **Material cycle, exchange and mutual support** (39–49): A, B, B02, B03.
+6. **Persistence and the Core** (50–63): monumental Core studies, archived as design development.
+7. **Accumulation as an ecological outcome** (64): leading to the Accreted Habitat, ahab to ahab9 (65–74).
 
-**Atlas** &ensp;An editorial archive: World, Life Cycles, Matter Exchange, Field Notes, Fragments.<br>
-<sub>`/atlas` · online at [residual-ecology.web.app/atlas](https://residual-ecology.web.app/atlas)</sub>
-
-<sub>Routes are for a local run (below). The published site, from October, serves Explore and the Atlas; the Habitat runs locally.</sub>
+**Kept as research history, failures included:** ahab2, ahab3 and ahab6 were rejected; the Core studies were archived;
+the soundscape study was suspended. The commit history is the development record as it happened.
 
 <br>
 
-<p align="center"><img src="docs/images/readme/divider.svg" alt="" width="240"></p>
+## Known limitations
 
-<details>
-<summary><b>Development and technical details</b></summary>
+- **The ecology is finite.**
+  - It is not self-sustaining. Residents spend their matter into the ground, most are dormant within minutes, and,
+    left long enough, every resident ends: within a few hours of arrival in the approved simulation (doc 50).
+  - The world does not renew itself. Continuity is a separate, post-review research question.
+- **The accreted formations are a read-only visualization** of the consolidation record: they hold and move no matter,
+  and nothing in the simulation reads them. Their calibration and thresholds are authored.
+- **Arriving later takes time.** `?at=2400` simulates forty minutes before arrival: about a minute, the page answering
+  throughout. Longer `?at=` values take several minutes.
+- **Hardware.** A desktop browser with WebGL 2 and a capable GPU; not tuned for phones.
+- **The Library** (saved Explore configurations) needs Firebase sign-in; everything else works without an account.
+- **No sound.** The soundscape study is suspended.
 
 <br>
 
-**Run locally**
+## Run locally
 
 ```
 cd react-app
 npm install
 npm run dev        # http://localhost:5173
+npm run build      # production build in react-app/dist
+npm run lint
 ```
 
-The optional Library (saved configurations) needs a Firebase project: copy
-`react-app/.env.example` to `.env`, see
-[docs/tutorials/firebase.md](docs/tutorials/firebase.md). Without it
-everything else runs.
+The optional Library needs a Firebase project: copy `react-app/.env.example` to `.env`; see
+[docs/tutorials/firebase.md](docs/tutorials/firebase.md). Everything else runs without it. Hosting is configured in
+`firebase.json` (project `residual-ecology`, serving `react-app/dist`, every route to `index.html`).
 
-**How it's built**
+**Branches:**
+- `main`: the reviewed releases.
+- `release/final-review-2026-12-02` and tag `final-review-2026-12-02`: this release.
+- `local-experiments`: development up to the previous checkpoint.
+- Post-review experiments (long-term spatial evolution, resident renewal) on their own branch, not part of this
+  release.
 
-```
-landform ─► relief ─► water veins carved in
-                         │
-          sediment record   (run before anything grows)
-                         │
-          colonies          (where the ground and the record allow)
-                         │
-   forms · tissue · light held in their matter · the air around them
-                         │
-          lifecycles        (Habitat: residents rise, release, and feed what follows)
-```
+<br>
 
-- **Stack:** React and Vite, three.js through react-three-fiber, plain
-  JavaScript and custom GLSL. Firebase only for the Library.
-- **Generation** ([`react-app/src/lib/`](react-app/src/lib/)): landform
-  (`field.js`), sediment (`sediment.js`), world data (`worldData.js`),
-  streams (`streams.js`), colonies and forms (`scatter.js`,
-  `traceForms.js`), tissue (`branching.js`), light (`accumulation.js`), air
-  (`air.js`), lifecycles (`lifecycle.js`), the Habitat's spaces
-  (`habitat.js`).
-- **Rendering** ([`react-app/src/components/`](react-app/src/components/)):
-  terrain and water (`Terrain.jsx`), forms (`ScatterLayers.jsx`,
-  `LifecycleLayer.jsx`), the air as GPU particles (`AmbientAir.jsx`).
-- **Reproducible:** the same parameters always generate the same world, and
-  each lifecycle runs on a fixed step from its seed. Air and animation run in
-  real time.
+## Credits
 
-</details>
+- **Dependencies:** [React](https://react.dev), [three.js](https://threejs.org) through
+  [react-three-fiber](https://github.com/pmndrs/react-three-fiber) and [drei](https://github.com/pmndrs/drei),
+  [Vite](https://vite.dev), [Firebase](https://firebase.google.com) (the Library and hosting), oxlint. Fonts from
+  Google Fonts (Figtree, Syne, Cormorant Garamond).
+- **Assets:** the world itself (Explore, the Habitat, the studies) is generated by its code: no external models,
+  textures or sounds. The Atlas also shows:
+  - captures of the app;
+  - AI-assisted concept studies;
+  - credited external references (below);
+  - five supplied chapter illustrations on its portal. How these were made is not recorded
+    ([atlas-content](docs/atlas-content.md#portal-illustrations-22-october-2026)).
+- **Visual references:** others' work, credited in the [reference library](docs/references/README.md). Among them:
+  - Sabrina Ratté, *Plane of Incidence*;
+  - Jakob Kudsk Steensen, *The Ephemeral Lake*;
+  - Alisa Andrasek / Wonderlab, *XenoCells*;
+  - Nervous System, *Floraform*;
+  - Studio DRIFT, *Shylight*;
+  - Philip Beesley, *Hylozoic Ground*;
+  - thatgamecompany, *Journey*;
+  - Giant Squid, *ABZÛ*.
 
-<p align="center"><sub>
-<a href="docs/studies.md">Studies 01–27</a> &ensp;·&ensp;
-<a href="docs/architecture.md">Architecture</a> &ensp;·&ensp;
-<a href="PROJECT_DIRECTION.md">Project direction</a> &ensp;·&ensp;
-<a href="AESTHETIC_LANGUAGE.md">Aesthetic language</a> &ensp;·&ensp;
-<a href="docs/references/">References</a> &ensp;·&ensp;
-<a href="docs/presentation/README.md">Presentation notes</a> &ensp;·&ensp;
-<a href="docs/project-status-2026-10.md">Status, October</a> &ensp;·&ensp;
-<a href="backlog.md">Backlog</a> &ensp;·&ensp;
-<a href="docs/tutorials/">Tutorials</a>
-</sub></p>
+  References are study material, not output of this project. Images whose sources were not recorded are kept locally
+  and not published.
+- **AI-assisted development:**
+  - Much of the code and documentation was written with Claude Code (Anthropic), directed, reviewed and accepted
+    step by step by the author. The working agreement is in [`CLAUDE.md`](CLAUDE.md); acceptances and rejections are
+    in the [working checklist](docs/Working_Checklist_2026-11-23.md).
+  - Concept boards in the reference library are AI-assisted and marked *concept study*.
+
+<p align="center"><img src="docs/images/readme/divider.svg" alt="" width="240"></p>

@@ -3,13 +3,17 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { buildBlooms, FormWriter } from '../lib/traceForms'
 import { createFormMaterial, setAccumulation } from '../lib/formMaterial'
-import { LIFECYCLE, RECENT, recentAt } from '../lib/lifecycle'
+import { DORMANCY, DRAWN, EXCHANGE, LIFECYCLE, RECENT, recentAt } from '../lib/lifecycle'
 import { airWaves } from '../lib/air'
 import { NOTICE } from '../lib/notice'
+import { passedShare, sinceSettled } from '../lib/flocLanding'
 import { createFilmMesh } from './AirFragments'
 import ConduitLayer from './ConduitLayer'
 import ConduitFold from './ConduitFold'
 import ConduitGreybox from './ConduitGreybox'
+import DriftSnow from './DriftSnow'
+import FlocSnow from './FlocSnow'
+import SnowFilms from './SnowFilms'
 
 /**
  * Study 10, behind `?lifecycle=1`: the lifecycle's patch, drawn with what the
@@ -283,6 +287,44 @@ const WARM = {
 }
 
 /**
+ * Study 32 (M4M, `cycle`): the material cycle drawn as revised. Matter alone is warm, and only where and while the
+ * simulation has it crossing or newly lying; the cue keeps the cool and thin-film colours.
+ *   - a film is warm for its whole flight (it is matter carried), not only its first seconds, holding a little
+ *     light of its own (`filmGlow`) so it can be told from the air's grains, and shows no thin-film comb rows
+ *     (those colours belong to the cue);
+ *   - where a film came away, the sheet's thinning is a warm pearl (`opal`), not a thin film's colours;
+ *   - a fresh deposit is warm over its body as well as its edge, and wet: it gives back the pale sky seen low
+ *     across it (`sheen`: from walking height a deposit is a sliver, and this is what reaches the eye from
+ *     further off). Both fade over the lifecycle's own `rest` (`arrive`: how long its matter must lie before it
+ *     can be taken up), so once it has dulled it can be drawn on;
+ *   - the residue is drawn against what a resident needs to start (`deposit.full`, about LIFECYCLE.start spread
+ *     over a footprint, per cell), so a deposit that could carry one stands apart from the thin spread;
+ *   - uptake as D1's: the skin drawn out (A) and the new resident's foot taking it in (B), a little stronger.
+ */
+const CYCLE = {
+  warm: {
+    ...WARM.variants[6],
+    name: 'cycle',
+    film: 0.55,
+    flight: true,
+    // A film's own light while it carries matter (the accent's glow on films), and a fresh deposit's sheen.
+    filmGlow: 0.6,
+    sheen: 1.0,
+    left: 0.6,
+    edge: 0.45,
+    fresh: 0.4,
+    glow: 0.05,
+    arrive: LIFECYCLE.rest,
+    absorb: [1.3, 0.24, 0.12, 1.0],
+    grow: { strength: 0.85, reach: [0.08, 0.32], glow: 0.22, density: 0.06 },
+  },
+  opal: ['#F4EFEA', '#EEE2C8', '#F3E9DA'],
+  deposit: { full: 0.006 },
+}
+/** The warm accent this layer draws: the revised cycle's, or the lifecycle's own variant. */
+const warmOf = (lifecycle, cycle) => (cycle ? CYCLE.warm : WARM.variants[lifecycle.warm])
+
+/**
  * The Habitat's D1 (`legible`): a resident bent by the air its films ride.
  * The air's horizontal velocity at its crest, on the simulation's clock, as
  * a displacement there (units per unit of air speed), eased over `ease` s
@@ -290,7 +332,7 @@ const WARM = {
  * standing, it holds; half-formed, or lying down, it gives more; ended, it
  * lies on the ground and does not move.
  */
-const WIND = { gain: 1.0, ease: 1.5, give: { forming: 1.25, holding: 1, receding: 0.8, releasing: 0.55 } }
+const WIND = { gain: 1.0, ease: 1.5, give: { forming: 1.25, holding: 1, receding: 0.8, releasing: 0.55, dormant: 0.3 } }
 
 /** D1: a film's mark on the resident it left, as wide as this share of its height, and how long it takes to come away (s). */
 const MARK = { radius: 0.24, away: 2.5 }
@@ -301,6 +343,164 @@ const MARK = { radius: 0.24, away: 2.5 }
  * the air study's ice-lilac. A signal, drawn apart from matter's champagne.
  */
 const STAIN = { full: 0.012, most: 0.5, color: [0.74, 0.8, 1.0] }
+
+/**
+ * M4C (`cueLegible`): the stain as a receiver's response, read from the resident (nothing written): as now, a
+ * little more of it; while it is gathering the cue (its dose rising: `rate` per s shows fully), a little more,
+ * eased; and when it lets go at the cue (`respondedAt`: the commons' one new rule), more, fading over `flash` s.
+ */
+const STAIN_LEGIBLE = { full: 0.008, most: 0.55, rate: 0.004, gathering: 0.25, ease: 1.2, respond: 0.45, flash: 5 }
+
+/**
+ * Study 39 (M5R2S, `acknowledging`, lib/signal.js): a resident the cue has actually reached registers it, from
+ * the side it arrived on: its film holds a breath there (the opal 02 shows where the cue passes through it), and
+ * lets it go. Information only: no change of posture (posture is only ever the simulation's own response,
+ * letting go or turning) and nothing warm (warmth is matter). `tint`: how much. Read from the commons; nothing
+ * written.
+ */
+const ACK_LOOK = { tint: 1 }
+/**
+ * (For review, `?ackgather`: the acknowledgement as the design notes first described it, a slight gathering of
+ * the arrival side as well, brief and fully undone, a third as far as the visitor's noticing. Off by default: it
+ * risks reading as behaviour the simulation does not have.)
+ */
+const ACK_GATHER = typeof location !== 'undefined' && new URLSearchParams(location.search).has('ackgather') ? 0.35 : 0
+
+/**
+ * E01 part 2 (`sense`, /habitat/e01r): what a resident perceives of its neighbours and what it does about it, on its
+ * own body, read from the simulation (lib/lifecycle.js; nothing written). docs/46-perception-response-audit.md.
+ *
+ *   - Exposure, the cue merely at its foot and not read (a need at a resident not standing; its own puffs):
+ *     nothing on its body. The air shows the cue.
+ *   - Perception, what the simulation gathers (a release: its dose, toward letting go, MORPH.threshold; a need: a
+ *     standing resident's need dose, toward giving, SUPPORT.threshold; each forgetting as the simulation does): a
+ *     comb jelly's shimmer in part of its membrane (the form material's SENSE), a release's in its upper body
+ *     toward where the cue is, a need's in its lower body toward the one calling, as far as the gathering has come.
+ *   - A, commitment and release: its receding (the simulation's 20 s between deciding and letting go) gathers its
+ *     crown (`prep.gather`) and spreads the shimmer round it, as it bows (A01's bow); releasing, the gathering
+ *     opens and the shimmer runs up toward its crest as its films leave.
+ *   - B, readiness and gift: the simulation has no decision apart from the send (a gift goes the moment the need
+ *     dose passes the threshold), so readiness is the gathering itself, shown only while it could give (standing,
+ *     with plenty, rested): it turns toward the one calling (`give.lean`), draws its lower body in
+ *     (`give.squeeze`) and holds its breath (`give.hold`). At the send (sentAt) its foot contracts and lets go
+ *     (`give.pulse`, by how much it gave, a gift or a trickle of its spending).
+ *   - Receiving: while it takes matter up at its foot (inflow), its foot opens (`take.open`); dormant, it unrolls by
+ *     its share of the way back to waking (`wake.unroll`). Waking itself is the simulation's stage change.
+ *   - Calling: each call (calling.last), one slow breath out (`call`).
+ *
+ * The visitor's noticing (frost, gathering away, the dent) is unchanged: immediate, on the visitor's clock. The
+ * neighbours' cue reaches a resident over tens of seconds, as the simulation gathers and forgets it.
+ */
+const SENSE = {
+  /** How quickly the drawing follows what it perceives (s), and its commitment; how much the shimmers show. */
+  ease: 1.6,
+  slow: 3,
+  look: 1,
+  /**
+   * Perception's two measures, both the simulation's: how strongly it is reading the cue now (its reading, against
+   * `intake`: a release's cue, a need's), which sets how strongly the shimmer shows, so it comes as a cue arrives and
+   * goes as it passes; and how far its gathering has come toward the threshold, which sets how much of the membrane
+   * it takes. (Shown by the gathering alone it stood full for minutes wherever the air held cue: a memory, not
+   * perceiving.)
+   */
+  intake: { release: 0.0006, need: 0.0003 },
+  /** Committed after perceiving (its gathering at least this share of the threshold as it began to recede), the shimmer is held by its commitment. */
+  held: { from: 0.5, most: 0.55 },
+  prep: { gather: 0.55, ease: 1.2 },
+  give: { lean: 0.1, squeeze: 0.08, hold: 0.55, pulse: 0.42, rise: 0.3, fall: 1.8, unit: 0.02 },
+  take: { open: 0.1 },
+  wake: { unroll: 0.55 },
+  call: { breath: 1.6, rise: 0.8, fall: 4 },
+  /**
+   * E01 part 2, refined (`sense: 'soft'`, /habitat/e01s): perception only, as a quality of the membrane (the film's
+   * SENSE_SOFT), and no change to the body: its movement is e01g's (A01's release). It comes more slowly, and it
+   * adapts, as a living sense does: held under a steady cue it settles to `1 - depth` of what it was as the cue
+   * arrived (over `rise` s), and recovers as the cue passes (over `fall` s), so a long hearing does not stay at its
+   * fullest. The simulation's states for B (readiness, a gift, uptake, recovery, calling) are still read and logged
+   * (`window.__senseLog`), not drawn: B's body is redesigned with B01/B02.
+   */
+  soft: { ease: 2.4, adapt: { rise: 16, fall: 24, depth: 0.62 } },
+}
+
+/**
+ * B01/B02 (`matterLook: 'nacre'`): matter held in a resident's lower body, as the transmission's nacre (the warm
+ * accent's uGrow, its colour and weight): its tint, how strongly and how fully it shows, how little light of its own;
+ * how far along its root a sent parcel drains it (m), and the amount that shows fully (the reference gift).
+ */
+const NACRE_HELD = { tint: '#EAE5F7', strength: 1, density: 0.3, glow: 0.05, drain: 0.8, ref: 0.026 }
+
+/** E01 part 2: the commons' puffs as drawn, read once a step (shared by every resident). */
+const senseCache = new WeakMap()
+function sensePuffs(commons) {
+  const c = senseCache.get(commons)
+  if (c && c.n === commons.n) return c.list
+  const list = []
+  for (const q of commons.drawn(commons.frac ?? 0)) list.push({ x: q.x, z: q.z, r: q.r, s: q.s, kind: q.p.kind, colony: q.p.colony, resident: q.p.resident, x0: q.p.x0, z0: q.p.z0 })
+  senseCache.set(commons, { n: commons.n, list })
+  return list
+}
+
+/**
+ * E01 part 2: where a release's cue reaches it from (its puffs' share at its foot, leaving out what the simulation's
+ * reading leaves out, MORPH's cueAt), and where the need it hears comes from (the one calling, where its call left).
+ */
+function senseDirs(list, r, colony, own, out) {
+  const fx = r.desc.p[0]
+  const fz = r.desc.p[2]
+  let rx = 0
+  let rz = 0
+  let nx = 0
+  let nz = 0
+  let caller = null
+  for (const q of list) {
+    if (q.kind !== 'need' && q.kind !== 'release') continue
+    if (q.kind === 'need' && r.heard && q.colony === r.heard.colony && q.resident === r.heard.resident) caller = q
+    if (q.resident === r.id && (!own || q.colony === colony)) continue
+    const dx = q.x - fx
+    const dz = q.z - fz
+    const d2 = (dx * dx + dz * dz) / (q.r * q.r)
+    if (d2 > 9) continue
+    const w = q.s * Math.exp(-d2)
+    const l = Math.hypot(dx, dz) + 1e-3
+    if (q.kind === 'need') {
+      nx += (dx / l) * w
+      nz += (dz / l) * w
+    } else {
+      rx += (dx / l) * w
+      rz += (dz / l) * w
+    }
+  }
+  if (caller) {
+    nx = caller.x0 - fx
+    nz = caller.z0 - fz
+  }
+  out.rel = Math.hypot(rx, rz) > 1e-9 ? [rx, rz] : null
+  out.need = Math.hypot(nx, nz) > 1e-9 ? [nx, nz] : null
+  return out
+}
+
+/** How much of its films a releasing resident has let go, between one's leaving and the next (as postureOf's A01 bow). */
+function goneOf(r, now) {
+  if (!r.filmCount) return 1
+  const left = r.schedule?.length ?? 0
+  const done = r.filmCount - left
+  const last = done > 0 && r.lastRelease ? r.stageTime - (now - r.lastRelease.t) : 0
+  const next = left ? r.schedule[0] : last
+  const along = next > last ? Math.min(1, Math.max(0, (r.stageTime - last) / (next - last))) : 0
+  return Math.min(1, (done + along) / r.filmCount)
+}
+
+/** Ease a unit direction toward `to` (xz), by `a`. */
+function easeDir(dir, to, a) {
+  if (!to) return dir
+  const l = Math.hypot(to[0], to[1])
+  const x = dir[0] + (to[0] / l - dir[0]) * a
+  const z = dir[1] + (to[1] / l - dir[1]) * a
+  const m = Math.hypot(x, z) || 1
+  dir[0] = x / m
+  dir[1] = z / m
+  return dir
+}
 
 /** Matter taken lately from one cell that shows fully (approach A); about the most a cell gives. */
 const UPTAKE_FULL = 0.005
@@ -324,7 +524,23 @@ const UPTAKE_FULL = 0.005
  * Each stage ends where the next begins, so there is no jump between them.
  * Its bead (a crest's drop of matter) goes with the last of its films.
  */
-const POSTURE = { young: [0.75, 0.45, 0.7], droop: [0.55, 0.75, 0.6], lie: [1.53, 0.12, 0] }
+const POSTURE = {
+  young: [0.75, 0.45, 0.7],
+  droop: [0.55, 0.75, 0.6],
+  lie: [1.53, 0.12, 0],
+  /** Study 40: at rest (dormant, as low as DORMANCY.lie): bent over from its foot, its crest curled down. */
+  rest: [0.8, 0.6, 1.15],
+  /** Study 40b (`states: 'curl'`): bowed over from its foot, its crest only turned down (folded further, it met itself). */
+  restCurl: [0.55, 0.7, 0.4],
+  /**
+   * Study 44 (`bow`): releasing its surplus, a resident bows: its foot stays nearly upright (`base`: radians, the
+   * least, and more by the share of its need it gives), its upper part curls over (`crest`, likewise, curling
+   * further as its films leave), over a long bend (`length`). It gives a part of itself and keeps the rest.
+   */
+  bow: { base: [0.15, 0.35], length: 0.85, crest: [0.45, 1.4] },
+  /** Study 44 (`bow`): dormant, lower and more folded than any release: bent from near its foot, its crest folded in. */
+  dome: [0.95, 0.45, 0.85],
+}
 
 /**
  * The Habitat's M3L (docs/25-living-membrane.md): a resident's membrane as
@@ -391,7 +607,150 @@ const LIVING_FAN = {
   beadIn: 0.4,
 }
 
+/**
+ * Study 40 (`states`, M5L): a resident's state drawn from what its body holds and how that is changing
+ * (lib/lifecycle.js DORMANCY), by the living membrane's own means (LIVING): how gathered it is, how taut, how it
+ * breathes, how much it gives to the air. Emptying toward dormancy, it gathers around its crest, slackens,
+ * breathes slower and shallower and gives less to the air (the simulation lays it low: its recline). Taking
+ * matter up again, it opens as its body fills, breathing quicker while it fills. Its stage is not read: a
+ * resident is drawn by its fill, so nothing changes at once when its stage does.
+ */
+const LIFE_STATES = {
+  /** The fill (body / need) at which it is fully awake, and fully at rest. */
+  awake: 0.66,
+  asleep: 0.34,
+  /** How far it gathers at rest (the gathering's target). */
+  furl: 0.85,
+  /** Its fill's rate of change (/s) over which it reads as filling. */
+  flow: [0.0008, 0.006],
+  /** Breathing: its depth and period (shares of LIVING's), awake .. at rest; and how much deeper and quicker while filling. */
+  breath: { amp: [1.5, 0.3], period: [0.85, 2.6], filling: 0.8, quicker: 0.35 },
+  /** How quickly the drawing follows (s). */
+  ease: 1.5,
+  /**
+   * Study 40b (`states: 'curl'`, M5L2): at rest it rolls rather than gathers, as a resurrection plant's fronds do
+   * drying (docs/40-lifecycle-states.md §8): its sides curl in toward its face in one smooth arc (the noticing's
+   * cup, a curvature: `roll` radians at its edge, at its top), its folds relax (`relax` of their depth at full
+   * rest), and it gathers only a little (`furl`): gathered to 0.85 its rim crumpled into sharp folds. Its edges
+   * lead as it rolls and lag as it opens (`ease`, s: rolling, opening). Noticing the visitor it gathers `notice`
+   * as far as M3L's resident does, and turns away in its cup: gathered fully, close to, its crest buckled into
+   * steep folds which, translucent and drawn in no order of depth, seemed to pass through one another as one
+   * walked round it.
+   */
+  curl: { furl: 0.2, roll: 0.95, relax: 0.55, ease: [2.5, 7], notice: 0.3 },
+}
+
 const lerpN = (a, b, k) => a + (b - a) * k
+/**
+ * B02b (`circulation: 'bloom'`, /habitat/b02b; docs/48 §7): the circulation's events as an optical bloom of the
+ * membrane's own material (the film's CIRC_BLOOM), in place of b02's tint, read from the same records.
+ *   - Giving, gathering light: as the transfer begins, a faint warm light across its lower body draws in to its foot
+ *     (`gather` s, from `wide` to `tight` of its length), and is handed on as the parcel's body leaves the root (its
+ *     first `emerge` m: lead and a share of its body by amount), so it drains as the matter appears outside.
+ *   - Uptake, spreading light: rising at its foot while it takes B's matter up (the actual absorber and amount), then
+ *     spreading up and out through its lower body over `spread` s, settling to pearl.
+ *   - Waking, returning luminosity: from the stage change, its light comes back up the sheet as it unfolds (`sweep`),
+ *     fuller for a few seconds, then as it lives. A dormant sheet is held `quiet`er, less so by its share of recovery.
+ */
+const BLOOM = {
+  give: { gather: 1.2, wide: 0.5, tight: 0.18, at: 0.1, emerge: [0.3, 0.6], drift: 0.45 },
+  take: { rise: 1.0, spread: 7, from: 0.14, to: 0.62, climb: 0.22, fade: 4.0, pearl: [1.5, 8], drift: 0.35 },
+  wake: { rise: 1.2, hold: 4, end: 9.5, sweep: 4.5, width: 0.4 },
+  quiet: 0.85,
+}
+
+/**
+ * B02c (`circulation: 'bloomFront'`, /habitat/b02c; docs/48 §8): giving and assimilation told apart by their movement
+ * in one material (the film's BLOOM_FRONT), waking and the quiet as B02b's.
+ *   - Assimilation diffuses: as it takes B's matter up (the actual absorber and amount), its richness moves out from
+ *     its foot at a margin (`from` → `from` + `reach` of its length, as a diffusion: quickly, then slowing over
+ *     `spread` s), and what it has reached takes it in, turning to its own pearl (`incorp`).
+ *   - Giving converges: from the send, its richness is drawn in from `from` to `to` of its length over `gather` s,
+ *     gathering at its foot; it is handed on as the parcel's body leaves the root (its first `emerge` m), and what is
+ *     left settles back into the sheet (`settle` s).
+ */
+const BLOOM_FRONT = {
+  take: { rise: 0.8, from: 0.04, reach: 0.62, spread: 9, width: 0.14, fade: 5, incorp: [1, 9] },
+  give: { gather: 2.0, from: 0.62, to: 0.1, start: 0.55, emerge: [0.3, 0.6], settle: 2.5 },
+}
+
+/**
+ * B02d (`circulation: 'bloomSoft'`, /habitat/b02d; docs/48 §9): B02b's material with no pattern of its own, the
+ * exchanges as the membrane's optics changing (the film's BLOOM_SOFT); waking and the quiet as B02b's.
+ *   - Assimilation permeates: as it takes B's matter up (the actual absorber and amount) the change spreads from its
+ *     foot (`from` → `from` + `reach` of its length, quickly then slowing, over about `spread` s) with a broad soft
+ *     edge (`soft`). Its warmth rises while it takes the matter in and passes into its pearl as it is integrated
+ *     (`integrate` s); what it has reached stays fuller for `hold` s, then settles (`settle` s).
+ *   - Giving gathers: from the send, a broad region of warmth draws in from `from` to `to` of its length over
+ *     `gather` s, toward its foot; it is handed on as the parcel's body leaves the root, and settles back.
+ */
+const BLOOM_SOFT = {
+  take: { rise: 1.0, from: 0.12, reach: 0.6, spread: 3.5, soft: 0.28, integrate: 4.5, hold: 3, settle: 10 },
+  give: { gather: 2.0, from: 0.6, to: 0.15, start: 0.55, emerge: [0.3, 0.6], settle: 2.5, full: 3 },
+}
+
+/**
+ * B02e (`circulation: 'nourish'`, /habitat/b02e; docs/48 §10): B02d, and the matter it takes up restoring its
+ * tissue's tension. As it actually takes B's matter in (its own record, by the amount), the membrane becomes a
+ * little fuller and more open by its own living channels: it rests a little less (`rest`: tauter, less gathered,
+ * breathing as one rested less), its curled sides unroll a little (`curl`), its folds and lobes fill a little
+ * (`full`), and its crest stands a few percent more (`open`, its posture's fold; the foot stays). Rising as the
+ * matter comes in (`rise`), held softly once it is in (`hold`), then settling slowly into the state its matter holds
+ * (`settle`), through two followers in series so that it starts and ends softly. Smaller than waking, which stays
+ * the simulation's own event.
+ */
+// (A first pass at about half these read as 2–4% of the sheet, within its own breathing: lost in motion.)
+const NOURISH = { rest: 0.24, curl: 0.28, full: 0.1, open: 0.08, rise: 2.5, hold: 1.5, follow: [0.9, 2.2] }
+
+/**
+ * B02f (`circulation: 'fullness'`, /habitat/b02f; docs/48 §11): b02d, and nourishment as its own moment. When a bout
+ * of the resident's own actual uptake of B's matter is complete (none for `quiet` s, after at least `least` of the
+ * smallest gift the simulation sends, its trickle: a standing resident takes about 0.0036 of a 0.005 trickle in one
+ * bout), the membrane breathes in once, deeply: over `rise` s its middle swells along its own normal (`swell` of its
+ * length; the film's LIVING_SWELL), its curl unrolls from above (`unroll`, its foot as it was), it rests less (`rest`:
+ * tauter, less gathered), its folds firm and fill (`full`) and its crest stands a little (`open` of its fold; dormant,
+ * it stays far from standing); it holds for `hold` s, then settles over `settle` s into the posture its matter holds.
+ * Its size by what it took, nonlinearly (`base` for the least): a small gift is still a clear moment. A second bout
+ * during it rises again from where it is.
+ */
+// (Seen held at full: its crest standing 18% read as rising toward standing and the whole as a dome, and its curl
+// opened past flat thinned it to a blade. The fullness is its middle's and its sides'.)
+const FULLNESS = { rest: 0.3, unroll: 0.8, swell: 0.09, open: 0.1, full: 0.12, base: 0.55, rise: 2.5, hold: 1.0, settle: 5.0, quiet: 0.4, least: 0.3 }
+
+// B02: a dormant resident's share of the way from its lowest to waking.
+const recovered = (low, fill) => Math.min(1, Math.max(0, (fill - low) / Math.max(1e-3, DORMANCY.leave - low)))
+
+/**
+ * B02 (`circulation`, /habitat/b02; docs/48-b02-receiving-recovery-waking.md): the circulation's matter and its
+ * consequences in residents' bodies, by the existing channels only (the film's grow accent, the life states' rest,
+ * the posture's fold), read from the simulation's own records. Nothing in the simulation changes.
+ *   - Giving: the matter perceptible in the donor's lower membrane, gathering toward its foot as its parcel sets out
+ *     (the parcel's distance along its root, its amount). The loss itself is its fill's, through the life states,
+ *     settling gently (`loss`).
+ *   - Uptake: the B matter this resident itself takes up (its `takenFrom`, support's share: the actual absorber and
+ *     amount, not the parcel's addressee), rising into its membrane from the foot while it takes it in (`rise`), then
+ *     assimilated, spreading thinner and turning pearl as it fades (`settle`).
+ *   - Recovery: dormant, by its share of the way from the lowest it has fallen in this dormancy to waking (linear: a
+ *     gift's share, drawn as its share), short of standing (`gap`). Waking only at the simulation's stage change, over
+ *     `wake` seconds, as its rest, tension, breathing and posture return together.
+ */
+const CIRCULATION = {
+  ref: 0.026,
+  drain: 0.8,
+  rise: 1.2,
+  settle: 2.6,
+  episode: 4,
+  reach: [0.1, 0.34],
+  // (A little light of its own, as the transmission's veils have; a membrane's colour is carried by its fullness.)
+  glow: 0.1,
+  // (Fuller where it is: a membrane's own colour shows only as far as it is full, so recoloured alone it hardly read.)
+  density: 0.4,
+  pearl: 0.8,
+  // (Short of waking it stays clearly folded, so that waking is more than any recovery.)
+  gap: { rest: 0.6, fold: 0.65 },
+  wake: 6.5,
+  loss: 5,
+}
 
 /**
  * M3L: where LIVING moves one vertex of the sheet as built (its normal n,
@@ -428,7 +787,8 @@ function livingAt(n, ux, uy, sway, L, out) {
   const a1 = A1 * Math.pow(s, 1.2) * (1 + 0.9 * gc)
   const a2 = A2 * s * s * s * (1 + 1.6 * gc)
   const [cupA, cupSide, lobeGather, lobePow] = L.form
-  const D = a1 * Math.sin(th1) + a2 * Math.sin(th2) + cupA * Math.max(gc, 0) * cupSide * (u * u - 0.33) * s * halfW
+  // (B02f: and its middle's swell, nourished.)
+  const D = a1 * Math.sin(th1) + a2 * Math.sin(th2) + cupA * Math.max(gc, 0) * cupSide * (u * u - 0.33) * s * halfW + (L.swell ?? 0) * Math.sin(Math.PI * s) * (1 - u * u)
   const lobe = lobeA * s * s * s * Math.pow(0.5 + 0.5 * Math.cos(th1), lobePow) * (1 + lobeGather * Math.max(gc, 0))
   const sq = 0.35 * draw * gc * (ux - crestU)
   const down = lobe - draw * gc * uy
@@ -521,9 +881,84 @@ function poseFilm(geo, growth, bent, r, tilt, out, cup = 0, cupH = 1, liv = null
   return top
 }
 
-function postureOf(r) {
+/**
+ * A resident as drawn now: its changing quantities between the step before and the last (`lifecycle.between`),
+ * the rest as it is. `view` inherits everything else from the resident. (Study 39: drawn as each step left it,
+ * a growing, lying or filling form moved in ten jumps a second.)
+ */
+function drawnOf(view, r, k) {
+  const w = r.was
+  const across = w && w.stage === r.stage
+  for (const f of DRAWN) {
+    const a = across ? w[f] : undefined
+    view[f] = typeof a === 'number' && typeof r[f] === 'number' ? a + (r[f] - a) * k : r[f]
+  }
+  return view
+}
+
+/** A film as drawn: between where it was before the last step and where it is (`k`: `lifecycle.between`). */
+function filmAt(f, k, out) {
+  const w = f.was
+  if (!w) return out.set(f.p[0], f.p[1], f.p[2])
+  return out.set(w[0] + (f.p[0] - w[0]) * k, w[1] + (f.p[1] - w[1]) * k, w[2] + (f.p[2] - w[2]) * k)
+}
+
+function postureOf(r, states = false, bow = false, now = 0, exchange = null, restK = null) {
   const L = LIFECYCLE
   const { young, droop, lie } = POSTURE
+  // Study 44 (`bow`): the release drawn as what it is since Study 41, a part given and the reserve kept. It bows
+  // and relaxes back; only dormancy folds it low (POSTURE.dome), and only ending lays it down (as before). Drawn
+  // only: the simulation's own recline, which sets where its films leave, is not changed.
+  if (bow && r.stage !== 'forming' && r.stage !== 'ended') {
+    const D = DORMANCY
+    const B = POSTURE.bow
+    // A01 (`bow: 'continuous'`): drawn without the jumps the stepwise records gave it (below). Otherwise as before.
+    const continuous = bow === 'continuous'
+    // The share of its need it gives in this release (the simulation's record). (A01: while it lies down to give,
+    // the share it is about to give, by the simulation's own rule, which records it only as the release begins:
+    // drawn from that record alone, its bow jumped deeper at that moment.)
+    const coming = continuous && r.stage === 'receding' ? (exchange ? Math.max(0, r.body - exchange.reserve * r.need) : r.body * L.shed) : (r.shedTotal ?? 0)
+    const share = Math.min(1, coming / Math.max(r.need, 1e-6))
+    const bowed = (k, gone) => [k * (B.base[0] + B.base[1] * share), B.length, k * (B.crest[0] + B.crest[1] * share * (0.5 + 0.5 * gone))]
+    // Holding or dormant: as low as it is empty, folding toward the dome.
+    const dome = POSTURE.dome
+    const low = (k) => [dome[0] * k, droop[1] + (dome[1] - droop[1]) * k, dome[2] * k]
+    if (r.stage === 'receding') {
+      if (!continuous) return bowed(Math.min(1, r.recline / L.lies), 0)
+      // (A01) From the posture it stood in as it began to lie down to its bow, as the simulation lays it down; begun
+      // from upright, as before.
+      const from = low(Math.min(1, (r.recline0 ?? 0) / D.lie))
+      const to = bowed(1, 0)
+      const k = smoothstep(0, L.recede, r.stageTime)
+      return [from[0] + (to[0] - from[0]) * k, from[1] + (to[1] - from[1]) * k, from[2] + (to[2] - from[2]) * k]
+    }
+    if (r.stage === 'releasing') {
+      // How much of its films have gone. (A01: between one film's leaving and the next, by the simulation's own
+      // times, so it deepens as it gives rather than in a notch a film.)
+      let gone = r.filmCount ? 1 - (r.schedule?.length ?? 0) / r.filmCount : 1
+      if (continuous && r.filmCount) {
+        const left = r.schedule?.length ?? 0
+        const done = r.filmCount - left
+        const last = done > 0 && r.lastRelease ? r.stageTime - (now - r.lastRelease.t) : 0
+        const next = left ? r.schedule[0] : last
+        const along = next > last ? Math.min(1, Math.max(0, (r.stageTime - last) / (next - last))) : 0
+        gone = Math.min(1, (done + along) / r.filmCount)
+      }
+      return bowed(1, gone)
+    }
+    const rest = smoothstep(D.leave + 0.1, D.enter - 0.05, r.body / Math.max(r.need, 1e-6))
+    // Just after a release, the simulation's recline eases down from 0.95, above any rest: it relaxes from its bow
+    // to where it rests now, not up from the ground.
+    const target = D.lie * rest
+    if (r.lastRelease && now - r.lastRelease.t < 60 && r.recline > target + 1e-3) {
+      const k = Math.min(1, (r.recline - target) / Math.max(0.95 - target, 1e-3))
+      const a = low(rest)
+      const b = bowed(1, 1)
+      return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]
+    }
+    // (B02, `circulation`: the fold as drawn, restK, where given.)
+    return low(restK ?? Math.min(1, r.recline / D.lie))
+  }
   if (r.stage === 'forming') {
     const lift = smoothstep(0, L.form, r.stageTime)
     return [young[0] * (1 - lift) ** 2, young[1], young[2] * (1 - smoothstep(0.25, 1, lift))]
@@ -537,6 +972,19 @@ function postureOf(r) {
     return [droop[0] + (lie[0] - droop[0]) * k, droop[1] + (lie[1] - droop[1]) * k, droop[2] * (1 - smoothstep(0.2, 0.9, k))]
   }
   if (r.stage === 'ended') return lie
+  // Study 40 (`states`): standing or dormant, as low as the simulation lays it (its recline): from upright to a
+  // low curl, bent over from its foot with its crest turned down; coming up from lying after its films have gone,
+  // from the ground into that curl.
+  if (states && (r.stage === 'holding' || r.stage === 'dormant') && r.recline > 0) {
+    const D = DORMANCY
+    const curl = states === 'curl' ? POSTURE.restCurl : POSTURE.rest
+    if (r.recline <= D.lie) {
+      const k = r.recline / D.lie
+      return [curl[0] * k, droop[1] + (curl[1] - droop[1]) * k, curl[2] * k]
+    }
+    const k = Math.min(1, (r.recline - D.lie) / (0.95 - D.lie))
+    return [curl[0] + (lie[0] - curl[0]) * k, curl[1] + (lie[1] - curl[1]) * k, curl[2] * (1 - k)]
+  }
   return [0, droop[1], 0]
 }
 
@@ -563,6 +1011,7 @@ function warmUniforms(material) {
   u.uWarm = { value: new THREE.Vector4() }
   u.uAbsorb = { value: new THREE.Vector4() }
   u.uGrow = { value: new THREE.Vector4() }
+  u.uWarmSheen = { value: 0 }
   return material
 }
 
@@ -673,14 +1122,16 @@ const tmp = {
   x: new THREE.Vector3(),
   y: new THREE.Vector3(),
   z: new THREE.Vector3(),
+  v: new THREE.Vector3(),
   up: new THREE.Vector3(0, 1, 0),
 }
 
 /** One resident: its membrane, its own two materials, its own stage. */
-function Resident({ resident: r, lifecycle, world, meshes, growth, waterLine, openness, accumulation, visible, legible = false, age = false, closeRange = false, encounter = null, notice = null, living = false, passage = false }) {
+function Resident({ resident: r, lifecycle, world, meshes, growth, waterLine, openness, accumulation, visible, legible = false, age = false, closeRange = false, encounter = null, notice = null, living = false, passage = false, cueLegible = false, cycle = false, acknowledging = null, states = false, bow = false, receive = false, sense = false, crestBead = true, matterLook = null, circulation = false }) {
   // M3R (`closeRange`): its posture (POSTURE), and a closed sheet.
   const posture = closeRange
   const shared = !!lifecycle.commons
+  const acks = !!acknowledging
   const materials = useMemo(
     () =>
       meshes.map((m) =>
@@ -693,10 +1144,17 @@ function Resident({ resident: r, lifecycle, world, meshes, growth, waterLine, op
             ...(encounter ? { encounter: true } : null),
             ...(notice ? { notice: NOTICE.tint } : null),
             ...(living ? { living: true } : null),
+            ...(acks ? { ack: true } : null),
+            ...(sense ? { sense } : null),
+            ...(circulation ? { circulation } : null),
           }),
         ),
-      ),
-    [meshes, legible, shared, posture, encounter, notice, living, passage],
+      ).map((material) => {
+        // Study 32: where a film came away, a warm pearl rather than a thin film's colours.
+        if (cycle && material.uniforms.uOpalA) CYCLE.opal.forEach((hex, k) => material.uniforms[['uOpalA', 'uOpalB', 'uOpalC'][k]].value.set(hex))
+        return material
+      }),
+    [meshes, legible, shared, posture, encounter, notice, living, passage, cycle, acks, sense, circulation],
   )
   // M3R: the ground under it, as a plane (its slope along x and z, and its
   // height at the foot against the foot's own), for it to lie on.
@@ -709,13 +1167,24 @@ function Resident({ resident: r, lifecycle, world, meshes, growth, waterLine, op
   }, [posture, r, world])
   // D1: where its films came away (as it stood), and the air bending it now.
   const marks = useRef({ list: [] })
+  // M4C: its dose as last seen, and how fast it has been rising (eased).
+  const gathering = useRef({ dose: 0, t: -1, rate: 0 })
   const bend = useRef(new THREE.Vector3())
   // M3E: its film as drawn now, for the encounter (only while it is the one met).
   const posed = useRef({ array: null, tick: 0 })
   const edgeGlows = useMemo(() => materials.map((m) => m.uniforms.uEdgeGlow?.value ?? 0), [materials])
   // (M3C, `living: 'fan'`: the refined preset.)
   const LV = living === 'fan' ? LIVING_FAN : LIVING
-  const geo = useMemo(() => buildBlooms([r.desc], world, new FormWriter(), living ? { detail: LIVING.detail } : undefined), [r, world, living])
+  const geo = useMemo(() => buildBlooms([r.desc], world, new FormWriter(), { ...(living ? { detail: LIVING.detail } : null), bead: crestBead }), [r, world, living, crestBead])
+  // E01 part 2: the sheet's length up its columns (its uv.y is the arc length from its foot), so what it perceives
+  // keeps to its part of the sheet however the sheet curls or bows.
+  const senseLen = useMemo(() => {
+    const uv = sense && geo.film?.attributes?.uv
+    if (!uv) return r.desc.height * 1.4
+    let most = 0
+    for (let i = 0; i < uv.count; i++) most = Math.max(most, uv.getY(i))
+    return Math.max(most, 0.05)
+  }, [geo, sense, r])
   // M3L: its own shape of folds (by its seed), how gathered it is (a spring,
   // on the visitor's clock) and from which side; and the film's point its
   // bead hangs from.
@@ -766,10 +1235,241 @@ function Resident({ resident: r, lifecycle, world, meshes, growth, waterLine, op
     [materials, geo],
   )
   const solid = useRef(null)
+  // Study 39: the resident as drawn between the simulation's steps.
+  const view = useMemo(() => Object.create(r), [r])
+  // Study 40 (`states`): how far at rest it is drawn, how much it is filling (both eased), and its breath's phase;
+  // (40b, `'curl'`) how far its edges have rolled.
+  const rest = useRef({ d: 0, w: 0, phase: 0, c: 0 })
+  // B02 (`circulation`): the B matter it has itself taken up, its current episode, the donor's matter setting out, and
+  // its dormancy (where it fell asleep, how deep it settled, how it stood as it woke).
+  const circ = useRef({ bPrev: null, bRecent: 0, bRecentAt: -1e9, epStart: -1e9, epAmt: 0, lastTake: -1e9, donor: 0, share: 0, stage: null, fill0: DORMANCY.enter, dMax: 0, kMax: 0, kf: null, dW: null, kW: null, bloomG: 0, quiet: null })
+  // E01 part 2 (`sense`): what it perceives and does, as drawn (SENSE).
+  const senseRef = useRef({ init: false, rel: 0, need: 0, inR: 0, inN: 0, adR: 0, adN: 0, prep: 0, flowR: 0, flowN: 0, ready: 0, open: 0, prog: 0, dirR: [1, 0], dirN: [1, 0], sentSeen: null, gaveSeen: 0, pulseAt: -1e9, pulseAmt: 0, callSeen: null, callAt: -1e9, stage: null, fill0: 0.4, relAtCommit: 0, dirs: {} })
 
   useFrame((state, delta) => {
     const t = state.clock.elapsedTime
     const ended = r.stage === 'ended'
+    const R = drawnOf(view, r, lifecycle.between)
+    const now = lifecycle.drawnT
+    // E01 part 2 (`sense`): perception, commitment, readiness, a gift, uptake, calling (SENSE).
+    const SN = senseRef.current
+    let sensed = null
+    if (sense && !ended && lifecycle.commons) {
+      const K = lifecycle.commons.K
+      const SS = lifecycle.support?.S ?? null
+      const D = DORMANCY
+      const dtS = Math.min(delta, 0.1)
+      // (e01r draws the body's responses too; e01s, `soft`, only what it perceives.)
+      const soft = sense === 'soft'
+      const a = 1 - Math.exp(-dtS / (soft ? SENSE.soft.ease : SENSE.ease))
+      const fillS = R.body / Math.max(r.need, 1e-6)
+      // (What it had sent and called before it was first drawn is not news.)
+      if (!SN.init) {
+        SN.init = true
+        SN.sentSeen = r.sentAt ?? null
+        SN.gaveSeen = r.gave ?? 0
+        SN.callSeen = r.calling?.last ?? null
+        SN.stage = r.stage
+      }
+      const relT = Math.min(1, (r.dose ?? 0) / K.threshold)
+      SN.rel += (relT - SN.rel) * a
+      const needT = SS ? Math.min(1, (r.needDose ?? 0) / SS.threshold) : 0
+      SN.need += (needT - SN.need) * a
+      // How strongly it reads each now (a need is read only standing, as the simulation reads it).
+      SN.inR += (Math.min(1, (r.cue ?? 0) / SENSE.intake.release) - SN.inR) * a
+      SN.inN += ((r.stage === 'holding' ? Math.min(1, (r.needCue ?? 0) / SENSE.intake.need) : 0) - SN.inN) * a
+      // Adapting to what it reads: slowly toward it while it holds, recovering slowly as it passes (on the world's
+      // clock, as the simulation's own gathering and forgetting are).
+      const AD = SENSE.soft.adapt
+      const dtW = Math.max(0, Math.min(1, now - (SN.lastNow ?? now)))
+      SN.lastNow = now
+      SN.adR += (SN.inR - SN.adR) * (1 - Math.exp(-dtW / (SN.inR > SN.adR ? AD.rise : AD.fall)))
+      SN.adN += (SN.inN - SN.adN) * (1 - Math.exp(-dtW / (SN.inN > SN.adN ? AD.rise : AD.fall)))
+      senseDirs(sensePuffs(lifecycle.commons), r, lifecycle.colony.index, K.ownByColony, SN.dirs)
+      easeDir(SN.dirR, SN.dirs.rel, a)
+      easeDir(SN.dirN, SN.dirs.need, a)
+      // A: committed (receding), then letting go.
+      let prep = 0
+      let flowR = 0
+      if (r.stage === 'receding' && SN.stage !== 'receding') SN.relAtCommit = relT
+      if (r.stage === 'receding') prep = smoothstep(0, LIFECYCLE.recede, R.stageTime)
+      else if (r.stage === 'releasing') {
+        prep = 1 - goneOf(r, now)
+        flowR = 1
+      }
+      SN.prep += (prep - SN.prep) * (1 - Math.exp(-dtS / SENSE.prep.ease))
+      SN.flowR += (flowR - SN.flowR) * a
+      // B: ready to give only while it could (standing, with plenty, rested, hearing one); or to send its spending.
+      // A gift: as its gathering nears the threshold, while what it hears now would carry it over (the simulation's
+      // own arithmetic: the dose its reading now would settle at, against the threshold). A far, faint call that
+      // holds its gathering below the threshold for minutes is heard (the shimmer), not answered, so nothing gathers.
+      // A trickle: as its spending gathers toward a parcel (toGive), while the simulation has it sending it.
+      let ready = 0
+      if (SS && r.stage === 'holding' && r.heard) {
+        const settles = ((r.needCue ?? 0) * K.every * LIFECYCLE.step) / (1 - Math.exp((-K.every * LIFECYCLE.step) / SS.forget))
+        if (fillS >= SS.gives && lifecycle.t >= (r.restUntil ?? 0)) ready = smoothstep(0.3, 1, needT) * smoothstep(0.85, 1.15, settles / SS.threshold)
+        else if (fillS >= SS.call && (r.needDose ?? 0) >= 0.5 * SS.threshold) ready = 0.35 * smoothstep(0, 1, (r.toGive ?? 0) / SS.trickle)
+      }
+      SN.ready += (ready - SN.ready) * a
+      // A gift (or a trickle of its spending) sent: its foot contracts and lets go, by how much it gave.
+      if (r.sentAt !== undefined && r.sentAt !== SN.sentSeen) {
+        SN.pulseAt = r.sentAt
+        SN.pulseAmt = Math.min(1.4, Math.max(0.25, ((r.gave ?? 0) - SN.gaveSeen) / SENSE.give.unit))
+        SN.sentSeen = r.sentAt
+      }
+      SN.gaveSeen = r.gave ?? 0
+      const G = SENSE.give
+      const sinceGive = now - SN.pulseAt
+      const pulse = sinceGive >= 0 && sinceGive < 14 ? (1 - Math.exp(-sinceGive / G.rise)) * Math.exp(-sinceGive / G.fall) * SN.pulseAmt : 0
+      SN.flowN += ((pulse > 0.04 ? 1 : 0) - SN.flowN) * a
+      // Taking matter up at its foot (as the warm accent reads it: against what it can take in now).
+      const taking = r.stage === 'forming' || r.stage === 'holding' || r.stage === 'dormant'
+      const rateUp = LIFECYCLE.uptake * (r.stage === 'dormant' ? D.uptake : r.stage === 'holding' ? 0.5 : 1)
+      const takeT = taking ? Math.min(1, recentAt(r.inflow ?? 0, r.inflowAt ?? -1e9, now) / (rateUp * RECENT)) : 0
+      SN.open += (takeT - SN.open) * a
+      // Dormant: its share of the way back to waking, from where it lay down.
+      if (r.stage === 'dormant' && SN.stage !== 'dormant') SN.fill0 = Math.min(fillS, D.enter)
+      const prog = r.stage === 'dormant' ? Math.min(1, Math.max(0, (fillS - SN.fill0) / Math.max(D.leave - SN.fill0, 0.05))) : 0
+      SN.prog += (prog - SN.prog) * (1 - Math.exp(-dtS / SENSE.slow))
+      // Each call: one slow breath out.
+      const last = r.calling?.last
+      if (last !== undefined && last !== SN.callSeen) {
+        SN.callAt = last
+        SN.callSeen = last
+      }
+      SN.stage = r.stage
+      // The shimmers: as strongly as it reads the cue now (a release's held by its commitment, if it perceived what
+      // it committed to), over as much of it as its gathering has come toward the threshold, or its commitment.
+      const heldR = SENSE.held.most * SN.prep * smoothstep(SENSE.held.from * 0.6, SENSE.held.from, SN.relAtCommit)
+      SN.showR = Math.max(SN.inR * (0.35 + 0.65 * SN.rel), heldR)
+      SN.spreadR = Math.max(0.6 * SN.rel, SN.prep)
+      SN.showN = SN.inN * (0.35 + 0.65 * SN.need)
+      SN.spreadN = Math.max(0.6 * SN.need, SN.ready)
+      if (soft) {
+        // Refined: as strongly as it reads the cue now, less as it adapts to it; as much of it as its gathering has
+        // come toward the threshold. Nothing held by its commitment: that is the body's (e01g's release).
+        SN.showR = SN.inR * (1 - AD.depth * SN.adR) * (0.4 + 0.6 * SN.rel)
+        SN.spreadR = SN.rel
+        SN.showN = SN.inN * (1 - AD.depth * SN.adN) * (0.4 + 0.6 * SN.need)
+        SN.spreadN = SN.need
+      }
+
+      const sinceCall = now - SN.callAt
+      const callPulse = sinceCall >= 0 && sinceCall < 16 ? (1 - Math.exp(-sinceCall / SENSE.call.rise)) * Math.exp(-sinceCall / SENSE.call.fall) : 0
+      sensed = { pulse, callPulse, bodily: !soft, squeeze: soft ? 0 : G.squeeze * SN.ready + G.pulse * pulse - SENSE.take.open * SN.open }
+      if (typeof window !== 'undefined' && window.__senseLog) {
+        window.__senseLog[lifecycle.colony.index + '.' + r.id] = { t: +now.toFixed(2), stage: r.stage, fill: +fillS.toFixed(3), showR: +SN.showR.toFixed(3), showN: +SN.showN.toFixed(3), dirR: SN.dirR.map((x) => +x.toFixed(2)), dirN: SN.dirN.map((x) => +x.toFixed(2)), rel: +SN.rel.toFixed(3), need: +SN.need.toFixed(3), prep: +SN.prep.toFixed(3), ready: +SN.ready.toFixed(3), pulse: +pulse.toFixed(3), open: +SN.open.toFixed(3), prog: +SN.prog.toFixed(3), call: +callPulse.toFixed(3), dose: r.dose ?? 0, needDose: r.needDose ?? 0, heard: r.heard ? r.heard.colony + '.' + r.heard.resident : null }
+      }
+    }
+    // B02 (`circulation`): what of B's matter it has itself taken up since the last frame (its own record), and its
+    // stage's moments: falling asleep (where, from what), and waking (how it lay).
+    const C = circ.current
+    if (circulation) {
+      let bTaken = 0
+      if (r.takenFrom) for (const k in r.takenFrom) if (k.includes('support from colony')) bTaken += r.takenFrom[k]
+      if (C.bPrev === null) C.bPrev = bTaken
+      const dB = Math.max(0, bTaken - C.bPrev)
+      C.bPrev = bTaken
+      if (dB > 1e-7) {
+        if (now - C.lastTake > CIRCULATION.episode) {
+          C.epStart = now
+          C.epAmt = 0
+        }
+        C.epAmt += dB
+        C.lastTake = now
+        C.bRecent = recentAt(C.bRecent, C.bRecentAt, now) + dB
+        C.bRecentAt = now
+        // (B02f: a bout of uptake: what it has taken since it last paused.)
+        if (C.boutDone !== false) C.bout = 0
+        C.bout = (C.bout ?? 0) + dB
+        C.boutDone = false
+      }
+      // B02f: a bout complete, its moment of fullness begins, from wherever the last one is.
+      if (circulation === 'fullness' && C.boutDone === false && now - C.lastTake > FULLNESS.quiet) {
+        C.boutDone = true
+        if (C.bout >= FULLNESS.least * (lifecycle.support?.S.trickle ?? 0.005)) {
+          C.evFrom = C.ev ?? 0
+          C.evAt = now
+          C.evAmp = Math.min(1, FULLNESS.base + (1 - FULLNESS.base) * Math.sqrt(C.bout / CIRCULATION.ref))
+        }
+      }
+      if (circulation === 'fullness') {
+        const F = FULLNESS
+        let E = 0
+        if (C.evAt != null) {
+          const te = now - C.evAt
+          if (te < F.rise) E = C.evFrom + (C.evAmp - C.evFrom) * smoothstep(0, F.rise, te)
+          else if (te < F.rise + F.hold) E = C.evAmp
+          else E = C.evAmp * (1 - smoothstep(F.rise + F.hold, F.rise + F.hold + F.settle, te))
+        }
+        C.ev = E
+      }
+      if (r.stage !== C.stage) {
+        if (r.stage === 'dormant') {
+          // (Its lowest in this dormancy, kept below, as the simulation records it: the same for a visitor who saw it
+          // fall asleep and one who arrived later, whatever it fell to, or recovered, between.)
+          C.fill0 = Math.min(r.lowFill ?? R.body / r.need, R.body / r.need, DORMANCY.enter)
+          C.dMax = rest.current.d
+          C.kMax = C.kf ?? Math.min(1, r.recline / DORMANCY.lie)
+        }
+        if (C.stage === 'dormant' && r.stage === 'holding') {
+          C.dW = rest.current.d
+          C.kW = C.kf
+        }
+        C.stage = r.stage
+      }
+      if (r.stage === 'dormant') C.fill0 = Math.min(C.fill0, R.body / r.need, r.lowFill ?? 1)
+      // B02e: nourishment, by the matter it has itself taken up in this episode (rising as it comes in), held
+      // softly once it is in, then let go; two followers in series, rising and falling at their own pace.
+      if (circulation === 'nourish') {
+        const NR = NOURISH
+        const amtN = Math.min(1, Math.sqrt(C.epAmt / CIRCULATION.ref))
+        const tN = now - C.epStart
+        const target = tN >= 0 && tN < 40 && amtN > 0.01 ? amtN * smoothstep(0, NR.rise, tN) * (now - C.lastTake < NR.hold ? 1 : 0) : 0
+        const dtN = Math.min(delta, 0.1)
+        const f1 = target > (C.n1 ?? 0) ? NR.follow[0] : NR.follow[1]
+        C.n1 = (C.n1 ?? 0) + (target - (C.n1 ?? 0)) * (1 - Math.exp(-dtN / f1))
+        const f2 = C.n1 > (C.n2 ?? 0) ? NR.follow[0] : NR.follow[1]
+        C.n2 = (C.n2 ?? 0) + (C.n1 - (C.n2 ?? 0)) * (1 - Math.exp(-dtN / f2))
+      }
+    }
+    // Study 40: at rest by the matter it holds (standing or dormant), filling by how fast that is rising.
+    const SV = rest.current
+    if (states) {
+      const LS = LIFE_STATES
+      const settled = r.stage === 'holding' || r.stage === 'dormant'
+      const fillNow = R.body / r.need
+      let target = settled ? smoothstep(LS.awake, LS.asleep, fillNow) : 0
+      let ease = LS.ease
+      if (circulation && settled) {
+        const CI = CIRCULATION
+        if (r.stage === 'dormant') {
+          // (How deep it has settled into this dormancy: as the simulation lays it, falling asleep.)
+          // (Recovery unfolds only what lies beyond the gap: never below how the simulation has laid it, which a
+          // resident falling asleep from forming has not yet done.)
+          // (And as deep as its lowest would lay it, if that was before it was first drawn.)
+          C.dMax = Math.max(C.dMax, target, smoothstep(LS.awake, LS.asleep, C.fill0))
+          target = C.dMax - Math.max(0, C.dMax - CI.gap.rest) * recovered(C.fill0, fillNow)
+        } else if (r.wokeAt != null && now - r.wokeAt < CI.wake && C.dW != null) {
+          target = C.dW + (target - C.dW) * smoothstep(0, CI.wake, now - r.wokeAt)
+          ease = 0.4
+        }
+        // (A standing resident's loss, a gift's, settles gently.)
+        if (r.stage === 'holding' && target > SV.d && ease === LS.ease) ease = CI.loss
+      }
+      const a = 1 - Math.exp(-Math.min(delta, 0.1) / ease)
+      // (B02: drawn first where it already is, rather than settling into it from upright as the Habitat opens.)
+      if (circulation && !SV.seen) {
+        SV.d = target
+        SV.seen = true
+      }
+      SV.d += (target - SV.d) * a
+      SV.w += ((settled ? smoothstep(LS.flow[0], LS.flow[1], r.flow ?? 0) : 0) - SV.w) * a
+      if (states === 'curl') {
+        const tau = SV.d > SV.c ? LS.curl.ease[0] : LS.curl.ease[1]
+        SV.c += (SV.d - SV.c) * (1 - Math.exp(-Math.min(delta, 0.1) / tau))
+      }
+    }
     if (legible) {
       const d = r.desc
       // Where its films came away (the simulation's record of each release):
@@ -788,15 +1488,21 @@ function Resident({ resident: r, lifecycle, world, meshes, growth, waterLine, op
       if (give > 0) {
         const air = typeof lifecycle.air === 'function' ? lifecycle.air() : lifecycle.air.current
         const w = airWaves(d.p[0], d.p[1] + d.height * 0.8, d.p[2], lifecycle.t, air)
-        const full = r.need > 0 ? Math.min(1, r.taken / r.need) : 1
-        const k = WIND.gain * give * (1.4 - 0.4 * full) * (1 - r.recline) * r.unfold
+        const full = r.need > 0 ? Math.min(1, R.taken / r.need) : 1
+        const k = WIND.gain * give * (1.4 - 0.4 * full) * (1 - R.recline) * R.unfold * (states ? 1 - 0.7 * SV.d : 1)
         target.set(w.vx * k, 0, w.vz * k)
       }
       // M1: turned toward a neighbour's release (the simulation's `reach`), as far as it stands.
       if (r.reach && r.stage !== 'ended') {
-        const turn = d.height * (1 - r.recline) * r.unfold
+        const turn = d.height * (1 - R.recline) * R.unfold
         target.x += r.reach[0] * turn
         target.z += r.reach[1] * turn
+      }
+      // E01 part 2: ready to give, it turns toward the one calling.
+      if (sensed?.bodily && SN.ready > 0.005) {
+        const turn = d.height * (1 - R.recline) * R.unfold * SENSE.give.lean * SN.ready
+        target.x += SN.dirN[0] * turn
+        target.z += SN.dirN[1] * turn
       }
       bend.current.lerp(target, Math.min(1, Math.min(delta, 0.1) / WIND.ease))
     }
@@ -809,41 +1515,87 @@ function Resident({ resident: r, lifecycle, world, meshes, growth, waterLine, op
     // it still holds.
     const full = LIFECYCLE.bodyPerHeight * r.desc.height
     // (M3, `age`: an old contour settles toward the ground as it ages.)
-    const settled = age && ended ? 1 - AGE.contour[2] * smoothstep(AGE.contour[0], AGE.contour[1], r.stageTime) : 1
+    const settled = age && ended ? 1 - AGE.contour[2] * smoothstep(AGE.contour[0], AGE.contour[1], R.stageTime) : 1
     // (M3R, `closeRange`: as it ends, from the one to the other over a few
     // seconds, not at once: the body becomes the contour, it does not dim.)
-    const asEnded = (0.2 + 0.75 * (r.contour / full)) * settled
+    const asEnded = (0.2 + 0.75 * (R.contour / full)) * settled
     const presence = legible
       ? ended
         ? closeRange
-          ? asEnded + (0.3 + 0.85 * Math.min(1.1, r.contour / full) - asEnded) * (1 - smoothstep(0, 6, r.stageTime))
+          ? asEnded + (0.3 + 0.85 * Math.min(1.1, R.contour / full) - asEnded) * (1 - smoothstep(0, 6, R.stageTime))
           : asEnded
-        : 0.3 + 0.85 * Math.min(1.1, r.body / full)
+        : 0.3 + 0.85 * Math.min(1.1, R.body / full)
       : ended
-        ? 0.22 + 0.4 * (r.contour0 > 0 ? r.contour / r.contour0 : 0)
+        ? 0.22 + 0.4 * (r.contour0 > 0 ? R.contour / r.contour0 : 0)
         : r.stage === 'releasing'
-          ? 1 - 0.3 * smoothstep(0, LIFECYCLE.release, r.stageTime)
+          ? 1 - 0.3 * smoothstep(0, LIFECYCLE.release, R.stageTime)
           : 1
     // M3N: noticing the visitor (lib/notice.js), on the visitor's clock: its
     // lean and its crest's fold drawn with its air and posture (so the
     // encounter meets it where it is drawn), and its frost.
-    const seen = notice ? notice.of(r, (ended ? r.contour : r.body) / full) : null
-    let bent = posture ? postureOf(r) : null
+    const seen = notice ? notice.of(r, (ended ? R.contour : R.body) / full) : null
+    // Study 39: the cue's arrival, if it has reached it (read from the commons).
+    const ack = acknowledging && !ended ? acknowledging.of(r, t) : null
+    // B02 (`circulation`): the fold as drawn: dormant, by its share of the way to waking, short of standing; waking, over
+    // `wake` s from how it lay to how the simulation now stands it. Drawing only: the simulation's recline, which sets
+    // where films leave, is unchanged.
+    let restK = null
+    if (circulation && posture && (r.stage === 'holding' || r.stage === 'dormant')) {
+      const CI = CIRCULATION
+      const simK = Math.min(1, r.recline / DORMANCY.lie)
+      let target = simK
+      if (r.stage === 'dormant') {
+        // (As far as it has lain in this dormancy, as the simulation records it, if that was before it was first drawn.)
+        C.kMax = Math.max(C.kMax, simK, Math.min(1, (r.deepest ?? 0) / DORMANCY.lie))
+        target = C.kMax - Math.max(0, C.kMax - CI.gap.fold) * recovered(C.fill0, R.body / r.need)
+      } else if (r.wokeAt != null && now - r.wokeAt < CI.wake && C.kW != null) {
+        target = C.kW + (simK - C.kW) * smoothstep(0, CI.wake, now - r.wokeAt)
+      }
+      C.kf = C.kf == null ? target : C.kf + (target - C.kf) * (1 - Math.exp(-Math.min(delta, 0.1) / 0.8))
+      restK = circulation === 'nourish' ? C.kf * (1 - NOURISH.open * (C.n2 ?? 0)) : circulation === 'fullness' ? C.kf * (1 - FULLNESS.open * (C.ev ?? 0)) : C.kf
+    }
+    let bent = posture ? postureOf(R, states, bow, bow === 'continuous' ? lifecycle.drawnT : lifecycle.t, lifecycle.exchange ? EXCHANGE : null, restK) : null
     if (bent && seen?.curl) bent = [bent[0], bent[1], bent[2] + seen.curl]
+    // E01 part 2: dormant, unrolled by its share of the way back to waking (drawn only: its stage, and its waking,
+    // are the simulation's).
+    if (bent && sensed?.bodily && SN.prog > 0.001) {
+      const k = SENSE.wake.unroll * SN.prog
+      bent = [bent[0] * (1 - k), bent[1] + (POSTURE.droop[1] - bent[1]) * k, bent[2] * (1 - k)]
+    }
     // (The air's bend grows with the square of the height over r.desc.height,
     // so the crest's own displacement is set through that.)
-    const crest = Math.max(0.05, Math.min(1.4, 1.4 * Math.max(r.unfold, 0.05)) ** 2)
-    const sheetH = r.desc.height * 1.4 * Math.max(r.unfold, 0.05)
+    const crest = Math.max(0.05, Math.min(1.4, 1.4 * Math.max(R.unfold, 0.05)) ** 2)
+    const sheetH = r.desc.height * 1.4 * Math.max(R.unfold, 0.05)
+    // (Study 40b, `'curl'`: its folds relax as it rests, and its sides roll in toward its face: a curvature
+    // across it, `roll` radians at its edge.)
+    // (B02e: nourished, it rests a little less and its curled sides unroll a little.)
+    const nour = circulation === 'nourish' ? (C.n2 ?? 0) : 0
+    // (B02f: its moment of fullness: tauter, its sides opening out past flat, its folds firm.)
+    const evF = circulation === 'fullness' ? (C.ev ?? 0) : 0
+    const dN = Math.max(0, SV.d - NOURISH.rest * nour - FULLNESS.rest * evF)
+    const cN = Math.max(0, (SV.c ?? 0) - NOURISH.curl * nour)
+    const halfWN = Math.max((r.desc.width ?? r.desc.height * 0.9) / 2, 0.08)
+    const relaxed = states === 'curl' ? 1 - LIFE_STATES.curl.relax * cN * (1 - 0.6 * evF) : 1
+    const rolled = states === 'curl' ? (LIFE_STATES.curl.roll * cN) / halfWN : 0
+    // (B02f: its curl opening from above, toward flat: the foot as it was.)
+    const unrolled = states === 'curl' ? (-FULLNESS.unroll * evF * LIFE_STATES.curl.roll * cN) / halfWN : 0
     // M3L: its folds now, and how gathered it is.
     let liv = null
     if (fold) {
       const Gs = gather.current
-      const k = seen ? seen.tension : Gs.k ?? 0.5
+      // (Study 40: taut as far as it is awake.)
+      const k = seen ? seen.tension : states ? (1 - dN) * (r.stage === 'forming' ? 0.55 : 1) : Gs.k ?? 0.5
       Gs.k = k
       const w = 2 * Math.PI * lerpN(LV.hz[0], LV.hz[1], k)
       const zeta = lerpN(LV.damping[0], LV.damping[1], k)
       const dt = Math.min(delta, 0.05)
-      Gs.v += (w * w * ((seen ? seen.target : 0) - Gs.G) - 2 * zeta * w * Gs.v) * dt
+      const ackTarget = ack && ACK_GATHER ? ack.level * ACK_GATHER * (1 - R.recline) : 0
+      const restTarget = states ? dN * (states === 'curl' ? LIFE_STATES.curl.furl : LIFE_STATES.furl) : 0
+      // (`'curl'`: it gathers less as it notices the visitor; LIFE_STATES.curl.notice.)
+      const noticed = seen ? seen.target * (states === 'curl' ? LIFE_STATES.curl.notice : 1) : 0
+      // (E01 part 2: committed to letting go, its crown gathers; releasing, it opens as its films leave.)
+      const prepTarget = sensed?.bodily ? SENSE.prep.gather * SN.prep * (1 - 0.5 * R.recline) : 0
+      Gs.v += (w * w * (Math.max(noticed, ackTarget, restTarget, prepTarget) - Gs.G) - 2 * zeta * w * Gs.v) * dt
       Gs.G = Math.min(1.25, Math.max(-0.35, Gs.G + Gs.v * dt))
       const lx = Math.cos(r.desc.lean)
       const lz = Math.sin(r.desc.lean)
@@ -851,33 +1603,51 @@ function Resident({ resident: r, lifecycle, world, meshes, growth, waterLine, op
         Gs.side = seen.side[0] * -lz + seen.side[1] * lx
         // (M3C: the side it cups away from: in front of its face or behind it.)
         Gs.cup = Math.min(1, Math.max(-1, 3 * (seen.side[0] * lx + seen.side[1] * lz)))
+      } else if (ackTarget > 0) {
+        Gs.side = ack.side[0] * -lz + ack.side[1] * lx
+        Gs.cup = 0
+      } else if (prepTarget > 0.01) {
+        Gs.side = Math.max(-1, Math.min(1, SN.dirR[0] * -lz + SN.dirR[1] * lx))
+        Gs.cup = 0
       }
       // As deep as the matter it holds; relaxing as it lies down; grown as far as it has.
-      const fill = Math.min(1, (ended ? r.contour : r.body) / full)
-      const amp = r.desc.height * Math.min(1, r.unfold * 1.2) * (ended ? LV.contour : Math.max(LV.contour, (1 - r.recline) ** 2))
-      const breath = LV.breath[0] * Math.sin((t * 2 * Math.PI) / LV.breath[1] + fold.breath)
+      const fill = Math.min(1, (ended ? R.contour : R.body) / full + NOURISH.full * nour + FULLNESS.full * evF)
+      const amp = r.desc.height * Math.min(1, R.unfold * 1.2) * (ended ? LV.contour : Math.max(LV.contour, (1 - R.recline) ** 2))
+      let breath = LV.breath[0] * Math.sin((t * 2 * Math.PI) / LV.breath[1] + fold.breath)
+      if (states) {
+        // (Study 40: its depth and period by how far at rest and how much filling; its phase carried on, so a
+        // change of period never jumps.)
+        const B = LIFE_STATES.breath
+        const period = LV.breath[1] * lerpN(B.period[0], B.period[1], dN) * (1 - B.quicker * SV.w)
+        SV.phase += (dt * 2 * Math.PI) / period
+        breath = LV.breath[0] * lerpN(B.amp[0], B.amp[1], dN) * (1 + B.filling * SV.w) * Math.sin(SV.phase + fold.breath)
+      }
+      // (E01 part 2: ready to give, it holds its breath; calling, it breathes out.)
+      if (sensed?.bodily) breath *= (1 - SENSE.give.hold * SN.ready) * (1 + SENSE.call.breath * sensed.callPulse)
       liv = {
-        shape: [fold.k1, fold.k2, amp * lerpN(LV.flute[0], LV.flute[1], fill), amp * LV.ruffleDepth * fill],
+        shape: [fold.k1, fold.k2, amp * lerpN(LV.flute[0], LV.flute[1], fill) * relaxed, amp * LV.ruffleDepth * fill * relaxed],
         move: [Gs.G + breath, lerpN(LV.draw[0], LV.draw[1], k), Gs.side, crestU],
         size: [(r.desc.width ?? r.desc.height * 0.9) / 2, sheetH, amp * lerpN(LV.lobe[0], LV.lobe[1], fill), fold.phase],
         form: [LV.form[0], Gs.cup ?? 0, LV.form[1], LV.form[2]],
         twist: LV.twist,
         lean: [lx, lz],
         time: t,
+        // (B02f: how far its middle swells, nourished: none at its foot, its crest or its edges.)
+        swell: FULLNESS.swell * evF * r.desc.height * 1.4 * Math.max(R.unfold, 0.05),
       }
     }
     const leanX = bend.current.x + (seen ? seen.lean[0] / crest : 0)
     const leanZ = bend.current.z + (seen ? seen.lean[1] / crest : 0)
     // M3R: its bead goes with the last of its films (it shrinks into the
     // crest it hangs from), rather than vanishing once it has lain down.
-    const bead = posture && r.stage === 'releasing' ? 1 - smoothstep(0.55, 1, r.stageTime / LIFECYCLE.release) : 1
+    const bead = posture && r.stage === 'releasing' ? 1 - smoothstep(0.55, 1, R.stageTime / LIFECYCLE.release) : 1
     materials.forEach((material, k) => {
       const u = material.uniforms
       // (M3L: its bead draws into its crest while it is gathered.)
       const drawn = liv ? (LV.beadIn ? 1 - smoothstep(0.03, LV.beadIn, liv.move[0]) : 1 - 0.9 * Math.min(1, Math.max(0, liv.move[0]))) : 1
-      u.uGrowth.value = r.unfold * growth.current * (k === 0 ? bead * drawn : 1)
+      u.uGrowth.value = R.unfold * growth.current * (k === 0 ? bead * drawn : 1)
       if (bent && u.uPosture) {
-        u.uPosture.value.set(bent[0], bent[1], bent[2], r.desc.height * 1.4 * Math.max(r.unfold, 0.05))
+        u.uPosture.value.set(bent[0], bent[1], bent[2], r.desc.height * 1.4 * Math.max(R.unfold, 0.05))
         u.uTilt.value.set(...tilt)
       }
       u.uTime.value = t
@@ -886,7 +1656,7 @@ function Resident({ resident: r, lifecycle, world, meshes, growth, waterLine, op
       // M3R: a living sheet stays closed (its thin spots light, never a few
       // holes, which read as eyes); it opens only where its films left.
       u.uOpenness.value = closeRange ? Math.min(openness * 1.6, 0.34 / Math.max(r.desc.openness ?? 1, 1e-3)) : openness * 1.6
-      u.uRecline.value = r.recline
+      u.uRecline.value = R.recline
       u.uBase.value.set(r.desc.p[0], r.desc.p[1], r.desc.p[2])
       u.uLean.value.set(Math.cos(r.desc.lean), Math.sin(r.desc.lean))
       u.uFade.value = presence
@@ -894,6 +1664,7 @@ function Resident({ resident: r, lifecycle, world, meshes, growth, waterLine, op
       if (u.uEdgeGlow) u.uEdgeGlow.value = ended ? 0.06 : edgeGlows[materials.indexOf(material)]
       setAccumulation(u, accumulation)
       if (u.uWind) u.uWind.value.set(leanX, 0, leanZ, r.desc.height)
+      if (u.uLivingSwell) u.uLivingSwell.value = liv ? liv.swell : 0
       if (u.uLivingShape && liv) {
         u.uLivingShape.value.set(...liv.shape)
         u.uLivingMove.value.set(...liv.move)
@@ -912,22 +1683,60 @@ function Resident({ resident: r, lifecycle, world, meshes, growth, waterLine, op
         if (seen) {
           u.uNotice.value.set(seen.side[0], seen.side[1], seen.frost, seen.spread)
           u.uNoticeAt.value.set(r.desc.p[0], r.desc.p[1], r.desc.p[2], sheetH)
-          u.uNoticeCup.value.set(seen.cup, sheetH, 0, 0)
+          u.uNoticeCup.value.set(seen.cup + rolled, sheetH, unrolled, 0)
         } else {
           u.uNotice.value.z = 0
-          u.uNoticeCup.value.x = 0
+          u.uNoticeCup.value.set(rolled, sheetH, unrolled, 0)
         }
       }
-      if (u.uStain) u.uStain.value.set(...STAIN.color, ended ? 0 : STAIN.most * Math.min(1, Math.sqrt((r.dose ?? 0) / STAIN.full)))
+      if (u.uSenseR) {
+        if (sensed) {
+          u.uSenseR.value.set(SN.dirR[0], SN.dirR[1], SN.showR * SENSE.look, SN.spreadR)
+          u.uSenseN.value.set(SN.dirN[0], SN.dirN[1], SN.showN * SENSE.look, SN.spreadN)
+          u.uSenseAt.value.set(r.desc.p[0], r.desc.p[1], r.desc.p[2], senseLen)
+          if (sensed.bodily) u.uSenseF.value.set(SN.flowR, SN.flowN, sensed.pulse, sensed.squeeze)
+          else u.uSenseF.value.set(0, 0, 0, 0)
+        } else {
+          u.uSenseR.value.z = 0
+          u.uSenseN.value.z = 0
+          u.uSenseF.value.w = 0
+        }
+      }
+      if (u.uAck) {
+        if (ack) {
+          u.uAck.value.set(ack.side[0], ack.side[1], ack.level * ACK_LOOK.tint, ack.front)
+          u.uAckAt.value.set(r.desc.p[0], r.desc.p[1], r.desc.p[2], sheetH)
+        } else u.uAck.value.z = 0
+      }
+      if (u.uStain && sense) u.uStain.value.w = 0
+      else if (u.uStain) {
+        if (!cueLegible) u.uStain.value.set(...STAIN.color, ended ? 0 : STAIN.most * Math.min(1, Math.sqrt((r.dose ?? 0) / STAIN.full)))
+        else {
+          const S = STAIN_LEGIBLE
+          const g = gathering.current
+          const dose = r.dose ?? 0
+          // (Study 39: on the simulation's time as drawn, so the stain changes continuously, not at each step.)
+          const t = now
+          if (g.t >= 0 && t > g.t) {
+            const rate = Math.max(0, (dose - g.dose) / (t - g.t))
+            g.rate += (rate - g.rate) * (1 - Math.exp(-(t - g.t) / S.ease))
+          }
+          g.dose = dose
+          g.t = t
+          const since = r.respondedAt === undefined ? 1e9 : t - r.respondedAt
+          const w = S.most * Math.min(1, Math.sqrt(dose / S.full)) + S.gathering * Math.min(1, g.rate / S.rate) + S.respond * Math.exp(-since / (S.flash / 3)) * (since < S.flash ? 1 : 0)
+          u.uStain.value.set(...STAIN.color, ended ? 0 : Math.min(0.85, w))
+        }
+      }
       if (u.uLeft) {
         const list = marks.current.list
         for (let k = 0; k < 4; k++) {
           const e = list[k]
-          if (e) u.uLeft.value[k].set(e[0], e[1], e[2], smoothstep(0, MARK.away, lifecycle.t - e[3]))
+          if (e) u.uLeft.value[k].set(e[0], e[1], e[2], smoothstep(0, MARK.away, now - e[3]))
           else u.uLeft.value[k].set(0, 0, 1, 0)
           // M3S: how freshly it parted there, and how long ago (the sheet's spring back).
           if (u.uLeftFresh) {
-            const since = e ? lifecycle.t - e[3] : 1e9
+            const since = e ? now - e[3] : 1e9
             const [rise, full, gone] = PASSAGE.mark
             u.uLeftFresh.value.setComponent(k, smoothstep(0, rise, since) * (1 - smoothstep(full, gone, since)))
             u.uLeftSince.value.setComponent(k, e ? since : -1)
@@ -938,21 +1747,202 @@ function Resident({ resident: r, lifecycle, world, meshes, growth, waterLine, op
     })
     // The warm accent (only the membrane carries it): where matter crosses
     // this body now, and how recently.
-    const W = WARM.variants[lifecycle.warm]
+    const W = warmOf(lifecycle, cycle)
     const film = materials[1]
     if (film) {
       setWarm(film, !!W && !!(W.left || W.take || W.give || W.grow))
       if (W) {
         const u = film.uniforms
-        const now = lifecycle.t
         u.uWarmTint.value.set(W.tint ?? WARM.tint)
         // B: the matter it has taken in over the last few seconds, as a share
         // of what full-rate uptake brings in that time.
         const g = W.grow
-        const taking = g && (r.stage === 'forming' || r.stage === 'holding')
-        const n = taking ? Math.min(1, recentAt(r.inflow, r.inflowAt, now) / (LIFECYCLE.uptake * RECENT)) : 0
-        if (g) u.uGrow.value.set(g.strength * n, g.reach[0] + g.reach[1] * n, g.glow, g.density)
+        const taking = g && (r.stage === 'forming' || r.stage === 'holding' || r.stage === 'dormant')
+        // (Study 45, `receive`: against what it can take in now, in its own state (dormant, a third of a forming
+        // resident's rate; standing, half), so a dormant resident taking up what reached it shows it at its foot.)
+        const D = DORMANCY
+        const rate = receive && lifecycle.dormancy ? LIFECYCLE.uptake * (r.stage === 'dormant' ? D.uptake : r.stage === 'holding' ? 0.5 : 1) : LIFECYCLE.uptake
+        let n = taking ? Math.min(1, recentAt(r.inflow, r.inflowAt, now) / (rate * RECENT)) : 0
+        // B01/B02 (`matterLook: 'nacre'`, NACRE_HELD): matter in its lower body, drawn as nacre rather than a warm
+        // glow: what it takes up (as above), and, giving, what leaves it: a gift or a trickle of its spending drains
+        // down into its foot as it sets out along its root (the simulation's parcel, while within `drain` m of it), and
+        // the spending it is gathering to send (`toGive`) fills it as it gathers. Nothing before a gift: the simulation
+        // has none.
+        const nacre = matterLook === 'nacre'
+        if (nacre && lifecycle.support && r.stage !== 'ended') {
+          const Sp = lifecycle.support
+          const NH = NACRE_HELD
+          for (const q of Sp.parcels) {
+            if (q.state !== 'moving' || q.from?.resident !== r.id || q.from?.colony !== lifecycle.colony.index) continue
+            let gone = q.s
+            for (let i = 0; i < q.seg; i++) gone += q.segs[i].part.len
+            n = Math.max(n, (1 - smoothstep(0, NH.drain, gone)) * Math.min(1, Math.sqrt(q.amount / NH.ref)))
+          }
+          if ((r.toGive ?? 0) > 0) n = Math.max(n, Math.min(1, r.toGive / Sp.S.trickle) * Math.sqrt(Sp.S.trickle / NH.ref))
+        }
+        if (circulation && u.uCirc) {
+          // B02: B's matter (b01i's mineral) where the warm accent drew all uptake. A's matter, what it takes up that is
+          // not B's, keeps the warm accent, in proportion.
+          const CI = CIRCULATION
+          const nB = taking ? Math.min(1, recentAt(C.bRecent, C.bRecentAt, now) / (rate * RECENT)) : 0
+          const nA = Math.max(0, n - nB)
+          // Taking it in (rising while it comes), then assimilated: spreading thinner and turning pearl as it fades.
+          const since = now - C.lastTake
+          const amt = Math.min(1, Math.sqrt(C.epAmt / CI.ref))
+          const takingB = since < 0.6
+          const mB = takingB ? amt * smoothstep(0, CI.rise, now - C.epStart) : amt * Math.exp(-(since - 0.6) / CI.settle)
+          const settle = takingB ? 0 : smoothstep(0, 3 * CI.settle, since)
+          // Giving: its own parcel setting out along its root, gathering toward its foot as it goes.
+          let mD = 0
+          let left = 1
+          if (lifecycle.support && r.stage !== 'ended') {
+            const Sp = lifecycle.support
+            for (const q of Sp.parcels) {
+              if (q.state !== 'moving' || q.from?.resident !== r.id || q.from?.colony !== lifecycle.colony.index) continue
+              let gone = q.s
+              for (let i = 0; i < q.seg; i++) gone += q.segs[i].part.len
+              const k = 1 - smoothstep(0, CI.drain, gone)
+              if (k > 0) left = Math.min(left, 1 - k)
+              mD = Math.max(mD, k * Math.min(1, Math.sqrt(q.amount / CI.ref)))
+            }
+            // (Only as the actual transfer begins: not the spending it gathers toward a trickle, `toGive`, which held the
+            // matter in donors' bodies for tens of seconds at a time.)
+          }
+          C.donor += (mD - C.donor) * (1 - Math.exp(-Math.min(delta, 0.1) / (mD > C.donor ? 0.5 : 0.25)))
+          const giving = C.donor > mB
+          const m = Math.max(mB, C.donor)
+          const strength = Math.max(nA, m)
+          C.share = m / Math.max(1e-4, nA + m)
+          const reach = giving ? CI.reach[0] + CI.reach[1] * (1 - left) * Math.min(1, C.donor + 0.3) : CI.reach[0] + CI.reach[1] * amt * (takingB ? smoothstep(0, CI.rise, now - C.epStart) : 1) + 0.1 * settle
+          const gs = g ?? CYCLE.warm.grow
+          if (u.uBloom) {
+            // B02b: B's matter as the bloom instead; A's keeps the warm accent.
+            const BL = BLOOM
+            const L = senseLen
+            u.uGrow.value.set(gs.strength * nA, CI.reach[0] + CI.reach[1] * Math.min(1, nA), gs.glow, gs.density)
+            u.uCirc.value.set(0, settle, CI.pearl, (r.id * 1.7) % 6.283)
+            if (u.uDiff) {
+              // B02c: assimilation diffusing from its foot as it takes B's matter in; giving converging to its foot from
+              // the send, handed on as the parcel's body leaves the root, then settling back.
+              const BF = BLOOM_FRONT
+              const BS = BLOOM_SOFT
+              const soft = circulation === 'bloomSoft' || circulation === 'nourish' || circulation === 'fullness'
+              const tD = now - C.epStart
+              let dS = 0
+              let dR = 0
+              let dI = 0
+              if (soft) {
+                // B02d: permeating from its foot; its warmth integrated into its pearl; the fullness it leaves settling.
+                if (tD >= 0 && tD < 40 && amt > 0.01) {
+                  dR = L * (BS.take.from + BS.take.reach * (1 - Math.exp(-tD / BS.take.spread)))
+                  dS = amt * smoothstep(0, BS.take.rise, tD) * (takingB ? 1 : Math.exp(-(since - 0.6) / BS.take.integrate))
+                  dI = amt * smoothstep(0.3, 2.5, tD) * (since < BS.take.hold ? 1 : Math.exp(-(since - BS.take.hold) / BS.take.settle))
+                }
+                u.uDiff.value.set(dS, dR, BS.take.soft * L, dI)
+              } else {
+                if (tD >= 0 && tD < 30 && amt > 0.01) {
+                  dS = amt * smoothstep(0, BF.take.rise, tD) * (takingB ? 1 : Math.exp(-(since - 0.6) / BF.take.fade))
+                  dR = L * (BF.take.from + BF.take.reach * Math.sqrt(Math.min(1, tD / BF.take.spread)))
+                  dI = smoothstep(BF.take.incorp[0], BF.take.incorp[1], tD)
+                }
+                u.uDiff.value.set(dS, dR, BF.take.width * L, dI)
+              }
+              let cS = 0
+              let cR = BF.give.from * L
+              let cC = 0
+              let cSet = 0
+              if (lifecycle.support && r.stage !== 'ended') {
+                const Sp = lifecycle.support
+                for (const q of Sp.parcels) {
+                  if (q.state !== 'moving' || q.from?.resident !== r.id || q.from?.colony !== lifecycle.colony.index) continue
+                  let gone = q.s
+                  for (let i = 0; i < q.seg; i++) gone += q.segs[i].part.len
+                  const speed = Math.max(1e-3, Sp.S.speed)
+                  const age = gone / speed
+                  const rel = Math.sqrt(q.amount / CI.ref)
+                  const G = soft ? BS.give : BF.give
+                  const gather = smoothstep(0, G.gather, age)
+                  const eLen = G.emerge[0] + G.emerge[1] * rel
+                  const out = smoothstep(0.12, 1, gone / eLen)
+                  const after = Math.max(0, age - eLen / speed)
+                  const k = Math.min(1, rel) * (G.start + (1 - G.start) * gather) * (gone < eLen ? 1 - 0.8 * out : 0.2 * Math.exp(-after / G.settle))
+                  if (k > cS) {
+                    cS = k
+                    cR = L * (G.from - (G.from - G.to) * gather + (soft ? 0 : 0.12 * smoothstep(0.6, 1, out)))
+                    cC = gather * (1 - out)
+                    // (B02d: the fullness settling back near its foot as the matter has left, fading.)
+                    cSet = soft ? Math.min(1, rel) * smoothstep(0.5, 1, out) * 0.5 * Math.exp(-after / G.full) : smoothstep(0.5, 1, out)
+                  }
+                }
+              }
+              C.bloomG += (cS - C.bloomG) * (1 - Math.exp(-Math.min(delta, 0.1) / 0.25))
+              u.uConv.value.set(C.bloomG, cR, cC, cSet)
+              u.uBloom.value.set(0, 0, 0.1, 1)
+              const tw = r.wokeAt != null ? now - r.wokeAt : 1e9
+              const quietTo = r.stage === 'dormant' ? BL.quiet * (1 - 0.5 * recovered(C.fill0, R.body / r.need)) : 0
+              if (C.quiet == null) C.quiet = quietTo
+              else if (!(tw >= 0 && tw < BL.wake.sweep)) C.quiet += (quietTo - C.quiet) * (1 - Math.exp(-Math.min(delta, 0.1) / 1.5))
+              u.uBloomS.value.set(0, 0, L, C.quiet)
+              if (tw >= 0 && tw < BL.wake.end) {
+                const ws = smoothstep(0, BL.wake.rise, tw) * (1 - smoothstep(BL.wake.hold, BL.wake.end, tw))
+                const W = BL.wake.width * L
+                u.uWake.value.set(ws, -W + (1.3 * L + W) * smoothstep(0, BL.wake.sweep, tw), W, 0)
+              } else u.uWake.value.set(0, 0, 1, 0)
+              if (typeof window !== 'undefined' && window.__circLog) window.__bloomLog = Object.assign(window.__bloomLog || {}, { [lifecycle.colony.index + '.' + r.id]: { diff: +dS.toFixed(3), diffR: +(dR / L).toFixed(2), conv: +C.bloomG.toFixed(3), convR: +(cR / L).toFixed(2), conc: +cC.toFixed(2), wake: +u.uWake.value.x.toFixed(3), quiet: +C.quiet.toFixed(3), nour: +(C.n2 ?? 0).toFixed(3), ev: +(C.ev ?? 0).toFixed(3) } })
+            } else {
+            // Giving: gathering in to its foot as its own parcel sets out, handed on as the parcel's body leaves the root.
+            let gS = 0
+            let gIn = 0
+            let gAge = 0
+            if (lifecycle.support && r.stage !== 'ended') {
+              const Sp = lifecycle.support
+              for (const q of Sp.parcels) {
+                if (q.state !== 'moving' || q.from?.resident !== r.id || q.from?.colony !== lifecycle.colony.index) continue
+                let gone = q.s
+                for (let i = 0; i < q.seg; i++) gone += q.segs[i].part.len
+                const age = gone / Math.max(1e-3, Sp.S.speed)
+                const rel = Math.sqrt(q.amount / CI.ref)
+                const gather = smoothstep(0, BL.give.gather, age)
+                const out = smoothstep(0.12, 1, gone / (BL.give.emerge[0] + BL.give.emerge[1] * rel))
+                const k = Math.min(1, rel) * (0.3 + 0.7 * gather) * (1 - out)
+                if (k > gS) {
+                  gS = k
+                  gIn = gather
+                  gAge = age
+                }
+              }
+            }
+            C.bloomG += (gS - C.bloomG) * (1 - Math.exp(-Math.min(delta, 0.1) / 0.3))
+            // Uptake: what it has itself taken up of B's matter in this episode, rising, spreading, settling to pearl.
+            const tT = now - C.epStart
+            const tk = tT >= 0 && tT < 25 ? amt * smoothstep(0, BL.take.rise, tT) * (takingB ? 1 : Math.exp(-(since - 0.6) / BL.take.fade)) : 0
+            const spread = smoothstep(0, BL.take.spread, tT)
+            if (C.bloomG >= tk) u.uBloom.value.set(C.bloomG, L * BL.give.at, L * (BL.give.wide - (BL.give.wide - BL.give.tight) * gIn), 1)
+            else u.uBloom.value.set(tk, L * (0.04 + BL.take.climb * spread), L * (BL.take.from + (BL.take.to - BL.take.from) * spread), 1 - smoothstep(BL.take.pearl[0], BL.take.pearl[1], tT))
+            // Dormant, held quieter (less as it recovers); waking returns it up the sheet, then it eases away.
+            const tw = r.wokeAt != null ? now - r.wokeAt : 1e9
+            const quietTo = r.stage === 'dormant' ? BL.quiet * (1 - 0.5 * recovered(C.fill0, R.body / r.need)) : 0
+            if (C.quiet == null) C.quiet = quietTo
+            else if (!(tw >= 0 && tw < BL.wake.sweep)) C.quiet += (quietTo - C.quiet) * (1 - Math.exp(-Math.min(delta, 0.1) / 1.5))
+            u.uBloomS.value.set(C.bloomG >= tk ? -BL.give.drift * gAge : BL.take.drift * tT, 0, L, C.quiet)
+            if (tw >= 0 && tw < BL.wake.end) {
+              const ws = smoothstep(0, BL.wake.rise, tw) * (1 - smoothstep(BL.wake.hold, BL.wake.end, tw))
+              const W = BL.wake.width * L
+              u.uWake.value.set(ws, -W + (1.3 * L + W) * smoothstep(0, BL.wake.sweep, tw), W, 0)
+            } else u.uWake.value.set(0, 0, 1, 0)
+            if (typeof window !== 'undefined' && window.__circLog) window.__bloomLog = Object.assign(window.__bloomLog || {}, { [lifecycle.colony.index + '.' + r.id]: { give: +C.bloomG.toFixed(3), take: +tk.toFixed(3), wake: +u.uWake.value.x.toFixed(3), quiet: +C.quiet.toFixed(3) } })
+            }
+          } else {
+            u.uGrow.value.set(gs.strength * strength, reach, lerpN(gs.glow, CI.glow, C.share), lerpN(gs.density, CI.density, C.share))
+            u.uCirc.value.set(C.share, settle, CI.pearl, (r.id * 1.7) % 6.283)
+          }
+          // (For checking against the simulation's record, as `__senseLog`.)
+          if (typeof window !== 'undefined' && window.__circLog) window.__circLog[lifecycle.colony.index + '.' + r.id] = { t: +now.toFixed(2), stage: r.stage, fill: +(R.body / r.need).toFixed(3), fill0: +C.fill0.toFixed(3), rest: +rest.current.d.toFixed(3), fold: C.kf == null ? null : +C.kf.toFixed(3), sim: +(r.recline / DORMANCY.lie).toFixed(3), grow: +(gs.strength * strength).toFixed(3), share: +C.share.toFixed(2), taken: +C.epAmt.toFixed(4), donor: +C.donor.toFixed(3), settle: +settle.toFixed(2) }
+        } else if (g && nacre) u.uGrow.value.set(NACRE_HELD.strength * n, g.reach[0] + g.reach[1] * n, NACRE_HELD.glow, NACRE_HELD.density)
+        else if (g) u.uGrow.value.set(g.strength * n, g.reach[0] + g.reach[1] * n, g.glow, g.density)
         else u.uGrow.value.set(0, 1, 0, 0)
+        // (Its foot taking matter in, and the matter in its body, in nacre; A's accents stay warm.)
+        if (nacre && (r.stage === 'forming' || r.stage === 'holding' || r.stage === 'dormant')) u.uWarmTint.value.set(NACRE_HELD.tint)
         const [x, y, z] = r.desc.p
         let strength = 0
         if (r.stage === 'ended') {
@@ -964,12 +1954,13 @@ function Resident({ resident: r, lifecycle, world, meshes, growth, waterLine, op
           strength = W.left * recency(now - r.lastRelease.t, WARM.fade.left)
           u.uWarmAt.value.set(...r.lastRelease.at, 0.35)
         } else {
-          // Its foot, while it takes matter in from the ground.
-          strength = W.take * recency(now - (r.tookAt ?? -1e9), WARM.fade.take)
+          // Its foot, while it takes matter in from the ground. (B02: B's matter is drawn in its membrane instead, so
+          // the warm foot only as far as what it takes is A's.)
+          strength = W.take * recency(now - (r.tookAt ?? -1e9), WARM.fade.take) * (circulation ? 1 - C.share : 1)
           u.uWarmAt.value.set(x, y, z, 0.45)
         }
         u.uWarmIn.value = strength
-        u.uWarmGlow.value = W.glow
+        u.uWarmGlow.value = matterLook === 'nacre' && r.stage !== 'releasing' && r.stage !== 'ended' ? W.glow * 0.2 : W.glow
       }
     }
     // M3E: the one met gives the encounter its surface as drawn (a few
@@ -981,7 +1972,7 @@ function Resident({ resident: r, lifecycle, world, meshes, growth, waterLine, op
         const P = posed.current
         if (!P.array) P.array = new Float32Array(geo.film.attributes.position.count * 3)
         if (!encounter.ready || ++P.tick % 4 === 0) {
-          const top = poseFilm(geo.film, r.unfold * growth.current, bent, r, tilt ?? [0, 0, 0], P.array, seen?.cup ?? 0, sheetH, liv)
+          const top = poseFilm(geo.film, R.unfold * growth.current, bent, R, tilt ?? [0, 0, 0], P.array, seen?.cup ?? 0, sheetH, liv)
           encounter.surface(r, P.array, r.desc.p[1], top)
         }
         encounter.wind = [leanX, 0, leanZ, r.desc.height]
@@ -1012,13 +2003,17 @@ function Resident({ resident: r, lifecycle, world, meshes, growth, waterLine, op
  * The residue: a film lying on the ground over the patch, reading the live
  * residual. Rebuilt only when the residual changes.
  */
-function Deposit({ lifecycle, world, waterLine, accumulation, visible, cull = false, light = null, legible = false, age = false }) {
-  const LOOK = legible ? { ...DEPOSIT_LOOK, ...DEPOSIT_LEGIBLE } : DEPOSIT_LOOK
+function Deposit({ lifecycle, world, waterLine, accumulation, visible, cull = false, light = null, legible = false, age = false, cycle = false, handoff = false, groundFirst = false }) {
+  const LOOK = cycle ? { ...DEPOSIT_LOOK, ...DEPOSIT_LEGIBLE, ...CYCLE.deposit } : legible ? { ...DEPOSIT_LOOK, ...DEPOSIT_LEGIBLE } : DEPOSIT_LOOK
   // D1 (`light`): the residue lit as the ground it lies on is (its own entry, else the colony skin's).
   const material = useMemo(() => warmUniforms(createFormMaterial({ kind: 'tissue', tint: DEPOSIT_LOOK.tint, light: light && { tissue: light.deposit ?? light.tissue }, age })), [light, age])
   // M3: the age field, and when it was last read.
   const ageField = useMemo(() => (age ? { cells: new Float32Array(lifecycle.residual.length), shown: new Float32Array(lifecycle.residual.length), at: -1e9 } : null), [age, lifecycle])
   const shown = useMemo(() => new Float32Array(lifecycle.residual.length), [lifecycle])
+  // A01 (`handoff`, with `filmTrack: 'floc'`): the residual as drawn while films are still passing into the ground.
+  // A settled film's matter is in the residual from the step it settled (the simulation's own record, unchanged); it
+  // is drawn here only as its snow is drawn passing into the ground (lib/flocLanding.js), so it is drawn once.
+  const arriving = useMemo(() => (handoff ? new Float32Array(lifecycle.residual.length) : null), [handoff, lifecycle])
   // The warm accent's grids: how recently matter arrived in each cell, and
   // was taken up from it (1 now, 0 faded), as drawn (blurred like the residue).
   const warmth = useMemo(() => {
@@ -1107,9 +2102,33 @@ function Deposit({ lifecycle, world, waterLine, accumulation, visible, cull = fa
   const [empty, setEmpty] = useState(true)
 
   useFrame((state) => {
-    if (lifecycle.version !== seen.current) {
-      seen.current = lifecycle.version
-      blurShown(lifecycle.residual, shown, LOOK.blur)
+    // A01: the films still passing into the ground, and how much of each is still to come.
+    let landing = null
+    let still = ''
+    if (arriving) {
+      const k = lifecycle.between
+      for (const f of lifecycle.films) {
+        if (f.state !== 'settled' || !f.laid) continue
+        const left = 1 - passedShare(sinceSettled(f, k))
+        if (left < 0.004) continue
+        ;(landing ??= []).push([f, left])
+        still += `${f.id}:${Math.round(left * 64)},`
+      }
+    }
+    // (Read again when the residue changes, or the way it is drawn.)
+    const key = `${lifecycle.version}:${LOOK.full}:${LOOK.blur}:${still}`
+    if (key !== seen.current) {
+      seen.current = key
+      let residual = lifecycle.residual
+      if (landing) {
+        residual = arriving
+        residual.set(lifecycle.residual)
+        for (const [f, left] of landing) {
+          const { cells, amounts } = f.laid
+          for (let i = 0; i < cells.length; i++) residual[cells[i]] = Math.max(0, residual[cells[i]] - left * amounts[i])
+        }
+      }
+      blurShown(residual, shown, LOOK.blur)
       const look = geometry.attributes.aLook
       const F = LOOK.full
       for (let k = 0; k < uvs.length; k++) {
@@ -1148,18 +2167,39 @@ function Deposit({ lifecycle, world, waterLine, accumulation, visible, cull = fa
       attr.needsUpdate = true
     }
 
-    const W = WARM.variants[lifecycle.warm]
+    const W = warmOf(lifecycle, cycle)
     const on = !!W && !!(W.edge || W.fresh || W.drawn || W.absorb)
     setWarm(material, on)
-    if (on && (warmth.t !== lifecycle.t || warmth.variant !== lifecycle.warm)) {
+    if (on && (warmth.t !== lifecycle.t || warmth.variant !== W.name)) {
       warmth.t = lifecycle.t
-      warmth.variant = lifecycle.warm
+      warmth.variant = W.name
       const now = lifecycle.t
       let any = false
       const res = lifecycle.res
       const [i0, i1, j0, j1] = win ?? [0, res - 1, 0, res - 1]
+      // (A01, `handoff`) Where a film's matter is arriving, its warmth comes as its matter passes into the ground,
+      // then fades as a fresh deposit's does; a later film landing there does not take it away. Matter arriving
+      // otherwise (support) is as before.
+      const fade = W.arrive ?? WARM.fade.arrive
+      const films = arriving ? (warmth.films ??= { warm: new Float32Array(arriving.length), at: new Float32Array(arriving.length) }) : null
+      if (films) {
+        films.warm.fill(0)
+        films.at.fill(-1e9)
+        for (const f of lifecycle.films) {
+          const since = f.age - f.settledAt
+          if (f.state !== 'settled' || !f.laid || since >= fade) continue
+          const w = passedShare(sinceSettled(f, lifecycle.between)) * recency(since, fade)
+          const { cells, amounts } = f.laid
+          for (let i = 0; i < cells.length; i++) {
+            if (amounts[i] <= 1e-6) continue
+            films.warm[cells[i]] = Math.max(films.warm[cells[i]], w)
+            films.at[cells[i]] = Math.max(films.at[cells[i]], now - since)
+          }
+        }
+      }
       for (let c0 = j0 * res + i0, j = j0; j <= j1; j++, c0 += res) for (let c = c0; c <= c0 + i1 - i0; c++) {
-        const a = recency(now - lifecycle.arrived[c], WARM.fade.arrive)
+        let a = recency(now - lifecycle.arrived[c], fade)
+        if (films && films.at[c] > -1e8) a = lifecycle.arrived[c] <= films.at[c] + 1e-6 ? films.warm[c] : Math.max(a, films.warm[c])
         // A: how much was drawn from here lately; otherwise how recently.
         const d = W.absorb
           ? Math.min(1, recentAt(lifecycle.uptake[c], lifecycle.uptakeAt[c], now) / UPTAKE_FULL)
@@ -1186,6 +2226,7 @@ function Deposit({ lifecycle, world, waterLine, accumulation, visible, cull = fa
       warmth.any = any
     }
     if (on) {
+      u.uWarmSheen.value = W.sheen ?? 0
       u.uWarm.value.set(W.edge, W.fresh, W.drawn, W.glow)
       u.uAbsorb.value.set(...(W.absorb ?? [0, 0, 0, 0]))
       u.uWarmTint.value.set(W.tint ?? WARM.tint)
@@ -1194,15 +2235,17 @@ function Deposit({ lifecycle, world, waterLine, accumulation, visible, cull = fa
 
   // Culled (a world of many lifecycles: the Habitat's D): off screen, or
   // before anything has settled, it is not drawn.
-  if (cull) return <mesh geometry={geometry} material={material} visible={visible && !empty} />
-  return <mesh geometry={geometry} material={material} visible={visible} frustumCulled={false} />
+  // (A01 review, `groundFirst`: drawn before what stands on it; see ScatterLayers.)
+  const order = groundFirst ? -2 : 0
+  if (cull) return <mesh geometry={geometry} material={material} visible={visible && !empty} renderOrder={order} />
+  return <mesh geometry={geometry} material={material} visible={visible} frustumCulled={false} renderOrder={order} />
 }
 
 /**
  * `carriers` (the Habitat): the films show the matter they carry as grains
  * (AirFragments' CARRIER), so they read apart from the air's own particles.
  */
-export default function LifecycleLayer({ lifecycle, world, meshes, growth, waterLine, openness, accumulation, visible, frame = true, carriers = false, cull = false, legible = false, light = null, age = false, closeRange = false, encounter = null, kinFilms = false, notice = null, living = false, passage = false }) {
+export default function LifecycleLayer({ lifecycle, world, meshes, growth, waterLine, openness, accumulation, visible, frame = true, carriers = false, cull = false, legible = false, light = null, age = false, closeRange = false, encounter = null, kinFilms = false, notice = null, living = false, passage = false, cueLegible = false, cycle = false, acknowledging = null, filmTrack = false, states = false, bow = false, receive = false, groundFirst = false, deposit = true, flocCap = false, sense = false, crestBead = true, matterLook = null, circulation = false }) {
   const camera = useThree((s) => s.camera)
   const controls = useThree((s) => s.controls)
   // (M3S: its passage traced instead.)
@@ -1224,14 +2267,14 @@ export default function LifecycleLayer({ lifecycle, world, meshes, growth, water
   )
   const size = useThree((s) => s.size)
   const films = useMemo(() => {
-    const mesh = createFilmMesh(FILMS, { carrier: carriers, over: legible, kin: kinFilms, passage })
+    const mesh = createFilmMesh(FILMS, { carrier: carriers, over: legible, kin: kinFilms, passage, track: !!filmTrack, tissue: filmTrack === 'tissue' })
     mesh.name = 'lifecycle-films'
     warmUniforms(mesh.material)
     const warm = new THREE.InstancedBufferAttribute(new Float32Array(FILMS), 1)
     warm.setUsage(THREE.DynamicDrawUsage)
     mesh.geometry.setAttribute('aWarm', warm)
     return mesh
-  }, [carriers, legible, kinFilms, passage])
+  }, [carriers, legible, kinFilms, passage, filmTrack])
   useEffect(
     () => () => {
       films.geometry.dispose()
@@ -1283,9 +2326,9 @@ export default function LifecycleLayer({ lifecycle, world, meshes, growth, water
     const ages = films.geometry.attributes.aAge
     const warms = films.geometry.attributes.aWarm
     const loads = films.geometry.attributes.aLoad
-    const W = WARM.variants[lifecycle.warm]
+    const W = warmOf(lifecycle, cycle)
     setWarm(films.material, !!W && W.film > 0)
-    if (W) films.material.uniforms.uWarmGlow.value = W.glow
+    if (W) films.material.uniforms.uWarmGlow.value = W.filmGlow ?? W.glow
     const shown = lifecycle.films.filter((f) => f.state === 'flight' || (f.state === 'settled' && f.age - f.settledAt < FADE_OUT)).slice(-FILMS)
     // M3S: the simulation's time since the last frame (0 while it is paused).
     const passes = films.geometry.attributes.aPass
@@ -1313,6 +2356,8 @@ export default function LifecycleLayer({ lifecycle, world, meshes, growth, water
           c.k = smoothstep(0, C.rise, f.age) * smoothstep(C.speed[0], C.speed[1], speed)
           passes.setXY(i, c.phase, c.k)
         } else passes.setXY(i, c.phase, c.k * (1 - smoothstep(0, C.settle, f.age - f.settledAt)))
+        // Study 32: no comb rows (their colours are the cue's).
+        if (cycle) passes.setXY(i, c.phase, 0)
       }
       // Lying along the air that carries it, tilted up from flat.
       tmp.x.set(f.v[0], f.v[1] * 0.5, f.v[2])
@@ -1324,8 +2369,9 @@ export default function LifecycleLayer({ lifecycle, world, meshes, growth, water
       // Coming to rest it lies flat.
       // (M3S: carried, it turns over more, a thin film tumbling in the air, so
       // from eye height it shows its face now and then rather than its edge.)
+      // (39b, `filmTrack`: a gentler turn, so it is followed as one thing rather than flickering edge-on.)
       const turn = passage
-        ? PASSAGE.tumble * Math.sin(0.5 * t + f.seed) * (f.state === 'flight' ? 1 : 1 - smoothstep(0, 1.5, f.age - f.settledAt))
+        ? PASSAGE.tumble * (filmTrack ? 0.55 : 1) * Math.sin(0.5 * t + f.seed) * (f.state === 'flight' ? 1 : 1 - smoothstep(0, 1.5, f.age - f.settledAt))
         : 0.35 * Math.sin(0.4 * t + f.seed)
       const roll = (0.9 * Math.sin(f.seed) + turn) * settling
       tmp.z.multiplyScalar(Math.cos(roll)).addScaledVector(tmp.y, Math.sin(roll))
@@ -1337,7 +2383,10 @@ export default function LifecycleLayer({ lifecycle, world, meshes, growth, water
       let length = (kinFilms ? 0.11 + 0.07 * Math.sqrt(Math.min(1, f.matter / FULL_LOAD)) : f.size) * (0.6 + 0.4 * smoothstep(0, 3, f.age))
       // M3S: settling, it spreads as it clears into the residue.
       if (passage && f.state === 'settled') length *= 1 + (PASSAGE.land.spread - 1) * smoothstep(0, PASSAGE.land.time, f.age - f.settledAt)
-      tmp.p.set(f.p[0], f.p[1] + (f.state === 'settled' ? DEPOSIT_LIFT : 0), f.p[2])
+      // Where it is now: the simulation moves it a whole step (0.1 s) at a time; it is drawn between the step
+      // before and the last, as the residents are (Study 39), so it moves continuously.
+      filmAt(f, lifecycle.between, tmp.p)
+      if (f.state === 'settled') tmp.p.y += DEPOSIT_LIFT
       const dist = tmp.p.distanceTo(camera.position)
       const [near0, near1] = carriers ? NEAR.carriers : NEAR.overview
       const fade = smoothstep(0, 1, f.age) * settling * smoothstep(near0, near1, dist) * (1 - smoothstep(18, 30, dist))
@@ -1347,7 +2396,8 @@ export default function LifecycleLayer({ lifecycle, world, meshes, growth, water
       ages.setX(i, Math.min(1, f.age / 20))
       // Warm just after it leaves its resident, and just after it settles
       // where the record keeps it (with feedback off, nothing is kept).
-      const released = f.state === 'flight' ? recency(f.age, WARM.fade.release) : 0
+      // (Study 32: warm for its whole flight, as it is matter carried; eased in as it parts.)
+      const released = f.state === 'flight' ? (W?.flight ? smoothstep(0, 0.6, f.age) : recency(f.age, WARM.fade.release)) : 0
       const landed = f.state === 'settled' && lifecycle.feedback ? recency(f.age - f.settledAt, WARM.fade.land) : 0
       warms.setX(i, W ? W.film * Math.max(released, landed) : 0)
       loads?.setX(i, Math.min(1, f.matter / FULL_LOAD))
@@ -1396,9 +2446,12 @@ export default function LifecycleLayer({ lifecycle, world, meshes, growth, water
         pts.length = 0
         if (slot.id >= 0) {
           pts.push(...slot.points)
-          // On to the film where it is now.
+          // On to the film where it is drawn now (between steps, as the film itself is).
           const f = byId.get(slot.id)
-          if (f && f.state === 'flight') pts.push([f.p[0], f.p[1], f.p[2], now])
+          if (f && f.state === 'flight') {
+            filmAt(f, lifecycle.between, tmp.v)
+            pts.push([tmp.v.x, tmp.v.y, tmp.v.z, now])
+          }
         }
         for (let k = 0; k < per; k++) {
           const v = (si * per + k) * 2
@@ -1470,7 +2523,8 @@ export default function LifecycleLayer({ lifecycle, world, meshes, growth, water
   const residents = lifecycle.residents.slice(0, count)
   return (
     <group>
-      <Deposit lifecycle={lifecycle} world={world} waterLine={waterLine} accumulation={accumulation} visible={visible} cull={cull} light={light} legible={legible} age={age} />
+      {/* (A02: the ground's matter drawn once for every colony instead, SharedResidue.) */}
+      {deposit && <Deposit lifecycle={lifecycle} world={world} waterLine={waterLine} accumulation={accumulation} visible={visible} cull={cull} light={light} legible={legible} age={age} cycle={cycle} handoff={filmTrack === 'floc'} groundFirst={groundFirst} />}
       {lifecycle.conduit && <ConduitLayer lifecycle={lifecycle} world={world} visible={visible} />}
       {lifecycle.greybox && <ConduitGreybox lifecycle={lifecycle} world={world} visible={visible} />}
       {lifecycle.foldStudy && !lifecycle.greybox && (
@@ -1503,11 +2557,27 @@ export default function LifecycleLayer({ lifecycle, world, meshes, growth, water
           notice={notice}
           living={living}
           passage={passage}
+          cueLegible={cueLegible}
+          cycle={cycle}
+          acknowledging={acknowledging}
+          states={states}
+          bow={bow}
+          receive={receive}
+          sense={sense}
+          crestBead={crestBead}
+          matterLook={matterLook}
+          circulation={circulation}
         />
       ))}
-      <primitive object={films} renderOrder={6} />
+      {/* (Study 42, `filmTrack: 'snow'`: the films as marine snow, in place of their leaves and traced paths.) */}
+      <primitive object={films} renderOrder={6} visible={filmTrack !== 'snow' && filmTrack !== 'drift' && filmTrack !== 'floc'} />
       {wake && <primitive object={wake.points} renderOrder={6} />}
-      {trace && <primitive object={trace.mesh} renderOrder={6} />}
+      {trace && filmTrack !== 'snow' && filmTrack !== 'drift' && filmTrack !== 'floc' && <primitive object={trace.mesh} renderOrder={6} />}
+      {filmTrack === 'snow' && <SnowFilms lifecycle={lifecycle} films={FILMS} />}
+      {/* (Study 42b, `filmTrack: 'drift'`: marine snow as a dispersing scatter, DriftSnow.) */}
+      {filmTrack === 'drift' && <DriftSnow lifecycle={lifecycle} films={FILMS} />}
+      {/* (A01, `filmTrack: 'floc'`: marine snow as aggregates coming apart, landing without a jump, FlocSnow.) */}
+      {filmTrack === 'floc' && <FlocSnow lifecycle={lifecycle} films={FILMS} ledgerCap={flocCap} />}
     </group>
   )
 }

@@ -1,0 +1,382 @@
+import * as THREE from 'three'
+
+// ahab6 (docs/71-accreted-habitat-membrane-bodies.md): a copy of lib/accretedMaterialV5.js (doc 70, kept unchanged),
+// for bodies with the residents' membrane surface built as thick shells: a little denser (accreted matter, not film),
+// and its root mineral further up (the crust's tone and density over its lowest fifth).
+//
+// (Doc 70:) ahab5 (docs/70-accreted-habitat-final-polish.md): a copy of lib/accretedMaterialV4.js (doc 69, kept unchanged). The
+// glass in colour families of its own (ice blue, glacial pearl, lavender, subtle rose), a mature body pearl-milky with
+// champagne held in its thicker, older part (live), lit by a less blue-purple light, its highlights broad and soft; the
+// crust lower in chroma, letting the ground through where it is only moderately thick, its edge softer.
+//
+// (Doc 69:) ahab refined (docs/69-accreted-habitat-ahab-refined.md): a copy of lib/accretedMaterial.js (doc 66, kept unchanged).
+// The crust lower in chroma and nearer the ground's own tone, its edge resolved by coverage (no outline, no hard cut),
+// its microglints rarer; the glass softer in colour and less plastic (less diffuse light, more light through it, a
+// softer highlight, quieter reflections), denser toward its base, its lowest part taking the crust's tone, so it
+// rises out of it.
+
+/**
+ * Accreted Habitat materials (docs/66-accreted-habitat-candidate.md), lit by the Habitat's light direction and
+ * ambients, fogged and tone-mapped as the scene is.
+ *   - mineral (residual skin): strata of grey-lavender, mist blue, pale lilac and pearl, each stratum's lip a thin
+ *     line of pearl (champagne where most consolidated), a restrained nacre on its flats, microcrystal glints only
+ *     where it is most consolidated;
+ *   - glass (rising and collective bodies): an optical depth (thickness over the view's cosine) setting how dense
+ *     and how coloured it is, so the thin middle of a body is clear and its beaded edges dense; ice blue, periwinkle
+ *     and pink-lilac when young, champagne to honey at a mature body's root (`uBody.x`, live: it cools again as the
+ *     record recedes); curved reflections of a soft sky, a sharp highlight, light through it when backlit. Drawn
+ *     premultiplied (its reflections add) and written to depth, sorted body by body;
+ *   - crystal: amethyst prisms, faceted, opaque.
+ */
+const hex = (h) => new THREE.Color(h)
+const light = () => ({
+  uLightDir: { value: new THREE.Vector3(-0.6, 0.42, -0.55).normalize() },
+  uLightColor: { value: hex('#B8B2E0') },
+  uSky: { value: hex('#6E6BA8') },
+  uGround: { value: hex('#33355A') },
+})
+
+const NOISE = /* glsl */ `
+  float hash12(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+`
+
+// (Premultiplied output: fog takes its colour in proportion to the alpha.)
+const FOG_PREMULT = /* glsl */ `
+  #ifdef USE_FOG
+    #ifdef FOG_EXP2
+      float fogF = 1.0 - exp(-fogDensity * fogDensity * vFogDepth * vFogDepth);
+    #else
+      float fogF = smoothstep(fogNear, fogFar, vFogDepth);
+    #endif
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor * gl_FragColor.a, fogF);
+  #endif
+`
+
+export function createMineralMaterial() {
+  return new THREE.ShaderMaterial({
+    uniforms: THREE.UniformsUtils.merge([
+      THREE.UniformsLib.fog,
+      {
+        ...light(),
+        uPearl: { value: hex('#DEDBE8') },
+        uLav: { value: hex('#A7A2C6') },
+        uGrey: { value: hex('#9A96B6') },
+        uMist: { value: hex('#A4ADCB') },
+        uLilac: { value: hex('#BDB7D6') },
+        uEdge: { value: hex('#7A76A2') },
+        uChamp: { value: hex('#EBD8B6') },
+      },
+    ]),
+    vertexShader: /* glsl */ `
+      attribute float aT;
+      attribute float aM;
+      attribute float aK;
+      attribute vec4 aN;
+      varying vec3 vN;
+      varying vec3 vW;
+      varying float vT;
+      varying float vM;
+      varying float vK;
+      varying vec4 vNz;
+      #include <fog_pars_vertex>
+      void main() {
+        vec4 w = modelMatrix * vec4(position, 1.0);
+        vW = w.xyz;
+        vN = normalize(mat3(modelMatrix) * normal);
+        vT = aT;
+        vM = aM;
+        vK = aK;
+        vNz = aN;
+        vec4 mvPosition = viewMatrix * w;
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uLightDir;
+      uniform vec3 uLightColor;
+      uniform vec3 uSky;
+      uniform vec3 uGround;
+      uniform vec3 uPearl;
+      uniform vec3 uLav;
+      uniform vec3 uEdge;
+      uniform vec3 uGrey;
+      uniform vec3 uMist;
+      uniform vec3 uLilac;
+      uniform vec3 uChamp;
+      varying vec3 vN;
+      varying vec3 vW;
+      varying float vT;
+      varying float vM;
+      varying float vK;
+      varying vec4 vNz;
+      #include <fog_pars_fragment>
+      ${NOISE}
+      vec3 stratum(float k, float n) {
+        // (One mineral family, varying slowly over the ground, a little paler in its upper strata: its relief reads
+        // by its lips and its light, not by bands of colour.)
+        vec3 c = mix(uGrey, uLav, 0.5 + 0.5 * n);
+        c = mix(c, uMist, 0.25 * smoothstep(0.2, 0.9, n));
+        return mix(c, uLilac, clamp(k / 6.0, 0.0, 0.6));
+      }
+      void main() {
+        // (Its edge by coverage: thin crust fades into the ground, no outline, no hard cut.)
+        if (vT < 0.0003) discard;
+        float cover = smoothstep(0.0003, 0.016, vT);
+        vec3 n = normalize(vN);
+        vec3 v = normalize(cameraPosition - vW);
+        float ndv = clamp(dot(n, v), 0.0, 1.0);
+        float k = max(vK, 0.0);
+        float ki = floor(k);
+        float kf = k - ki;
+        vec3 base = stratum(k, vNz.x);
+        // Thin crust takes the ground's own tone.
+        base = mix(uEdge, base, smoothstep(0.001, 0.02, vT));
+        // A stratum's lip: where it is rising (its fraction mid-way), a thin pearl line; champagne where most
+        // consolidated, here and there.
+        float lip = 4.0 * kf * (1.0 - kf);
+        // (Only the inner stratum's step: none at its outer edge, which drew an outline.)
+        lip = smoothstep(0.55, 1.0, lip) * smoothstep(0.9, 1.3, k) * 0.7;
+        float warm = smoothstep(0.62, 0.95, vM) * step(0.55, hash12(floor(vW.xz * 7.0)));
+        vec3 lipCol = mix(uPearl, uChamp, warm * 0.8);
+        // Restrained nacre on its flats.
+        float ir = 0.5 + 0.5 * sin(ndv * 7.0 + vNz.w * 5.0 + vNz.x * 3.0);
+        vec3 nacre = mix(vec3(0.86, 0.9, 1.0), vec3(1.0, 0.88, 0.96), ir);
+        base = mix(base, base * nacre * 1.08, 0.25 * smoothstep(0.3, 0.8, vM));
+        float wrap = dot(n, uLightDir) * 0.5 + 0.5;
+        vec3 amb = mix(uGround, uSky, n.y * 0.5 + 0.5);
+        vec3 col = base * (amb * 0.95 + uLightColor * wrap * 0.78);
+        col = mix(col, lipCol * (amb + uLightColor * 0.9), lip * 0.3);
+        // Microcrystal glints, sparse, only where most consolidated.
+        vec2 cp = floor(vW.xz * 90.0);
+        float h = hash12(cp);
+        vec3 fn = normalize(n + 0.8 * vec3(hash12(cp + 1.3) - 0.5, 0.15, hash12(cp + 7.1) - 0.5));
+        float spark = pow(max(dot(reflect(-v, fn), uLightDir), 0.0), 60.0) * step(0.94, h) * smoothstep(0.6, 0.95, vM);
+        col += mix(vec3(0.97, 0.95, 1.0), uChamp, step(0.985, h)) * spark * 0.6;
+        col += vec3(0.92, 0.9, 1.0) * pow(max(dot(n, normalize(uLightDir + v)), 0.0), 40.0) * 0.14;
+        // (Only moderately thick, it lets the ground through: no broad opaque sheet.)
+        gl_FragColor = vec4(col, cover * mix(0.6, 0.96, smoothstep(0.014, 0.05, vT)));
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        #include <fog_fragment>
+      }
+    `,
+    fog: true,
+    alphaToCoverage: true,
+  })
+}
+
+export function createGlassMaterial() {
+  return new THREE.ShaderMaterial({
+    uniforms: THREE.UniformsUtils.merge([
+      THREE.UniformsLib.fog,
+      {
+        ...light(),
+        uBody: { value: new THREE.Vector4(0, 1, 0, 0) },
+        uIce: { value: hex('#B4D6F2') },
+        uPearl: { value: hex('#E1E5EE') },
+        uLav: { value: hex('#C2B5EA') },
+        uRose: { value: hex('#EDBBCD') },
+        uChamp: { value: hex('#F2D8AE') },
+        uHoney: { value: hex('#E4BF8A') },
+        uCrust: { value: hex('#ADA8CB') },
+        uEnvLow: { value: hex('#3C3C6C') },
+        uHorizon: { value: hex('#CFC7EF') },
+        uZenith: { value: hex('#F6F3FF') },
+        uDensity: { value: 10.5 },
+      },
+    ]),
+    vertexShader: /* glsl */ `
+      attribute float aU;
+      attribute float aTh;
+      attribute float aRim;
+      varying vec3 vN;
+      varying vec3 vW;
+      varying float vU;
+      varying float vTh;
+      varying float vRim;
+      #include <fog_pars_vertex>
+      void main() {
+        vec4 w = modelMatrix * vec4(position, 1.0);
+        vW = w.xyz;
+        vN = normalize(mat3(modelMatrix) * normal);
+        vU = aU;
+        // (Thickness as the body is grown: it scales with it.)
+        vTh = aTh * length(modelMatrix[0].xyz);
+        vRim = aRim;
+        vec4 mvPosition = viewMatrix * w;
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uLightDir;
+      uniform vec3 uLightColor;
+      uniform vec3 uSky;
+      uniform vec3 uGround;
+      uniform vec4 uBody;
+      uniform vec3 uIce;
+      uniform vec3 uPearl;
+      uniform vec3 uLav;
+      uniform vec3 uRose;
+      uniform vec3 uChamp;
+      uniform vec3 uHoney;
+      uniform vec3 uCrust;
+      uniform vec3 uEnvLow;
+      uniform vec3 uHorizon;
+      uniform vec3 uZenith;
+      uniform float uDensity;
+      varying vec3 vN;
+      varying vec3 vW;
+      varying float vU;
+      varying float vTh;
+      varying float vRim;
+      #include <fog_pars_fragment>
+      void main() {
+        vec3 n = normalize(vN);
+        vec3 v = normalize(cameraPosition - vW);
+        if (dot(n, v) < 0.0) n = -n;
+        float ndv = clamp(dot(n, v), 0.0, 1.0);
+        float F = 0.04 + 0.96 * pow(1.0 - ndv, 5.0);
+        F = max(F, 0.12 * pow(1.0 - ndv, 2.0));
+        // Optical depth through it.
+        float path = vTh / max(0.16, ndv);
+        // A mature body (a later generation, or warm with its place's record now) has an identity of its own.
+        float mature = max(0.6 * smoothstep(1.5, 2.5, uBody.w), clamp(uBody.x * 1.4, 0.0, 1.0));
+        // (Denser toward its base, clearer toward its crest; a mature body a little milkier.)
+        float A = clamp((1.0 - exp(-path * uDensity * mix(1.0, 1.25, mature))) * mix(1.12, 0.86, vU), 0.24, 0.8);
+        // (Its lip not denser than its body: no rolled tube along its crest.)
+        A *= mix(1.0, 0.8, vRim);
+        // Its colour family, its own: ice blue, glacial pearl, lavender or a subtle rose; cooler and clearer toward its
+        // free edge.
+        float hue = uBody.z;
+        vec3 fam = mix(uIce, uPearl, smoothstep(0.24, 0.32, hue));
+        fam = mix(fam, uLav, smoothstep(0.52, 0.6, hue));
+        fam = mix(fam, uRose, smoothstep(0.8, 0.87, hue));
+        vec3 tint = mix(fam * vec3(0.97, 0.96, 1.0), mix(fam, uIce, 0.3), smoothstep(0.35, 1.0, vU));
+        // Mature: pearl-milky, with champagne to honey held in its thicker, older lower part (live: it cools again as
+        // the record recedes).
+        float low = 1.0 - smoothstep(0.12, 0.7, vU);
+        float warm = clamp(uBody.x, 0.0, 1.0);
+        tint = mix(tint, mix(uPearl, uChamp, 0.35), 0.45 * mature);
+        tint = mix(tint, mix(uChamp, uHoney, smoothstep(0.6, 1.0, warm)), warm * low * smoothstep(0.22, 0.7, A) * 0.7);
+        float wrap = dot(n, uLightDir) * 0.5 + 0.5;
+        vec3 amb = mix(uGround, uSky, n.y * 0.5 + 0.5);
+        // (Its own colour, not the light's: the ambient and the light less blue-purple on it.)
+        const vec3 LUM = vec3(0.3, 0.59, 0.11);
+        vec3 ambN = mix(vec3(dot(amb, LUM)), amb, 0.45);
+        vec3 lightN = mix(vec3(dot(uLightColor, LUM)), uLightColor, 0.6);
+        // (Less light on its surface, more through it: glass, not a coloured plastic.)
+        vec3 body = mix(tint, tint * tint * 0.92, A * 0.55) * (0.12 + ambN * 0.62 + lightN * wrap * mix(0.24, 0.17, warm));
+        vec3 rf = refract(-v, n, 0.67);
+        vec3 seen = mix(uEnvLow, uHorizon, smoothstep(-0.35, 0.1, rf.y));
+        seen = mix(seen, uZenith, smoothstep(0.2, 0.9, rf.y));
+        seen = mix(vec3(dot(seen, LUM)), seen, 0.5);
+        body = mix(body, seen * tint * 1.12, 0.28 * (1.0 - A));
+        // Light through it, behind it from the visitor; a mature body's older part holding a little of it.
+        float back = pow(max(dot(-v, uLightDir), 0.0), 2.0);
+        body += tint * lightN * back * 0.5;
+        body += mix(uChamp, uHoney, warm) * warm * 0.2 * (0.4 + 0.6 * (1.0 - A)) * (0.35 + 0.65 * low);
+        // Curved reflections: a soft sky with a brighter band, darker below the horizon; the light's highlight.
+        vec3 r = reflect(-v, n);
+        // (A sky with structure, so the curvature reads in it: the ground dark below, a deeper band just above the
+        // horizon, a bright band higher up, the zenith pale.)
+        vec3 env = mix(uEnvLow, uHorizon, smoothstep(-0.25, 0.02, r.y));
+        env = mix(env, uEnvLow * 1.7, 0.3 * exp(-pow((r.y - 0.12) / 0.09, 2.0)));
+        env = mix(env, uZenith, smoothstep(0.25, 0.9, r.y));
+        env += vec3(1.0, 0.98, 1.0) * 0.2 * exp(-pow((r.y - 0.32) / 0.11, 2.0));
+        env = mix(vec3(dot(env, LUM)), env, 0.6);
+        env = mix(env, uEnvLow, 0.35 * smoothstep(0.14, 0.0, ndv));
+        float sp = max(dot(r, uLightDir), 0.0);
+        vec3 spec = vec3(1.0, 0.98, 0.96) * (pow(sp, 56.0) * 0.34 + pow(sp, 14.0) * 0.07);
+        // Edges a little brighter (light gathered in the bead).
+        body *= 1.0 + 0.15 * vRim;
+        float alpha = clamp(A * (1.0 - F) + F, 0.0, 1.0);
+        vec3 col = body * A * (1.0 - F) + env * F + spec * (0.6 + 0.4 * A);
+        // (Light scattered in it: its own colour faintly even where it is thin and clear.)
+        col += tint * 0.04 * (1.0 - A) * (1.0 - F);
+        // Its lowest part takes the crust's tone and density: it rises out of it.
+        float mb = 1.0 - smoothstep(0.0, 0.2, vU);
+        vec3 crust = uCrust * (amb * 0.9 + uLightColor * wrap * 0.6);
+        col = mix(col, crust * 0.92, mb * 0.65);
+        alpha = mix(alpha, 0.95, mb * 0.65);
+        gl_FragColor = vec4(col, alpha);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        ${FOG_PREMULT}
+      }
+    `,
+    transparent: true,
+    premultipliedAlpha: true,
+    depthWrite: true,
+    side: THREE.FrontSide,
+    fog: true,
+  })
+}
+
+export function createCrystalMaterial() {
+  return new THREE.ShaderMaterial({
+    uniforms: THREE.UniformsUtils.merge([
+      THREE.UniformsLib.fog,
+      {
+        ...light(),
+        uDeep: { value: hex('#8F7CD2') },
+        uPale: { value: hex('#DCD2F7') },
+        uChamp: { value: hex('#EBD8B6') },
+      },
+    ]),
+    vertexShader: /* glsl */ `
+      varying vec3 vW;
+      varying float vY;
+      varying float vSeed;
+      #include <fog_pars_vertex>
+      void main() {
+        vec4 p = vec4(position, 1.0);
+        #ifdef USE_INSTANCING
+        p = instanceMatrix * p;
+        vSeed = fract(instanceMatrix[3].x * 7.13 + instanceMatrix[3].z * 3.71);
+        #else
+        vSeed = 0.0;
+        #endif
+        vY = position.y;
+        vec4 w = modelMatrix * p;
+        vW = w.xyz;
+        vec4 mvPosition = viewMatrix * w;
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uLightDir;
+      uniform vec3 uLightColor;
+      uniform vec3 uSky;
+      uniform vec3 uGround;
+      uniform vec3 uDeep;
+      uniform vec3 uPale;
+      uniform vec3 uChamp;
+      varying vec3 vW;
+      varying float vY;
+      varying float vSeed;
+      #include <fog_pars_fragment>
+      void main() {
+        vec3 n = normalize(cross(dFdx(vW), dFdy(vW)));
+        vec3 v = normalize(cameraPosition - vW);
+        if (dot(n, v) < 0.0) n = -n;
+        vec3 base = mix(uDeep, uPale, smoothstep(0.1, 1.0, vY));
+        base = mix(base, uChamp, 0.25 * step(0.88, vSeed));
+        float wrap = dot(n, uLightDir) * 0.5 + 0.5;
+        vec3 amb = mix(uGround, uSky, n.y * 0.5 + 0.5);
+        vec3 col = base * (amb * 1.0 + uLightColor * wrap * 0.7);
+        float ndv = clamp(dot(n, v), 0.0, 1.0);
+        col += vec3(0.95, 0.93, 1.0) * pow(1.0 - ndv, 3.0) * 0.25;
+        vec3 r = reflect(-v, n);
+        col += vec3(1.0, 0.98, 1.0) * pow(max(dot(r, uLightDir), 0.0), 90.0) * 1.4;
+        gl_FragColor = vec4(col, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        #include <fog_fragment>
+      }
+    `,
+    fog: true,
+  })
+}

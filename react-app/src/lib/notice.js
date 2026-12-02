@@ -31,7 +31,8 @@ export const NOTICE = {
   faint: [1.8, 0.6],
   /** At most this many of each (the nearest) respond at once. */
   most: 2,
-  stages: ['forming', 'holding', 'receding'],
+  // (Study 40: a dormant resident is alive, and notices too, slackly.)
+  stages: ['forming', 'holding', 'receding', 'dormant'],
   /** Seconds to respond, slack .. taut; and to settle back. */
   rise: [1.4, 0.45],
   settle: [6.5, 4],

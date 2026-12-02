@@ -3,6 +3,7 @@ import { FormWriter } from './traceForms'
 import { chooseEncounter } from './habitat'
 import { supportAt } from './presence'
 import { composeDistributed } from './habitatWorld'
+import { composeTendencies } from './habitatComposition'
 
 /**
  * What a Habitat space places on its world, by its rule: the scatter it
@@ -21,7 +22,8 @@ export function composeSpace(space, { world, scatter }) {
       arrival: { p: [x, supportAt(world, x, z) + 0.5, z], look: space.arrival.look },
     }
   }
-  if (space.organise === 'distributed') return composeDistributed(space, { world, scatter })
+  // Study 29 (`tendencies`): D's, with 28E's forms as some colonies' tendencies (lib/habitatComposition.js).
+  if (space.organise === 'distributed') return space.tendencies ? composeTendencies(space, { world, scatter }) : composeDistributed(space, { world, scatter })
   const seed = space.scatter.seed
   if (space.organise === 'thresholds') {
     const { necks, veils } = findThresholds(world, scatter, { seed })

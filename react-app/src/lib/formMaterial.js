@@ -10,6 +10,14 @@ import { PALETTE } from './palette'
 const hexUniform = (hex) => ({ value: new THREE.Color(hex) })
 
 /**
+ * Study 35 (M5R2): where the visitor's attention is, shared by every material with `farQuiet` (one object, so
+ * one write reaches them all): the pocket they are in or nearest, its centre (x, z) and reach (z, units), and
+ * how far it is spared the quieting (w: 0, none). Written each frame by the Habitat's FocusDriver, and returned
+ * to w = 0 when it unmounts, so a space without one quiets by distance alone.
+ */
+export const FAR_FOCUS = { value: new THREE.Vector4(0, 0, 0, 0) }
+
+/**
  * The accumulation light (accumulation.js), shared by the ground, the colony
  * tissue and the forms, so all of them read one light held in the matter the
  * colonies laid down. R light, G density, B tone (pearl, icy lavender,
@@ -109,6 +117,44 @@ const VERTEX = /* glsl */ `
   attribute vec4 aLook;
   attribute float aEdge;
   attribute float aSway;
+  #ifdef CLEARANCE
+  // E03: how far the nearest Bridgework passes from this point of the sheet (units).
+  attribute float aClear;
+  varying float vClear;
+  #endif
+  #ifdef CORE
+  // Study 28F: where matter has gathered or thickened in the form (0 .. 1).
+  attribute float aCore;
+  varying float vCore;
+  #endif
+  #if defined(SIGNAL) || defined(TRANSMIT)
+  // Study 28I: where a signal shows most (rims, openings, stretched spans and webs: 0 .. 1).
+  attribute float aRim;
+  varying float vRim;
+  #endif
+  #ifdef TRANSMIT
+  // Study 28J: an exchange carried through the tissue. Per vertex, where it lies on the tissue's paths
+  // (morphologyMembrane's tissuePaths): how far from the core through the tissue (x), which entries' paths pass
+  // here (y, a bit each), where across its part (z: rows at whole numbers), how near a junction (w); how much of
+  // the core it is, and its kind (aPathB). The event (set by whoever drives it): when it began, the entry it came
+  // in at (-1: at the core) and that entry's distance, the entry it is sent back toward (-1: all) (uTxA);
+  // strength, speed in, how long the core gathers, speed out (uTxB); afterglow, the front's width, how far the
+  // tissue swells, the furthest distance out (uTxC).
+  attribute vec4 aPath;
+  attribute vec2 aPathB;
+  uniform vec4 uTxA;
+  uniform vec4 uTxB;
+  uniform vec4 uTxC;
+  // The front (in or out), what it has passed (glowing a moment), the core gathering, and where this point
+  // is from the front (in widths); and the path data the fragment needs: row, junction, core, distance.
+  varying vec4 vTx;
+  varying vec4 vPath;
+  varying float vEntry;
+  varying float vKind;
+  bool onRoute(float routes, float bit) {
+    return bit >= 0.0 && mod(floor(routes / exp2(bit) + 0.001), 2.0) > 0.5;
+  }
+  #endif
 
   uniform float uGrowth;
   uniform float uTime;
@@ -185,6 +231,11 @@ const VERTEX = /* glsl */ `
   // as it gathers, how round their tops are; how far its folds turn.
   uniform vec4 uLivingForm;
   uniform float uLivingTwist;
+  #ifdef LIVING_SWELL
+  // B02f: nourished, fuller through its middle: how far its middle swells out along its own normal (units), none at
+  // its foot, its crest or its edges.
+  uniform float uLivingSwell;
+  #endif
   #endif
   #ifdef TENDRIL
   // The Habitat's M3C (lib/tendrils.js): the colony's tendrils. Per vertex,
@@ -203,6 +254,19 @@ const VERTEX = /* glsl */ `
   #ifdef LIVING_TIP
   // M3L: the bead at a crest goes where the crest's rim goes.
   uniform vec3 uLivingTip;
+  #endif
+  #ifdef SENSE
+  // E01 part 2 (LifecycleLayer SENSE): its foot and the sheet's length up its columns (uSenseAt; the sheet's uv.y is
+  // the arc length from its foot), and how far its lower body is drawn in (giving, uSenseF.w > 0) or opened (taking
+  // up, < 0).
+  uniform vec4 uSenseAt;
+  uniform vec4 uSenseF;
+  #endif
+  #ifdef HOLES
+  // Study 28 (docs/28-morphology-range.md): how far inside the membrane this
+  // point lies from an opening's rim or its outline (units; below 0, cut).
+  attribute float aHole;
+  varying float vHole;
   #endif
 
   varying vec3 vWorld;
@@ -226,17 +290,35 @@ const VERTEX = /* glsl */ `
   varying vec4 vFold;
   #endif
 
+  #ifdef CUE
+  // The Habitat's M4L: the commons' cue (lib/morph.js) as it passes through a form along the air, read where it
+  // lies along the form's course (its share along, from its aBirth): how much is here now (uCue), how fast it is
+  // arriving (uCueRise, its front), and how much has passed here over the world's life (uCueHist), each at 32
+  // places along it (CueDriver). uCueShape.x: how far the tissue swells where the cue is (m).
+  uniform float uCue[32];
+  uniform float uCueRise[32];
+  uniform float uCueHist[32];
+  uniform vec4 uCueShape;
+  varying vec4 vCue;
+  #endif
+
   #include <common>
   #include <fog_pars_vertex>
 
   void main() {
     float g = smoothstep(aBirth.x, aBirth.x + max(aBirth.y, 1e-3), uGrowth);
     vec3 p = aAnchor + (position - aAnchor) * g;
+    #ifdef CLEARANCE
+    vClear = aClear;
+    #endif
     #ifdef WARM
     vAlong = uv.y * g;
     #endif
     #ifdef CONDUIT_FOLD
     vFold = aFold;
+    #endif
+    #ifdef HOLES
+    vHole = aHole;
     #endif
     vec3 nrm = normal;
     #ifdef RELEASE
@@ -279,17 +361,41 @@ const VERTEX = /* glsl */ `
       float a1 = uLivingShape.z * pow(s, 1.2) * (1.0 + 0.9 * gc);
       float a2 = uLivingShape.w * s * s * s * (1.0 + 1.6 * gc);
       float D = a1 * sin(th1) + a2 * sin(th2);
+      #ifdef LIVING_SWELL
+      float swellU = 1.0 - u * u;
+      float swellS = sin(3.1416 * s);
+      D += uLivingSwell * swellS * swellU;
+      #endif
       float lobe = uLivingSize.z * s * s * s * pow(0.5 + 0.5 * cos(th1), uLivingForm.w) * (1.0 + uLivingForm.z * max(gc, 0.0));
       // (M3C: it cups, the sides coming forward away from the visitor, a shell.)
       float cup = uLivingForm.x * max(gc, 0.0) * uLivingForm.y * (u * u - 0.33) * s * halfW;
       p += nrm * (D + cup) + tV * (lobe - uLivingMove.y * gc * uv.y) - tU * (0.35 * uLivingMove.y * gc * (uv.x - uLivingMove.w));
       float dDdu = (a1 * cos(th1) * (3.1416 * uLivingShape.x + 2.79 * cos(3.1 * u + 1.3 * uLivingSize.w)) + a2 * cos(th2) * 3.1416 * uLivingShape.y) / halfW;
       float dDdv = (1.2 * a1 * sin(th1) + 3.0 * a2 * sin(th2)) / max(s, 0.05) / max(uLivingSize.y, 0.05);
+      #ifdef LIVING_SWELL
+      // (Its slopes, so its light follows the swell.)
+      dDdu += uLivingSwell * swellS * (-2.0 * u) / halfW;
+      dDdv += uLivingSwell * 3.1416 * cos(3.1416 * s) * swellU / max(uLivingSize.y, 0.05);
+      #endif
       nrm = normalize(nrm - tU * dDdu - tV * dDdv);
     }
     #endif
     #ifdef LIVING_TIP
     p += uLivingTip;
+    #endif
+    #if defined(SENSE) && !defined(SENSE_SOFT)
+    if (uSenseF.w != 0.0) {
+      // (E01 part 2) Its lower body drawn in across it (giving) or opened (taking up), most a little above its
+      // foot (a quarter of the way up the sheet, along it), the foot itself held where it is rooted; as built,
+      // before its posture bends it.
+      vec3 q = p - uBase;
+      vec2 across = vec2(-uLean.y, uLean.x);
+      float c = dot(q.xz, across);
+      float h = max(uv.y, 0.0) / max(uSenseAt.w, 0.05);
+      float wl = (h / 0.24) * exp(1.0 - h / 0.24);
+      p.xz -= across * c * uSenseF.w * wl;
+      p.y -= 0.06 * uSenseAt.w * max(uSenseF.w, 0.0) * wl;
+    }
     #endif
     #ifdef POSTURE
     if (uPosture.x != 0.0 || uPosture.z != 0.0) {
@@ -340,14 +446,17 @@ const VERTEX = /* glsl */ `
     }
     #endif
     #ifdef NOTICE
-    if (uNoticeCup.x != 0.0) {
+    if (uNoticeCup.x != 0.0 || uNoticeCup.z != 0.0) {
       // Each point's place across the sheet becomes an arc (LifecycleLayer
       // poseFilm is the same, for the encounter), less at the foot.
       vec3 q = p - uBase;
       vec2 across = vec2(-uLean.y, uLean.x);
       float a = dot(q.xz, uLean);
       float c = dot(q.xz, across);
-      float kk = uNoticeCup.x * (0.35 + 0.65 * clamp(q.y / max(uNoticeCup.y, 0.05), 0.0, 1.0));
+      float hq = clamp(q.y / max(uNoticeCup.y, 0.05), 0.0, 1.0);
+      // (B02f: z, a change of it from above, growing with the square of its height: its foot as it was.)
+      float kk = uNoticeCup.x * (0.35 + 0.65 * hq) + uNoticeCup.z * hq * hq;
+      kk = abs(kk) < 1e-4 ? (kk < 0.0 ? -1e-4 : 1e-4) : kk;
       float th = c * kk;
       float A = a + (1.0 - cos(th)) / kk;
       float C = sin(th) / kk;
@@ -389,7 +498,12 @@ const VERTEX = /* glsl */ `
       float f1 = 0.09 + 0.08 * fract(seed * 7.13);
       float f2 = 0.21 + 0.11 * fract(seed * 3.71);
       vec3 drift = vec3(sin(6.2832 * f1 * uTime + seed * 40.0), 0.35 * sin(6.2832 * f2 * uTime + seed * 17.0), cos(6.2832 * f1 * 0.83 * uTime + seed * 23.0));
+      #ifdef TENDRIL_CALM
+      // (E01's close: no tremble; the slow drift is its own.)
+      float shiver = 0.0;
+      #else
       float shiver = smoothstep(0.86, 1.0, sin(uTime * 0.21 + seed * 31.0)) * sin(uTime * 9.0 + seed * 13.0);
+      #endif
       vec3 ambient = drift * 0.065 * u * u + vec3(0.0, 0.01 * shiver * smoothstep(0.6, 1.0, u), 0.0);
       // Registering a stranger: it falls still, its outer part leans toward
       // them, and it reaches a little along its tip; its bulb lags.
@@ -422,12 +536,73 @@ const VERTEX = /* glsl */ `
     p += vec3(0.6, 0.1, 0.45) * sin(uTime * 0.19 + vPhase) * aSway * 0.045;
     #endif
 
+    #ifdef TRANSMIT
+    {
+      // Seen from further, a wider front, so it still reads as an event at 10-16 m.
+      float far = smoothstep(5.0, 15.0, length(cameraPosition - (modelMatrix * vec4(p, 1.0)).xyz));
+      // (Along a span its distances are conduction distances, half its length: its front as wide as elsewhere.)
+      float wdt = uTxC.y * (1.0 + 0.9 * far) * (aPathB.y > 1.5 ? 0.5 : 1.0);
+      float since = uTime - uTxA.x;
+      float dist = aPath.x;
+      float inT = uTxA.y >= 0.0 ? uTxA.z / uTxB.y : 0.0;
+      // In: from where it entered, along that entry's own path, toward the core.
+      float onIn = onRoute(aPath.y, uTxA.y) ? 1.0 : 0.0;
+      float rIn = uTxA.z - since * uTxB.y;
+      float xin = (dist - rIn) / wdt;
+      float fin = onIn * exp(-xin * xin) * step(0.0, since) * (1.0 - smoothstep(inT, inT + 0.35, since));
+      // What it has passed glows a moment behind it.
+      float tin = onIn * step(rIn, dist) * step(dist, uTxA.z + 0.4) * exp(-max(since - (uTxA.z - dist) / uTxB.y, 0.0) / uTxC.x);
+      // Gathered: the core fills, holds, and lets it go.
+      float tg = since - inT;
+      float gather = smoothstep(-0.35, 0.45, tg) * (1.0 - smoothstep(uTxB.z, uTxB.z + 1.3, tg));
+      float cg = gather * aPathB.x * (0.35 + 0.65 * exp(-dist / 0.8));
+      // Out: from the core along every path (redistributed), most toward the entry it is sent to, if any;
+      // weaker the further it has come, gone past the furthest growth.
+      float tout = tg - uTxB.z;
+      float rOut = tout * uTxB.w;
+      float xo = (dist - rOut) / (wdt * 1.3);
+      float toward = uTxA.w < 0.0 ? 1.0 : (onRoute(aPath.y, uTxA.w) ? 1.0 : 0.3);
+      float spent = (1.0 - 0.45 * clamp(dist / max(uTxC.w, 0.5), 0.0, 1.0)) * (1.0 - smoothstep(uTxC.w, uTxC.w + 1.0, rOut));
+      float fout = step(0.0, tout) * exp(-xo * xo) * toward * spent;
+      float tout2 = step(0.0, tout) * step(dist, rOut) * toward * spent * exp(-max(tout - dist / uTxB.w, 0.0) / uTxC.x);
+      float st = uTxB.x * step(0.0, since);
+      float front = st * max(fin, 0.8 * fout);
+      float trail = st * max(0.55 * tin, 0.28 * tout2);
+      float core = st * cg;
+      vTx = vec4(front, trail, core, tout > 0.0 ? xo : xin);
+      vPath = vec4(aPath.z, aPath.w, aPathB.x, dist);
+      vKind = aPathB.y;
+      // Where it entered, the moment it entered.
+      // (Squared by hand: pow() of a negative number is undefined, NaN on some GPUs.)
+      float de = (dist - uTxA.z) / 0.5;
+      vEntry = st * onIn * exp(-de * de) * exp(-since / 0.7);
+      // The tissue swells a little as it passes, more at junctions, and where it gathers.
+      p += nrm * uTxC.z * (front * (0.6 + 0.4 * aPath.w) + 0.8 * core);
+    }
+    #endif
+    #ifdef CUE
+    {
+      float f = clamp((aBirth.x - 0.04) / 0.62, 0.0, 1.0) * 31.0;
+      int i0 = int(floor(f));
+      int i1 = min(i0 + 1, 31);
+      float m = f - float(i0);
+      vCue = vec4(mix(uCue[i0], uCue[i1], m), mix(uCueRise[i0], uCueRise[i1], m), mix(uCueHist[i0], uCueHist[i1], m), f / 31.0);
+      // Drawn taut where the cue is: it fills a little along its normal, not at its free edges (they stay delicate).
+      p += nrm * uCueShape.x * vCue.x * (0.3 + 0.7 * aEdge);
+    }
+    #endif
     vec4 world = modelMatrix * vec4(p, 1.0);
     vWorld = world.xyz;
     vNormal = normalize(mat3(modelMatrix) * nrm);
     vUv = uv;
     vLook = aLook;
     vEdge = aEdge;
+    #ifdef CORE
+    vCore = aCore;
+    #endif
+    #if defined(SIGNAL) || defined(TRANSMIT)
+    vRim = aRim;
+    #endif
 
     vec4 mvPosition = viewMatrix * world;
     gl_Position = projectionMatrix * mvPosition;
@@ -480,6 +655,59 @@ const SHARED_UNIFORMS = /* glsl */ `
   uniform vec3 uTint;
   uniform float uGain;
   uniform float uEdgeGlow;
+  #ifdef SIGNAL
+  // Study 28I: a membrane that signals. At rest a thin film's colours only at grazing angles (uFilmBase);
+  // in an exchange a soft front travelling through the membrane from where it happened (uSignalA: origin,
+  // start time; uSignalB: strength, speed m/s, front width m, afterglow s), most at its rims, openings and
+  // stretched spans (vRim), then fading.
+  uniform vec4 uSignalA;
+  uniform vec4 uSignalB;
+  #endif
+  #if defined(SIGNAL) || defined(TRANSMIT)
+  varying float vRim;
+  uniform float uFilmBase;
+  uniform vec3 uSigOpalA;
+  uniform vec3 uSigOpalB;
+  uniform vec3 uSigOpalC;
+  uniform vec3 uSigWarm;
+  #endif
+  #ifdef TRANSMIT
+  // Study 28J (see the vertex shader): the front, what it passed, the core gathering, where from the front;
+  // row, junction, core, distance through the tissue; where it entered. uTxGain: how bright an exchange is.
+  varying vec4 vTx;
+  varying vec4 vPath;
+  varying float vEntry;
+  varying float vKind;
+  uniform float uTxGain;
+  // A thin film's colour (interference at three wavelengths) for its thickness in nm, seen at cosT inside it:
+  // gold, magenta, blue, turquoise, mint, yellow-green, pink, by thickness, as a soap film's or a comb jelly's.
+  vec3 thinFilm(float nm, float cosT) {
+    float opd = 2.0 * 1.36 * nm * cosT;
+    vec3 c = 0.5 + 0.5 * cos(6.28318 * opd / vec3(640.0, 540.0, 460.0) + vec3(0.0, 0.35, 0.7));
+    // Each colour at its full value, a little of white in it: luminous, never neon.
+    return mix(vec3(0.92), c / max(max(c.r, c.g), max(c.b, 0.2)), 0.8);
+  }
+  #endif
+  #ifdef CUE
+  // The Habitat's M4L (see the vertex shader): the cue here now, its front, and how much has passed here.
+  // uCueLook: how much denser it fills where the cue is, how bright its front's colours, how pearly where much
+  // has passed. Its colours an opal's (uCueOpalA–C, 28I's at rest).
+  varying vec4 vCue;
+  uniform vec4 uCueLook;
+  uniform vec3 uCueOpalA;
+  uniform vec3 uCueOpalB;
+  uniform vec3 uCueOpalC;
+  #endif
+  #ifdef CORE
+  // Study 28F: the form's core, lit from within (uCore: how much, 0 leaves it as without), in a thin film's
+  // colours at its edges (M3S's passage palette).
+  varying float vCore;
+  uniform float uCore;
+  uniform vec3 uCoreGlow;
+  uniform vec3 uCoreOpalA;
+  uniform vec3 uCoreOpalB;
+  uniform vec3 uCoreOpalC;
+  #endif
 
   varying vec3 vWorld;
   varying vec3 vNormal;
@@ -503,6 +731,11 @@ const SOLID_FRAGMENT = /* glsl */ `
   uniform float uFibre;
   uniform float uGrain;
   uniform float uBody;
+  #ifdef NEAR_DITHER
+  // E03: very near the eye (from x, gone, to y units, whole) it gives way as a fine dissolve fixed to the screen,
+  // rather than standing as a wall across the view.
+  uniform vec2 uNearDither;
+  #endif
 
   #include <common>
   #include <fog_pars_fragment>
@@ -510,6 +743,10 @@ const SOLID_FRAGMENT = /* glsl */ `
   ${WORLEY}
 
   void main() {
+    #ifdef NEAR_DITHER
+    float keep = smoothstep(uNearDither.x, uNearDither.y, length(cameraPosition - vWorld));
+    if (keep < 1.0 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > keep) discard;
+    #endif
     vec3 n = normalize(vNormal);
     if (!gl_FrontFacing) n = -n;
     vec3 v = normalize(cameraPosition - vWorld);
@@ -596,6 +833,12 @@ const SOLID_FRAGMENT = /* glsl */ `
 const FILM_FRAGMENT = /* glsl */ `
   ${SHARED_UNIFORMS}
   uniform float uOpenness;
+  #ifdef CLEARANCE
+  // E03: where a Bridgework strand passes through the sheet it opens round it (from x to y units), so the strand
+  // reads as passing through an opening, not as cutting the sheet.
+  varying float vClear;
+  uniform vec2 uClear;
+  #endif
   // Study 10 (lifecycle, dev flag only): an old contour fading. 1 everywhere else.
   uniform float uFade;
   uniform float uSpecular;
@@ -605,6 +848,10 @@ const FILM_FRAGMENT = /* glsl */ `
   uniform float uSpots;
   #ifdef ENCOUNTER
   varying float vStretch;
+  #endif
+  #ifdef STRUCTURE
+  // M4C: where its density shows fully (from, to), how much fuller, how much light it holds there.
+  uniform vec4 uStructure;
   #endif
   #ifdef STAIN
   // The Habitat's M1: the cue a resident has gathered from the air (a
@@ -631,11 +878,29 @@ const FILM_FRAGMENT = /* glsl */ `
   uniform vec3 uOpalB;
   uniform vec3 uOpalC;
   #endif
+  #ifdef HOLES
+  varying float vHole;
+  #endif
   #ifdef NEAR_FADE
   // The Habitat (first person): the back-lit rim light and the fold light
   // fade near the camera (from x to y units), where a curving sheet would
   // flare white and show its facets (docs/11-presence-study.md).
   uniform vec2 uNearFade;
+  #endif
+  #ifdef FAR_QUIET
+  // Study 34 (M5R): a sheet further off is quieter, as distance quiets a thing seen through air. From x to y
+  // units: its bright lines (free edges, lips, glints, folds, pulses) fall away by z, its broad rim light by
+  // half as much, the light it adds where sheets overlap by half as much; its tones draw together toward its own
+  // even body colour (a third of z); and its body fills by w, so it keeps its volume rather than thinning.
+  uniform vec4 uFarQuiet;
+  // Study 35: the pocket attended to (FAR_FOCUS) is spared it: centre, reach, how much.
+  uniform vec4 uFarFocus;
+  #endif
+  #ifdef EMBODY
+  // Study 35 (M5R2): a sheet's material presence from its own structure, not its overall opacity: fuller and a
+  // little milkier near its root (within x units of its foot, by y), where it folds (z, as a doubled sheet),
+  // and where the form made it thick (w).
+  uniform vec4 uEmbody;
   #endif
   #ifdef NEAR_ALPHA
   // The Habitat's M3R: a sheet close to the eye thins (to z of its opacity
@@ -651,6 +916,29 @@ const FILM_FRAGMENT = /* glsl */ `
   uniform vec4 uNotice;
   uniform vec4 uNoticeAt;
   uniform vec3 uNoticeTint;
+  #endif
+  #ifdef SENSE
+  // E01 part 2 (LifecycleLayer SENSE): what this resident perceives, as the simulation gathers it. A release's:
+  // toward where the cue is (xz), how far its dose has come toward letting go (0..1), its commitment (receding,
+  // then releasing: 0..1). A need's: toward the one calling, how far its need dose has come toward giving, how
+  // ready it is (standing with plenty and rested). Its foot and height. How the shimmers run (the release's up
+  // toward its crest, the need's down into its foot), the pulse of a gift, its lower body's draw.
+  uniform vec4 uSenseR;
+  uniform vec4 uSenseN;
+  uniform vec4 uSenseAt;
+  uniform vec4 uSenseF;
+  #endif
+  #ifdef CUE_ACK
+  // Study 39 (M5R2S, lib/signal.js): the cue's arrival at this resident, read
+  // from the commons. The side it arrived on (xz, unit, toward where the cue
+  // is), how much (0..1), how far across the sheet it has spread (0 at that
+  // side .. 1 at the far side); its foot and height; an opal's colours (the
+  // same as 02's where the cue passes through it, M4L's CUE).
+  uniform vec4 uAck;
+  uniform vec4 uAckAt;
+  uniform vec3 uAckOpalA;
+  uniform vec3 uAckOpalB;
+  uniform vec3 uAckOpalC;
   #endif
 
   #include <common>
@@ -668,6 +956,48 @@ const FILM_FRAGMENT = /* glsl */ `
   // surface it has come, its light, and how much denser it makes the sheet.
   uniform vec4 uGrow;
   varying float vAlong;
+  #ifdef CIRCULATION
+  // B02: the circulation's own matter in the body (b01i's mineral): how much of what is drawn is B's matter rather than
+  // A's (x), how settled it is (y, 0 taking it in .. 1 assimilated), its pearlescence (z), its own phase (w); and its
+  // colours: champagne veils, violet inclusions, an ivory pearl.
+  uniform vec4 uCirc;
+  uniform vec3 uCircA;
+  uniform vec3 uCircB;
+  uniform vec3 uCircC;
+  #ifdef CIRC_BLOOM
+  // B02b: an exchange's bloom (how strong, its centre and radius along the sheet from the foot in m, how warm: 1 the
+  // matter's own, 0 settled to pearl); its layers' drift, the sheet's length (m), how quiet it is held (dormant);
+  // waking's (how strong, its front and edge along the sheet, m). Its colours: a warm core, a lilac and a moonstone
+  // sheen.
+  uniform vec4 uBloom;
+  uniform vec4 uBloomS;
+  uniform vec4 uWake;
+  uniform vec3 uBloomCore;
+  uniform vec3 uBloomLilac;
+  uniform vec3 uBloomSheen;
+  #if defined(BLOOM_FRONT) || defined(BLOOM_SOFT)
+  // B02c: assimilation diffusing (how strong, its margin and width along the sheet from the foot in m, how far taken
+  // in: 0 its richness .. 1 the sheet's own); giving converging (how strong, its margin, how gathered at the foot, how
+  // far settled back). B02d: assimilation permeating (its warmth, how far it has reached and its edge's width in m, the
+  // fullness it leaves); giving gathering (its warmth, how far the region still reaches, how gathered at the foot, the
+  // fullness settling back).
+  uniform vec4 uDiff;
+  uniform vec4 uConv;
+  #endif
+  #ifdef BLOOM_FRONT
+  // (B02c's softer violet and mauve between its layers.)
+  uniform vec3 uBloomVio;
+  uniform vec3 uBloomMauve;
+  // Its material at a point: amber in its layers, champagne between; the inner layer's smoky violet beneath; mauve
+  // inclusions (the transmission's matter, softened).
+  vec3 bloomColour(float layer, float inner, float incl) {
+    vec3 c = mix(uCircA, uBloomCore, layer);
+    c = mix(c, uBloomVio, 0.45 * (1.0 - inner) * (1.0 - 0.6 * layer));
+    return mix(c, uBloomMauve, 0.55 * incl * (1.0 - layer));
+  }
+  #endif
+  #endif
+  #endif
   #endif
   #ifdef CONDUIT_FOLD
   // The fold's matter: its colour, and how far it has moved along the fold.
@@ -712,6 +1042,12 @@ const FILM_FRAGMENT = /* glsl */ `
     if (wl.x < 0.3 * smoothstep(0.45, 1.0, gone) * step(wl.y, 0.6) * (0.5 + 0.5 * fract(wl.y * 5.17)) * margin) discard;
     #endif
     if (w.x < r) discard;
+    #ifdef HOLES
+    // Study 28: an opening or the outline cuts the sheet, and its rim holds
+    // light as a free edge does.
+    if (vHole < 0.0) discard;
+    float holeLip = 1.0 - smoothstep(0.0, 0.07, vHole);
+    #endif
     float lip = r > 0.0 ? (1.0 - smoothstep(r, r + 0.05, w.x)) * smoothstep(0.12, 0.3, r) : 0.0;
     // Thin spots: the closed membrane's pores, lighter rather than dark.
     float thinSpot = (1.0 - smoothstep(0.08, 0.16, w.x)) * step(w.y, 0.7) * (1.0 - lace) * step(0.001, vLook.w) * margin * uSpots;
@@ -734,7 +1070,17 @@ const FILM_FRAGMENT = /* glsl */ `
     toward *= nearK;
     #endif
     float edge = 1.0 - smoothstep(0.0, 0.35, vEdge);
-    vec3 emit = uBright * (fres * (0.14 + 0.36 * toward) + lip * 0.16 + edge * uEdgeGlow + thinSpot * 0.05);
+    // (Study 34: none nearby; more further off, with farQuiet.)
+    float quiet = 0.0;
+    float qk = 0.0;
+    #ifdef FAR_QUIET
+    quiet = smoothstep(uFarQuiet.x, uFarQuiet.y, length(cameraPosition - vWorld));
+    quiet *= 1.0 - uFarFocus.w * (1.0 - smoothstep(uFarFocus.z, uFarFocus.z + 4.0, length(vWorld.xz - uFarFocus.xy)));
+    qk = uFarQuiet.z * quiet;
+    #endif
+    float lines = 1.0 - qk;
+    float rimK = 1.0 - 0.5 * qk;
+    vec3 emit = uBright * (fres * (0.14 + 0.36 * toward) * rimK + (lip * 0.16 + edge * uEdgeGlow + thinSpot * 0.05) * lines);
     // Light held inside the sheet, strongest face-on, so a membrane glows
     // as a surface rather than only at its outline.
     emit += uTint * 0.11 * (1.0 - 0.5 * fres);
@@ -744,13 +1090,22 @@ const FILM_FRAGMENT = /* glsl */ `
       pow(0.5 + 0.5 * sin(vUv.y * 1.3 - uTime * 0.45), 14.0),
       0.8 * pow(0.5 + 0.5 * sin(vUv.y * 0.47 + uTime * 0.21 + 1.7), 20.0)
     );
+    flow *= lines;
     emit += uBright * flow * 0.55;
     emit *= uGain;
     // Wet highlight on membranes; a sharper glint on the shards.
-    float spec = pow(max(dot(n, normalize(uLightDir + v)), 0.0), 28.0);
+    float spec = pow(max(dot(n, normalize(uLightDir + v)), 0.0), 28.0) * lines;
     emit += uBright * spec * uSpecular;
     float breath = 0.7 + 0.3 * sin(uTime * 0.45 + vPhase * 6.0);
     emit += uMint * vLook.y * uGlow * breath * 0.6 * (0.4 + 0.6 * fres);
+    #ifdef FAR_QUIET
+    // Its tones drawn together toward the sheet's own even colour, lit and glowing as on average.
+    {
+      float even = qk / 3.0;
+      lit = mix(lit, mix(uMid, uTint, 0.75) * (ambient * 0.8 + uLightColor * 0.3), even);
+      emit = mix(emit, (uTint * 0.11 + uBright * 0.1) * uGain, even);
+    }
+    #endif
 
     // Lips and glints only where the film is present at all, so a skirt
     // fading into the ground does not leave its rim drawn in highlights.
@@ -769,10 +1124,22 @@ const FILM_FRAGMENT = /* glsl */ `
     #ifdef NEAR_FADE
     fold *= nearK;
     #endif
+    fold *= lines;
     #ifdef CONDUIT_FOLD
     // The fold's lofted mesh shows this per-triangle measure as facets; its
     // roll is lit along its lip instead (aEdge).
     fold = 0.0;
+    #endif
+    #ifdef TRANSMIT
+    // (Study 28J: so does a thin shell's tight crest: triangular flecks.)
+    fold = 0.0;
+    #endif
+    #if defined(CORE) || defined(DENSE)
+    // Study 28F and 28G: a body of chambers (or a porous membrane) has many surfaces, one behind another,
+    // and its mesh's facets read as folds: there the ground's light, risen into every one, sparkled white.
+    // Each holds less of it.
+    fold *= 0.15;
+    rise *= 0.45;
     #endif
     vec3 held = tone * (rise * (0.03 + 0.13 * fres) + fold * (0.02 + 0.08 * acc.r));
     #ifdef CONDUIT_FOLD
@@ -797,14 +1164,227 @@ const FILM_FRAGMENT = /* glsl */ `
     float reach = uGrow.y * (0.8 + 0.25 * sin(vUv.x * 11.0 + 1.3) + 0.15 * sin(vUv.x * 27.0 + 0.4));
     float along = vAlong / max(reach, 1e-3);
     float front = exp(-pow((along - 0.78) / 0.2, 2.0));
+    #ifdef CIRCULATION
+    // B02: B's matter embedded in the membrane, not lit on it: champagne veils and violet inclusions varying along and
+    // across the sheet (as in the transmission), a faint pearlescence turning with the angle, and the sheet a little
+    // fuller where it is. Its front stays soft (no band climbing the sheet), and as it is assimilated it spreads thinner
+    // and turns pearl. A's matter keeps the warm accent, in proportion.
+    float gb = uGrow.x * (0.75 * (1.0 - smoothstep(0.5, 1.0, along)) + mix(0.3, 0.08, uCirc.x) * front) * presence;
+    float gbm = gb * uCirc.x;
+    float gbw = gb - gbm;
+    lit = warmed(lit, gbw);
+    emit = warmed(emit, gbw) + uWarmTint * gbw * uGrow.z;
+    float vein = 0.5 + 0.5 * sin(vUv.x * 17.0 + vAlong * 9.0 + 1.7 * sin(vUv.x * 5.0 + vAlong * 3.0 + uCirc.w));
+    float incl = smoothstep(0.6, 0.92, 0.5 + 0.5 * sin(vUv.x * 23.0 - vAlong * 13.0 + 2.0 * sin(vAlong * 4.0 + vUv.x * 7.0 + 1.3 * uCirc.w)));
+    float pearl = uCirc.z * (0.5 + 0.5 * sin(fres * 9.0 + vUv.x * 6.0 + vAlong * 4.0 + uCirc.w));
+    vec3 mineral = mix(mix(uCircA, uCircC, 0.4 * vein + 0.45 * uCirc.y), uCircB, 0.75 * incl * (1.0 - 0.5 * uCirc.y));
+    mineral = mix(mineral, uCircC, 0.3 * pearl);
+    // (Carried at the body's own brightness, so only its hue can show it: given more weight than the warm accent's, or
+    // on the pale membrane it hardly read.)
+    float mw = clamp(1.5 * gbm, 0.0, 0.92);
+    // (Its colour carried at the body's own brightness, a little deeper where an inclusion is: embedded, not glowing.)
+    lit = mix(lit, mineral * (warmLuma(lit) / warmLuma(mineral)) * (1.0 - 0.22 * incl), mw);
+    emit = mix(emit, mineral * (warmLuma(emit) / warmLuma(mineral)), mw) + mineral * gbm * uGrow.z;
+    #else
     float gb = uGrow.x * (0.75 * (1.0 - smoothstep(0.5, 1.0, along)) + 0.3 * front) * presence;
     lit = warmed(lit, gb);
     emit = warmed(emit, gb) + uWarmTint * gb * uGrow.z;
     #endif
-    float alpha = vLook.z * (0.45 + 0.75 * fres) + (lip * 0.2 + spec * uSpecular * 0.5) * presence + edge * uEdgeGlow * 1.3 + flow * 0.35;
+    #endif
+    float alpha = vLook.z * (0.45 + 0.75 * fres) + (lip * 0.2 * lines + spec * uSpecular * 0.5) * presence + edge * uEdgeGlow * 1.3 * lines + flow * 0.35;
+    #ifdef FAR_QUIET
+    // (Its body fuller as its lines fall away: it keeps its volume.)
+    alpha += uFarQuiet.w * quiet * vLook.z;
+    #endif
+    #ifdef EMBODY
+    {
+      // Rooted: fuller where it leaves the ground; folded: a doubled sheet is denser; thick: as the form made it.
+      // Denser reads as more of the sheet's own pale, milky tint, less of what lies behind it: not darker (a
+      // darker, dimmer sheet read as thinner against the pale ground), and its own light kept.
+      float root = exp(-max(vAbove, 0.0) / uEmbody.x) * presence;
+      float folded = smoothstep(2.5, 8.0, curve) * presence;
+      #if defined(CORE) || defined(DENSE)
+      folded *= 0.3;
+      #endif
+      #if defined(TRANSMIT) || defined(CONDUIT_FOLD)
+      folded = 0.0;
+      #endif
+      float thick = smoothstep(0.3, 1.0, vLook.x) * presence;
+      float dense = uEmbody.y * root + uEmbody.z * folded + uEmbody.w * thick;
+      alpha += dense;
+      lit = mix(lit, uTint * 0.92, clamp(1.2 * dense, 0.0, 0.4));
+    }
+    #endif
+    #ifdef STRUCTURE
+    // M4C: fuller where its tissue carries (where the form made it denser: its joins, gathered connections and
+    // tension, its foot), and holding a little light there; its free surfaces as they were.
+    {
+      float carry = smoothstep(uStructure.x, uStructure.y, vLook.z) * presence;
+      alpha += uStructure.z * carry * (0.55 + 0.45 * fres);
+      emit += uTint * uStructure.w * carry;
+    }
+    #endif
     #ifdef RELEASE
     // Thinner where its films have come away.
     alpha *= 1.0 - 0.55 * gone;
+    #endif
+    #ifdef HOLES
+    alpha += 0.24 * holeLip;
+    emit += uBright * 0.16 * holeLip;
+    #endif
+    #ifdef SIGNAL
+    {
+      // The thin film, in M3S's passage colours, at the sheet's own brightness (never brighter than it).
+      float lum = dot(lit + emit, vec3(0.3, 0.5, 0.2));
+      // The front: how far it has spread from where the exchange happened, and where this point is from it.
+      float since = uTime - uSignalA.w;
+      float d = length(vWorld - uSignalA.xyz);
+      float front = since * uSignalB.y;
+      float x = (d - front) / uSignalB.z;
+      float at = exp(-x * x);
+      // Behind the front, a short afterglow, gone in a second or two.
+      float after = d < front ? exp(-max(since - d / uSignalB.y, 0.0) / uSignalB.w) : 0.0;
+      float act = uSignalB.x * step(0.0, since) * (at + 0.4 * after) * (0.3 + 0.7 * vRim) * presence;
+      // Its colours shift as it passes (the phase carried by the front), and a little with the angle.
+      float ph = fract(0.85 * (1.0 - facing) + 0.25 * vUv.y + 0.015 * uTime + 0.35 * clamp(x, -2.0, 2.0) * act);
+      vec3 opal = ph < 0.5 ? mix(uSigOpalA, uSigOpalB, smoothstep(0.0, 0.5, ph)) : mix(uSigOpalB, uSigOpalC, smoothstep(0.5, 1.0, ph));
+      // In an exchange the colours deepen (more saturated, never brighter: held at the sheet's brightness).
+      float ol = dot(opal, vec3(0.3, 0.5, 0.2));
+      opal = mix(opal, clamp(mix(vec3(ol), opal, 1.9), 0.0, 1.0), clamp(act, 0.0, 1.0));
+      vec3 hue = opal * (lum / max(dot(opal, vec3(0.3, 0.5, 0.2)), 1e-3));
+      // Where matter is actually crossing (the front's leading edge only), a pale champagne, gone as it passes.
+      float xl = (x - 0.25) / 0.35;
+      float lead = exp(-xl * xl) * act;
+      vec3 warm = uSigWarm * (lum / max(dot(uSigWarm, vec3(0.3, 0.5, 0.2)), 1e-3));
+      float base = uFilmBase * pow(fres, 1.6) * presence;
+      float k = clamp(base + act * (0.7 + 0.3 * fres), 0.0, 0.9);
+      lit = mix(lit, hue, 0.8 * k);
+      lit = mix(lit, warm, 0.3 * lead);
+      emit = mix(emit, hue * 0.35, 0.45 * k) + opal * 0.08 * act;
+      alpha += 0.07 * act;
+    }
+    #endif
+    #ifdef TRANSMIT
+    vec3 txAdd = vec3(0.0);
+    {
+      // At rest, as 28I's: a thin film's colours only at grazing angles, at the sheet's own brightness.
+      float lum = dot(lit + emit, vec3(0.3, 0.5, 0.2));
+      float ph0 = fract(0.85 * (1.0 - facing) + 0.25 * vUv.y + 0.015 * uTime);
+      vec3 opal = ph0 < 0.5 ? mix(uSigOpalA, uSigOpalB, smoothstep(0.0, 0.5, ph0)) : mix(uSigOpalB, uSigOpalC, smoothstep(0.5, 1.0, ph0));
+      vec3 hue0 = opal * (lum / max(dot(opal, vec3(0.3, 0.5, 0.2)), 1e-3));
+      float base = uFilmBase * pow(fres, 1.6) * presence;
+      lit = mix(lit, hue0, 0.8 * base);
+      emit = mix(emit, hue0 * 0.35, 0.45 * base);
+
+      // An exchange: light carried in the tissue, its own (added, not hidden by the sheet's transparency).
+      float front = vTx.x;
+      float trail = vTx.y;
+      float gath = vTx.z;
+      float A = (front + 0.6 * trail) * (0.55 + 0.6 * vRim) * presence;
+      float C = gath * presence;
+      if (A + C > 0.003) {
+        float far = smoothstep(5.0, 15.0, length(cameraPosition - vWorld));
+        float cosT = sqrt(1.0 - (1.0 - facing * facing) / (1.36 * 1.36));
+        // Rows along the tissue (across a web or span; a body's meridians): soft, and wavering a little as they
+        // go, so they read as filaments of light in a liquid rather than ruled lines. Wider with distance, by the
+        // pixel's own distance (smooth: a screen derivative of the per-triangle path data showed as triangular
+        // flecks). At junctions, where two parts' rows meet without matching, they give way to the glow.
+        float row = vPath.x + 0.22 * sin(vPath.w * 2.1 + uTime * 0.55) + 0.12 * sin(vPath.w * 4.7 - uTime * 0.8 + vPath.x * 1.3);
+        float rd = abs(row - floor(row + 0.5));
+        float sN = 0.12 * (1.0 + 1.3 * far);
+        // (A span's rows keep to fractions of its width, so where it narrows into the core they gather to a point:
+        // there they give way too.)
+        float foot = vKind > 1.5 ? smoothstep(0.45, 1.1, vPath.w) : 1.0;
+        // (So do a body's meridians where they meet, at its poles.)
+        foot *= vKind < 0.95 ? smoothstep(0.3, 0.75, vKind / 0.9) : 1.0;
+        float narrow = exp(-(rd * rd) / (sN * sN)) * (0.12 / sN) * (1.0 - 0.85 * vPath.y) * foot;
+        float sB = 0.32 * (1.0 + 0.6 * far);
+        float broad = exp(-(rd * rd) / (sB * sB)) * (1.0 - 0.5 * vPath.y);
+        // Along each row the light flows in soft swells (the comb's beating, as a travelling wave), not in plates:
+        // plates, all one size and evenly spaced across evenly spaced rows, read as a grid of pixels.
+        float wave = vPath.w * 4.6 - uTime * 3.2 + row * 0.5;
+        float sw = 0.5 + 0.5 * sin(wave);
+        float beat = sw * sw * (3.0 - 2.0 * sw);
+        // A wet surface: slow ripples moving over it tilt the light into small bright highlights.
+        vec3 q = vWorld * 9.0;
+        vec3 rip = vec3(sin(q.x * 1.3 + q.z * 0.7 + uTime * 1.9), sin(q.y * 1.7 - q.x * 0.6 + uTime * 1.3), sin(q.z * 1.1 + q.y * 0.9 - uTime * 2.3));
+        rip += 0.6 * vec3(sin(q.z * 3.1 - q.y * 1.9 + uTime * 3.1), sin(q.x * 2.7 + q.z * 2.2 - uTime * 2.6), sin(q.y * 3.3 - q.x * 1.4 + uTime * 2.9));
+        vec3 n2 = normalize(n + 0.16 * (A + C) * rip);
+        vec3 rf = reflect(-v, n2);
+        float glint = pow(max(dot(rf, uLightDir), 0.0), 140.0) * 2.6 + pow(max(rf.y, 0.0), 40.0) * 0.05;
+        // The film's thickness: the beating, where the front is (it thickens as it passes), and a slow drift in
+        // space itself (continuous across the tissue, so the colours flow rather than sit in rows); a second,
+        // deeper layer thicker, its colours different (depth within the tissue).
+        float nm = 330.0 + 120.0 * sin(wave * 0.5) + 110.0 * clamp(vTx.w, -2.0, 2.0) + 70.0 * sin(dot(vWorld, vec3(2.3, 1.1, 1.7)) + uTime * 0.5) + 45.0 * sin(dot(vWorld, vec3(-1.3, 2.9, 0.8)) * 1.6 - uTime * 0.8);
+        vec3 film1 = thinFilm(nm, cosT);
+        vec3 film2 = thinFilm(nm * 1.45 + 80.0, mix(cosT, 1.0, 0.5));
+        float J = vPath.y;
+        // Up close, the rows and highlights (bright, and thin); from further, the glow they make (wider,
+        // a little brighter). Light over whole areas is kept low: it adds up through every layer of the tissue.
+        vec3 light = film1 * (narrow * (0.3 + 1.0 * beat) * 0.9 + broad * 0.14) * A;
+        light += film2 * (0.08 + 0.24 * far) * (front * (1.0 + 1.2 * J) + 0.35 * trail) * (0.55 + 0.6 * vRim) * presence;
+        light += mix(vec3(1.0), film1, 0.75) * glint * (A + 0.6 * C);
+        // Gathered in the core: its meridians lit, and a fuller light in it, warm at its heart.
+        light += (film1 * (narrow * 1.1 + broad * 0.12) * (0.5 + 0.8 * beat) + mix(film2, uSigWarm, 0.45) * 0.1) * C;
+        // Where matter crossed in: champagne, a moment.
+        light += uSigWarm * vEntry * 0.35 * presence;
+        txAdd = light * uTxGain * (1.0 + 1.0 * far);
+        // The tissue itself takes the colour, and fills (denser where the light is).
+        vec3 hue = film1 * max(lum, 0.35);
+        lit = mix(lit, hue, clamp(0.25 * A + 0.2 * C, 0.0, 0.45));
+        alpha += 0.12 * front * presence + 0.05 * trail * presence + 0.1 * C + 0.15 * vEntry * presence;
+      }
+    }
+    #endif
+    #ifdef CUE
+    vec3 cueAdd = vec3(0.0);
+    {
+      float k = vCue.x;
+      float front = vCue.y;
+      float hist = vCue.z;
+      float lum = dot(lit + emit, vec3(0.3, 0.5, 0.2));
+      // Where much has passed over the world's life: a pearl at grazing angles, at the sheet's own brightness
+      // (a quiet record, there whether or not the cue is passing now).
+      float ph = fract(0.85 * (1.0 - facing) + 0.02 * uTime);
+      vec3 opal = ph < 0.5 ? mix(uCueOpalA, uCueOpalB, ph * 2.0) : mix(uCueOpalB, uCueOpalC, ph * 2.0 - 1.0);
+      vec3 pearlHue = opal * (lum / max(dot(opal, vec3(0.3, 0.5, 0.2)), 1e-3));
+      lit = mix(lit, pearlHue, uCueLook.z * hist * pow(fres, 1.4) * presence);
+      // Where the cue is now: the tissue fills a little (denser, a little brighter), as a held breath, and takes
+      // an opal's soft colours (28I's at rest: pearl, lilac, a cool aqua), most at grazing angles, flowing along
+      // it downwind as the air carries the cue through it; where it is arriving (its front), a little more. Kept
+      // quiet: its light adds up through every layer of the tissue.
+      float sig = clamp(k + 0.5 * front, 0.0, 1.0);
+      alpha += uCueLook.x * k * presence;
+      emit += lit * 0.1 * k * presence;
+      if (sig > 0.003) {
+        float far = smoothstep(5.0, 15.0, length(cameraPosition - vWorld));
+        float graze = 0.3 + 0.7 * fres;
+        float flow = fract(vCue.w * 3.2 - uTime * 0.07 + 0.55 * (1.0 - facing) + 0.08 * sin(dot(vWorld, vec3(1.3, 0.7, 1.1)) + uTime * 0.3));
+        vec3 op = flow < 0.5 ? mix(uCueOpalA, uCueOpalB, flow * 2.0) : mix(uCueOpalB, uCueOpalC, flow * 2.0 - 1.0);
+        vec3 hue = op * (max(lum, 0.3) / max(dot(op, vec3(0.3, 0.5, 0.2)), 1e-3));
+        lit = mix(lit, hue, clamp(0.55 * sig * graze, 0.0, 0.5) * presence);
+        cueAdd = op * sig * graze * presence * uCueLook.y * (1.0 + 0.6 * far);
+      }
+    }
+    #endif
+    #ifdef CORE
+    // Study 28F: a living core where matter has gathered. Denser, and lit from within most where it is
+    // seen face-on (depth, not rim), breathing slowly; at its edges a thin film's colours, at the sheet's own
+    // brightness, a share of it. Elsewhere (vCore 0) the film is as it was.
+    {
+      float c = vCore * uCore * presence;
+      float pulse = 0.82 + 0.18 * sin(uTime * 0.55 + vWorld.x * 0.8 + vWorld.z * 0.6);
+      float inner = c * (0.5 + 0.5 * facing);
+      emit += uCoreGlow * inner * 0.08 * pulse;
+      alpha += inner * 0.05;
+      float ph = fract(0.9 * (1.0 - facing) + 0.3 * vUv.y + 0.012 * uTime);
+      vec3 opal = ph < 0.5 ? mix(uCoreOpalA, uCoreOpalB, smoothstep(0.0, 0.5, ph)) : mix(uCoreOpalB, uCoreOpalC, smoothstep(0.5, 1.0, ph));
+      float lum = dot(lit + emit, vec3(0.3, 0.5, 0.2));
+      vec3 hue = opal * (lum / max(dot(opal, vec3(0.3, 0.5, 0.2)), 1e-3));
+      float k = c * (0.2 + 0.6 * fres) * 0.45;
+      lit = mix(lit, hue, k);
+      emit = mix(emit, hue * 0.35, k * 0.5);
+    }
     #endif
     #ifdef PASSAGE
     // The thin film's colours: pearl through rose-lilac to a pale aqua, by
@@ -844,6 +1424,342 @@ const FILM_FRAGMENT = /* glsl */ `
       emit = mix(emit, hue * 0.2, k * 0.6);
     }
     #endif
+    #ifdef CUE_ACK
+    // The cue's arrival, registered: information, not an act. As 02 holds the
+    // cue passing through it (M4L's CUE), the film holds a breath where the
+    // cue has reached it: a little denser, an opal's soft colours most at
+    // grazing angles, spreading from the side it came on across the sheet,
+    // and let go. No change of posture (that is only ever the simulation's:
+    // letting go, turning), and nothing warm (that is only matter).
+    if (uAck.z > 0.0) {
+      vec2 off = vWorld.xz - uAckAt.xz;
+      float side = dot(off, uAck.xy) / (length(off) + 0.12);
+      float up = clamp((vWorld.y - uAckAt.y) / max(uAckAt.w, 0.05), 0.0, 1.0);
+      float across = 0.5 - 0.5 * side + 0.15 * up;
+      float reached = 1.0 - smoothstep(uAck.w - 0.12, uAck.w + 0.04, across);
+      float band = exp(-pow((across - uAck.w) / 0.16, 2.0));
+      float k = uAck.z * presence * (0.55 * reached + 0.45 * band);
+      float lum = dot(lit + emit, vec3(0.3, 0.5, 0.2));
+      float ph = fract(0.85 * (1.0 - facing) + 0.6 * across + 0.05 * uTime);
+      vec3 op = ph < 0.5 ? mix(uAckOpalA, uAckOpalB, ph * 2.0) : mix(uAckOpalB, uAckOpalC, ph * 2.0 - 1.0);
+      vec3 hue = op * (max(lum, 0.3) / max(dot(op, vec3(0.3, 0.5, 0.2)), 1e-3));
+      float graze = 0.45 + 0.55 * fres;
+      lit = mix(lit, hue, clamp(0.95 * k * graze, 0.0, 0.7));
+      alpha += 0.16 * k;
+      emit += op * 0.1 * band * uAck.z * graze * presence;
+    }
+    #endif
+    #if defined(SENSE) && !defined(SENSE_SOFT)
+    // (E01 part 2) Perception: as a comb jelly's rows, a fine chromatic shimmer in a part of the membrane, the rest
+    // its own material (Study 28J's rows and beating, here on a resident's sheet: rows up it, from its foot to its
+    // crest, about 7 cm apart). As 28J's, the light is the tissue's own, added rather than blended (so the sheet's
+    // transparency does not swallow it), and its colour turns with the angle it is seen at, as an iridescence does;
+    // the tissue itself only takes a little of the colour. A release's in its upper body toward the cue, cool
+    // (lilac, ice, silver), its beating running up toward the crest and the air; a need's in its lower body toward
+    // the one calling, warm (rose, mauve, pearl), running down into its foot. Each spreads with its commitment or
+    // readiness, and rises and fades as the simulation's gathering does: never a flash.
+    vec3 senseAdd = vec3(0.0);
+    if (uSenseR.z + uSenseN.z > 0.002) {
+      vec2 off = vWorld.xz - uSenseAt.xz;
+      // (How far up the sheet, along it: its upper body stays its upper body as it curls and bows.)
+      float up = clamp(vUv.y / max(uSenseAt.w, 0.05), 0.0, 1.0);
+      float lum = dot(lit + emit, vec3(0.3, 0.5, 0.2));
+      float farS = smoothstep(4.0, 14.0, length(cameraPosition - vWorld));
+      // Rows up the sheet, wavering a little as they go; wider with distance, as 28J's.
+      float row = vUv.x / 0.07 + 0.25 * sin(vUv.y * 9.0 + uTime * 0.6) + 0.12 * sin(vUv.y * 21.0 - uTime * 0.9 + vUv.x * 13.0);
+      float rd = abs(row - floor(row + 0.5));
+      float sN = 0.12 * (1.0 + 1.3 * farS);
+      float narrow = exp(-(rd * rd) / (sN * sN)) * (0.12 / sN);
+      float sB = 0.32 * (1.0 + 0.6 * farS);
+      float broad = exp(-(rd * rd) / (sB * sB));
+      float graze = 0.55 + 0.45 * fres;
+      float turn = 2.6 * (1.0 - facing);
+      if (uSenseR.z > 0.002) {
+        float side = dot(off, uSenseR.xy) / (length(off) + 0.12);
+        float spread = mix(0.2, 0.48, uSenseR.w);
+        float centre = mix(0.74, 0.62, uSenseR.w);
+        float reg = (1.0 - smoothstep(0.45 * spread, spread, abs(up - centre))) * smoothstep(-0.25 - 1.2 * uSenseR.w, 0.55 - 0.4 * uSenseR.w, side);
+        // (Each row beating in its own time, as a comb jelly's rows do: one wave across the rows read as stripes.)
+        float wave = vUv.y * 14.0 - uTime * (2.4 + 1.4 * uSenseF.x) + floor(row + 0.5) * 2.3 + row * 0.4;
+        float sw = 0.5 + 0.5 * sin(wave);
+        float beat = sw * sw * (3.0 - 2.0 * sw);
+        float k = uSenseR.z * reg * presence;
+        float ph = 0.5 + 0.5 * sin(wave * 0.5 + row * 1.3 + up * 4.0 + turn);
+        // (Mostly ice between lilac and silver: on a pale lavender sheet with white rims, silver alone reads only as
+        // brighter.)
+        ph = 0.12 + 0.72 * ph;
+        vec3 pal = ph < 0.5 ? mix(vec3(0.7, 0.62, 1.0), vec3(0.48, 0.8, 1.0), ph * 2.0) : mix(vec3(0.48, 0.8, 1.0), vec3(0.84, 0.92, 1.0), ph * 2.0 - 1.0);
+        senseAdd += pal * (narrow * (0.22 + 0.95 * beat) * 0.9 + broad * (0.1 + 0.16 * farS)) * k * graze;
+        lit = mix(lit, pal * max(lum, 0.32), clamp(0.22 * k * broad, 0.0, 0.3));
+        alpha += 0.04 * k * broad;
+      }
+      if (uSenseN.z > 0.002) {
+        float side = dot(off, uSenseN.xy) / (length(off) + 0.12);
+        float spread = mix(0.17, 0.34, uSenseN.w);
+        float centre = mix(0.26, 0.2, uSenseN.w);
+        float reg = (1.0 - smoothstep(0.45 * spread, spread, abs(up - centre))) * smoothstep(-0.25 - 1.0 * uSenseN.w, 0.55 - 0.35 * uSenseN.w, side);
+        float wave = vUv.y * 14.0 + uTime * (2.0 + 2.2 * uSenseF.y) + floor(row + 0.5) * 2.3 + row * 0.4;
+        float sw = 0.5 + 0.5 * sin(wave);
+        float beat = sw * sw * (3.0 - 2.0 * sw);
+        float k = uSenseN.z * reg * presence;
+        float ph = 0.5 + 0.5 * sin(wave * 0.5 + row * 1.3 + up * 4.0 + turn);
+        vec3 pal = ph < 0.5 ? mix(vec3(1.0, 0.64, 0.8), vec3(0.84, 0.6, 0.96), ph * 2.0) : mix(vec3(0.84, 0.6, 0.96), vec3(1.0, 0.93, 0.96), ph * 2.0 - 1.0);
+        senseAdd += pal * (narrow * (0.22 + 0.95 * beat) * 0.75 + broad * (0.08 + 0.14 * farS)) * k * graze;
+        lit = mix(lit, pal * max(lum, 0.32), clamp(0.22 * k * broad, 0.0, 0.3));
+        alpha += 0.04 * k * broad;
+      }
+    }
+    #endif
+    #ifdef SENSE_SOFT
+    // (E01 part 2, refined) Perception as a quality of the membrane itself. Where the simulation has a resident
+    // reading a cue, part of its sheet turns faintly pearlescent, its colour shifting with the angle it is seen at, as
+    // a comb jelly's does (its optics, not its rows), and is a little fuller there, as tissue that has taken something
+    // in. A release's in its upper body toward the cue, cool (lilac, ice, silver); a need's in its lower body toward
+    // the one calling, warm (rose, mauve, pearl). No pattern of its own: its edge is uneven and slow, nothing scans or
+    // repeats, and the rest of the sheet is its own material. (LifecycleLayer SENSE, its soft sense.)
+    vec3 senseAdd = vec3(0.0);
+    if (uSenseR.z + uSenseN.z > 0.002) {
+      vec2 off = vWorld.xz - uSenseAt.xz;
+      // (How far up the sheet, along it: its upper body stays its upper body as it curls and bows.)
+      float up = clamp(vUv.y / max(uSenseAt.w, 0.05), 0.0, 1.0);
+      float lum = dot(lit + emit, vec3(0.3, 0.5, 0.2));
+      // Broad and slow, in the sheet's own metres: an uneven edge, never bars.
+      float wob = 0.5 * sin(vUv.x * 5.3 + vUv.y * 3.1 + uTime * 0.09) + 0.35 * sin(vUv.x * -2.9 + vUv.y * 6.7 - uTime * 0.06 + 1.7);
+      float graze = 0.3 + 0.7 * fres;
+      float turn = 1.0 - facing;
+      if (uSenseR.z > 0.002) {
+        float side = dot(off, uSenseR.xy) / (length(off) + 0.12);
+        float dd = abs(up - 0.68) / mix(0.2, 0.36, uSenseR.w) + 0.3 * wob;
+        float reg = (1.0 - smoothstep(0.2, 1.0, dd)) * smoothstep(-0.45, 0.55, side + 0.2 * wob);
+        float k = uSenseR.z * reg * presence;
+        float ph = clamp(0.5 + 0.42 * sin(2.4 * turn + 2.2 * up + 0.9 * wob + 0.05 * uTime), 0.0, 1.0);
+        vec3 pal = ph < 0.5 ? mix(vec3(0.76, 0.67, 1.0), vec3(0.58, 0.84, 1.0), smoothstep(0.0, 0.5, ph)) : mix(vec3(0.58, 0.84, 1.0), vec3(0.9, 0.94, 1.0), smoothstep(0.5, 1.0, ph));
+        vec3 hue = pal * (max(lum, 0.32) / max(dot(pal, vec3(0.3, 0.5, 0.2)), 1e-3));
+        lit = mix(lit, hue, clamp(0.75 * k * graze, 0.0, 0.7));
+        alpha += 0.14 * k * (0.5 + 0.5 * graze);
+        // (Its own light a little more coloured than the tissue's tint: a pearl's sheen, not a whitening.)
+        senseAdd += mix(vec3(dot(pal, vec3(0.3, 0.5, 0.2))), pal, 1.6) * 0.16 * k * graze;
+      }
+      if (uSenseN.z > 0.002) {
+        float side = dot(off, uSenseN.xy) / (length(off) + 0.12);
+        float dd = abs(up - 0.26) / mix(0.19, 0.32, uSenseN.w) + 0.3 * wob;
+        float reg = (1.0 - smoothstep(0.2, 1.0, dd)) * smoothstep(-0.45, 0.55, side + 0.2 * wob);
+        float k = uSenseN.z * reg * presence;
+        float ph = clamp(0.5 + 0.42 * sin(2.4 * turn + 2.2 * up + 0.9 * wob + 0.05 * uTime + 1.1), 0.0, 1.0);
+        vec3 pal = ph < 0.5 ? mix(vec3(1.0, 0.7, 0.84), vec3(0.86, 0.68, 0.98), smoothstep(0.0, 0.5, ph)) : mix(vec3(0.86, 0.68, 0.98), vec3(1.0, 0.94, 0.95), smoothstep(0.5, 1.0, ph));
+        vec3 hue = pal * (max(lum, 0.32) / max(dot(pal, vec3(0.3, 0.5, 0.2)), 1e-3));
+        lit = mix(lit, hue, clamp(0.75 * k * graze, 0.0, 0.7));
+        alpha += 0.14 * k * (0.5 + 0.5 * graze);
+        // (Its own light a little more coloured than the tissue's tint: a pearl's sheen, not a whitening.)
+        senseAdd += mix(vec3(dot(pal, vec3(0.3, 0.5, 0.2))), pal, 1.6) * 0.16 * k * graze;
+      }
+    }
+    #endif
+    #if defined(CIRC_BLOOM) && defined(WARM)
+    // B02b: the circulation's events as an optical bloom of the membrane's own material (moonstone's light from within,
+    // a jellyfish's bell lit from inside: light and translucent tissue, not their forms). Where an exchange happens
+    // the sheet grows fuller (light scattered within it, the lavender behind held back so its colour holds) and takes
+    // a warm colour in a few soft, uneven layers: amber within, champagne further out, b01i's violet between them,
+    // pearl as it settles (uBloom.w); brighter where its layers are and deeper between, at about the sheet's own
+    // brightness (a sheet blends its own light over what lies behind: brightening it whitens it). Its layers drift in
+    // as it gathers toward the foot to give, out as uptake spreads from there. Waking returns its translucency (the
+    // body clearer, its rims holding light) and a pearlescence turning with the angle, up the whole sheet from its
+    // foot (uWake), out of a dormancy held a little quieter (uBloomS.w). All within the sheet: no halo, band or spark.
+    vec3 bloomAdd = vec3(0.0);
+    {
+      vec3 lw = vec3(0.3, 0.5, 0.2);
+      float graze = 0.35 + 0.65 * fres;
+      float turn = 1.0 - facing;
+      float wob = 0.5 * sin(vUv.x * 6.1 + vAlong * 4.3 + uTime * 0.11) + 0.35 * sin(vUv.x * -3.7 + vAlong * 7.9 - uTime * 0.08 + 1.3);
+      // Waking: below its front the sheet has its light back (an uneven edge, nothing drawn at it).
+      float back = uWake.x > 0.002 ? 1.0 - smoothstep(uWake.y - uWake.z, uWake.y, vAlong + 0.3 * uWake.z * wob) : 0.0;
+      // Dormant: its own light held lower; returned by its share of recovery, and where waking has reached.
+      emit *= 1.0 - 0.38 * uBloomS.w * (1.0 - back);
+      // (How much of this point the events hold, for the cap below.)
+      float bloomK = 0.0;
+      #ifdef BLOOM_FRONT
+      // B02c: the exchanges told apart by their movement, in one material. Assimilation diffuses: its richness travels
+      // out from where it came in, at an uneven margin, and what it has reached takes it in (the sheet's own pearl, a
+      // little fuller, glossier where light grazes it: hydrated, nourished). Giving converges: its richness is drawn
+      // in to the foot at a margin moving inward, gathers there, is handed on as the matter leaves, and what is left
+      // settles back into the sheet. Its layers move with its margin (out as it diffuses, in as it converges). Two
+      // layers at two depths: an outer, finer, warmer one with the margin, an inner, broader, cooler one beneath.
+      {
+        float L = max(uBloomS.z, 0.2);
+        float lobe = L * (0.07 * wob + 0.04 * sin(vUv.x * 9.0 + 1.3 * wob + 0.6));
+        float x = max(vAlong + lobe, 0.0);
+        float inner = 0.5 + 0.5 * cos(6.2832 * x / (0.24 * L) - 0.05 * uTime + 1.2 * wob);
+        float incl = smoothstep(0.5, 0.88, 0.5 + 0.5 * sin(vUv.x * 19.0 - vAlong * 11.0 + 2.0 * sin(vAlong * 3.0 + vUv.x * 6.0) + 0.04 * uTime));
+        float patchS = smoothstep(0.5, 0.85, 0.5 + 0.5 * sin(vUv.x * 5.3 + vAlong * 6.1 + 1.7 * wob));
+        float warmK = 0.0;
+        float layer = 0.5;
+        float pearlK = 0.0;
+        if (uDiff.x > 0.002) {
+          float R = uDiff.y;
+          float w = max(uDiff.z, 0.02);
+          float margin = exp(-pow((x - R) / w, 2.0));
+          float reached = 1.0 - smoothstep(R - 0.7 * w, R + 0.15 * w, x);
+          float lay = 0.5 + 0.5 * cos(6.2832 * (x - R) / (0.62 * w) + 1.4 * wob);
+          float kw = uDiff.x * margin * (1.0 - 0.45 * uDiff.w);
+          if (kw > warmK) {
+            warmK = kw;
+            layer = lay;
+          }
+          pearlK = max(pearlK, uDiff.x * reached * (1.0 - margin) * (1.0 - 0.75 * uDiff.w));
+        }
+        if (uConv.x > 0.002) {
+          float R = uConv.y;
+          float w = 0.12 * L;
+          float margin = exp(-pow((x - R) / w, 2.0));
+          float conc = uConv.z * exp(-pow(x / (0.13 * L), 2.0));
+          float lay = 0.5 + 0.5 * cos(6.2832 * (x - R) / (0.62 * w) + 1.4 * wob);
+          float kw = uConv.x * max(margin * (1.0 - 0.6 * uConv.z), conc) * (1.0 - 0.7 * uConv.w);
+          if (kw > warmK) {
+            warmK = kw;
+            layer = mix(lay, 0.8, 0.5 * conc / max(uConv.z, 1e-3));
+          }
+          pearlK = max(pearlK, uConv.x * uConv.w * exp(-pow(x / (0.32 * L), 2.0)) * 0.7);
+        }
+        warmK = clamp(warmK * presence, 0.0, 1.0);
+        pearlK = clamp(pearlK * presence, 0.0, 1.0);
+        if (warmK > 0.002) {
+          vec3 col = bloomColour(layer, inner, incl);
+          float cl = max(dot(col, lw), 1e-3);
+          float tl = dot(lit, lw) * mix(0.66, 1.12, layer) * mix(0.94, 1.04, inner) + 0.09 * warmK * (0.5 + 0.5 * layer);
+          lit = mix(lit, col * (tl / cl), clamp(1.1 * warmK, 0.0, 0.92));
+          emit = mix(emit, col * (dot(emit, lw) / cl) * mix(0.75, 1.1, layer), clamp(warmK, 0.0, 0.9));
+          alpha += 0.5 * warmK * (0.7 + 0.3 * layer);
+          bloomK = max(bloomK, warmK);
+        }
+        if (pearlK > 0.002) {
+          // Taken in: its own pearl, a little fuller, glossier where the light grazes it (hydrated).
+          float pl = max(dot(uCircC, lw), 1e-3);
+          lit = mix(lit, uCircC * (dot(lit, lw) * 1.04 / pl), clamp(0.55 * pearlK, 0.0, 0.6));
+          emit += uCircC * pearlK * 0.06 * fres;
+          alpha += 0.14 * pearlK;
+          bloomK = max(bloomK, 0.6 * pearlK);
+        }
+        // Moonstone in places, turning with the angle.
+        float sk = max(warmK, pearlK) * patchS;
+        float sph = clamp(0.5 + 0.45 * sin(2.7 * turn + 3.0 * x / L - 0.07 * uTime + 0.8 * wob), 0.0, 1.0);
+        vec3 sheenF = sph < 0.5 ? mix(uCircC, uBloomLilac, sph * 2.0) : mix(uBloomLilac, uBloomSheen, sph * 2.0 - 1.0);
+        bloomAdd += sheenF * sk * 0.1 * graze;
+      }
+      #elif defined(BLOOM_SOFT)
+      // B02d: the exchanges as a change in the membrane's own optics, with no pattern of its own: B02b's material (its
+      // warmth at the sheet's own brightness, its fullness, its pearl), its depth the sheet's own: warmer and fuller
+      // where the sheet is seen through its thickness, pearl toward its rims, deeper where it folds. Assimilation
+      // permeates: from where it takes the matter up, the change spreads through the sheet; what it has reached keeps
+      // some fullness while its warmth passes into the sheet's own pearl and settles. Giving gathers: its warmth draws
+      // in to the foot and passes into the departing matter, and what is left settles back.
+      {
+        float L = max(uBloomS.z, 0.2);
+        float x = max(vAlong + L * 0.05 * wob, 0.0);
+        float warmK = 0.0;
+        float fullK = 0.0;
+        float near = 0.0;
+        if (uDiff.x + uDiff.w > 0.002) {
+          float reach = 1.0 - smoothstep(uDiff.y - uDiff.z, uDiff.y + 0.25 * uDiff.z, x);
+          float toward = 1.0 - smoothstep(0.0, max(uDiff.y + 0.5 * uDiff.z, 0.05), x);
+          warmK = max(warmK, uDiff.x * reach * (0.4 + 0.6 * toward));
+          fullK = max(fullK, uDiff.w * reach);
+          near = max(near, toward * reach);
+        }
+        if (uConv.x + uConv.w > 0.002) {
+          float soft = 0.3 * L;
+          float reach = 1.0 - smoothstep(uConv.y - soft, uConv.y + 0.25 * soft, x);
+          float toward = 1.0 - smoothstep(0.0, max(uConv.y + 0.5 * soft, 0.05), x);
+          float conc = uConv.z * exp(-pow(x / (0.15 * L), 2.0));
+          warmK = max(warmK, uConv.x * max(reach * (0.3 + 0.7 * toward), conc));
+          fullK = max(fullK, uConv.w * exp(-pow(x / (0.4 * L), 2.0)));
+          near = max(near, max(toward * reach, conc));
+        }
+        warmK = clamp(warmK * presence, 0.0, 1.0);
+        fullK = clamp(fullK * presence, 0.0, 1.0);
+        if (warmK > 0.002) {
+          // B02b's warm colour: amber nearer its source, champagne further, pearl toward the rims.
+          vec3 col = mix(uCircA, uBloomCore, near);
+          col = mix(col, uCircC, 0.35 * fres);
+          float cl = max(dot(col, lw), 1e-3);
+          float tl = dot(lit, lw) * mix(0.9, 1.06, 1.0 - fres) * (1.0 - 0.12 * fold) + 0.09 * warmK;
+          lit = mix(lit, col * (tl / cl), clamp(1.05 * warmK, 0.0, 0.9));
+          emit = mix(emit, col * (dot(emit, lw) / cl), clamp(warmK, 0.0, 0.88));
+          alpha += 0.45 * warmK * (0.75 + 0.25 * (1.0 - fres)) + 0.12 * warmK * fold;
+          bloomK = max(bloomK, warmK);
+        }
+        if (fullK > 0.002) {
+          // What it has reached keeps a fuller pearl, glossier where the light grazes it (hydrated).
+          float pl = max(dot(uCircC, lw), 1e-3);
+          lit = mix(lit, uCircC * (dot(lit, lw) * 1.03 / pl), clamp(0.45 * fullK, 0.0, 0.5));
+          emit += uCircC * fullK * 0.05 * fres;
+          alpha += 0.12 * fullK;
+          bloomK = max(bloomK, 0.5 * fullK);
+        }
+        // Moonstone's sheen, restrained, turning only with the sheet's own angle.
+        float sph = clamp(0.5 + 0.45 * sin(2.7 * turn + 0.6), 0.0, 1.0);
+        vec3 sheenS = sph < 0.5 ? mix(uCircC, uBloomLilac, sph * 2.0) : mix(uBloomLilac, uBloomSheen, sph * 2.0 - 1.0);
+        bloomAdd += sheenS * max(warmK, 0.6 * fullK) * 0.06 * graze;
+      }
+      #else
+      if (uBloom.x > 0.002) {
+        float d = abs(vAlong - uBloom.y) / max(uBloom.z, 0.02) + 0.2 * wob;
+        float core = exp(-d * d * 1.7);
+        // A few nested layers, drifting (in as it gathers, out as it spreads), uneven: never rings drawn on it.
+        float shell = 0.5 + 0.5 * cos(6.2832 * (d * 1.7 - uBloomS.x) + 1.6 * wob + 2.0 * sin(vUv.x * 4.0 + uBloomS.x));
+        float k = clamp(uBloom.x * core * presence, 0.0, 1.0);
+        float incl = smoothstep(0.5, 0.88, 0.5 + 0.5 * sin(vUv.x * 19.0 - vAlong * 11.0 + 2.0 * sin(vAlong * 3.0 + vUv.x * 6.0 + uBloomS.x)));
+        vec3 col = mix(uBloomCore, uCircA, clamp(0.55 * d, 0.0, 1.0));
+        col = mix(col, uCircB, 0.95 * incl * uBloom.w * (1.0 - shell));
+        col = mix(col, uCircC, (1.0 - uBloom.w) * clamp(0.45 + 0.55 * d, 0.0, 1.0));
+        float cl = max(dot(col, lw), 1e-3);
+        // At the sheet's own brightness, its layers brighter and deeper; what the fuller sheet hides behind it given back.
+        // (Gathered tight, at the foot as it gives, its core a little brighter still: a point of it, warm, not white.)
+        float tight = 1.0 - smoothstep(0.1, 0.3, uBloom.z);
+        float tl = dot(lit, lw) * mix(0.62, 1.12, shell) + 0.09 * k * (0.5 + 0.5 * shell) + 0.07 * k * core * tight;
+        lit = mix(lit, col * (tl / cl), clamp(1.1 * k, 0.0, 0.92));
+        emit = mix(emit, col * (dot(emit, lw) / cl) * mix(0.75, 1.1, shell), clamp(k, 0.0, 0.9));
+        bloomK = max(bloomK, k);
+        alpha += 0.5 * k * (0.7 + 0.3 * shell);
+        // Moonstone's floating sheen, turning with the angle, passing through stacked films.
+        float ph = clamp(0.5 + 0.45 * sin(2.7 * turn + 2.2 * d - 0.07 * uTime + 0.8 * wob), 0.0, 1.0);
+        vec3 sheen = ph < 0.5 ? mix(uCircC, uBloomLilac, ph * 2.0) : mix(uBloomLilac, uBloomSheen, ph * 2.0 - 1.0);
+        bloomAdd += sheen * k * 0.07 * graze;
+      }
+      #endif
+      if (uWake.x > 0.002) {
+        // Translucency returned: its body clearer face-on, its rims holding light; a pearlescence turning with the
+        // angle across the sheet (warm pearl, lilac, moonstone), at its own brightness: colour, not white.
+        float kw = uWake.x * back * presence;
+        float rimW = smoothstep(0.1, 0.8, fres);
+        float ph = fract(0.55 * turn + 0.45 * vAlong + 0.15 * wob + 0.02 * uTime);
+        vec3 c0 = vec3(1.0, 0.68, 0.72);
+        vec3 c1 = vec3(0.7, 0.55, 1.0);
+        vec3 c2 = vec3(0.5, 0.7, 1.0);
+        vec3 sheen = ph < 0.33 ? mix(c0, c1, ph / 0.33) : ph < 0.66 ? mix(c1, c2, (ph - 0.33) / 0.33) : mix(c2, c0, (ph - 0.66) / 0.34);
+        float sl = max(dot(sheen, lw), 1e-3);
+        // (A sheet's light is added over what lies behind it: clearer means less of its own light as well as less
+        // cover, so its body clears as a bell's does while its rims hold the light and the colour.)
+        float clearK = kw * (1.0 - rimW);
+        float rimK = kw * rimW;
+        lit = mix(lit, sheen * (dot(lit, lw) / sl), clamp(0.65 * kw + 0.3 * rimK, 0.0, 0.88));
+        emit = mix(emit, sheen * (dot(emit, lw) / sl), clamp(0.8 * kw, 0.0, 0.85)) + sheen * rimK * 0.08;
+        lit *= 1.0 - 0.5 * clearK;
+        emit *= 1.0 - 0.35 * clearK;
+        alpha = alpha * (1.0 - 0.5 * clearK) + 0.08 * rimK;
+        bloomAdd += sheen * kw * 0.04 * graze;
+        bloomK = max(bloomK, kw);
+      }
+      // Held below white where the events are (a pale sheet brightened only whitens): its hue kept, its light
+      // drawn in softly above a knee.
+      if (bloomK > 0.0) {
+        float sum = dot(lit + 0.8 * emit, lw);
+        float capped = sum < 0.55 ? sum : 0.55 + (sum - 0.55) / (1.0 + (sum - 0.55) * 8.0);
+        float f = mix(1.0, capped / max(sum, 1e-4), clamp(1.5 * bloomK, 0.0, 1.0));
+        lit *= f;
+        emit *= f;
+      }
+    }
+    #endif
     #ifdef NOTICE
     // Frost: the film clouds to a milky pearl, from the side the visitor is
     // on across the sheet, as far as uNotice.w has spread (its front broken
@@ -878,10 +1794,25 @@ const FILM_FRAGMENT = /* glsl */ `
     // being blended over what lies behind, so where membranes overlap the
     // light in them builds up, as in layered tissue. (Premultiplied: the
     // material blends ONE, ONE_MINUS_SRC_ALPHA.)
-    vec3 layered = emit * 0.2 + held;
+    vec3 layered = (emit * 0.2 + held) * (1.0 - 0.5 * qk);
+    #ifdef TRANSMIT
+    layered += txAdd;
+    #endif
+    #ifdef CUE
+    layered += cueAdd;
+    #endif
+    #ifdef SENSE
+    layered += senseAdd;
+    #endif
+    #if defined(CIRC_BLOOM) && defined(WARM)
+    layered += bloomAdd;
+    #endif
     float nearA = 1.0;
     #ifdef NEAR_ALPHA
     nearA = mix(uNearAlpha.z, 1.0, smoothstep(uNearAlpha.x, uNearAlpha.y, length(cameraPosition - vWorld)));
+    #endif
+    #ifdef CLEARANCE
+    nearA *= smoothstep(uClear.x, uClear.y, vClear);
     #endif
     // (uFade over 1, a D1 resident fuller than a placed veil, is capped short of opaque.)
     gl_FragColor = vec4(lit + emit * 0.8, min(clamp(alpha, 0.0, 0.92) * uFade, 0.95) * nearA);
@@ -921,7 +1852,7 @@ const FILM_FRAGMENT = /* glsl */ `
  *   halo      additive light on the terrain (now only the debug splines:
  *             the colony's light comes from accumulation.js instead)
  */
-export function createFormMaterial({ kind, tint = PALETTE.paleLavender, gain = 1, edgeGlow = 0.12, specular, body = 1, flow = 0, nearFade = null, encounter = false, filmGain = 1, spots = 1, light = null, wind = false, release = false, stain = false, age = false, posture = false, nearAlpha = null, live = null, notice = null, living = false, tendril = false, passage = false }) {
+export function createFormMaterial({ kind, tint = PALETTE.paleLavender, gain = 1, edgeGlow = 0.12, specular, body = 1, flow = 0, nearFade = null, clearance = null, nearDither = null, encounter = false, filmGain = 1, spots = 1, light = null, wind = false, release = false, stain = false, age = false, posture = false, nearAlpha = null, farQuiet = null, embody = null, live = null, notice = null, living = false, tendril = false, passage = false, holes = false, core = false, dense = false, signal = false, transmit = false, cue = false, structure = null, ack = false, sense = false, circulation = false }) {
   if (kind === 'halo') return createHaloMaterial(tint)
   if (kind === 'tissue') return withLight(createTissueMaterial(tint, { age }), light?.tissue)
   const film = kind === 'film'
@@ -932,6 +1863,15 @@ export function createFormMaterial({ kind, tint = PALETTE.paleLavender, gain = 1
   if (nearFade && film) {
     defines.NEAR_FADE = ''
     extra.uNearFade = { value: new THREE.Vector2(...nearFade) }
+  }
+  // E03: `clearance` [from, to] (films with an `aClear` attribute) and `nearDither` [from, to] (solids).
+  if (clearance && film) {
+    defines.CLEARANCE = ''
+    extra.uClear = { value: new THREE.Vector2(...clearance) }
+  }
+  if (nearDither && !film) {
+    defines.NEAR_DITHER = ''
+    extra.uNearDither = { value: new THREE.Vector2(...nearDither) }
   }
   // The Habitat's D1: `wind` (a resident bent by its own air) and
   // `release` (where its films came away), both lifecycle residents only.
@@ -965,6 +1905,17 @@ export function createFormMaterial({ kind, tint = PALETTE.paleLavender, gain = 1
     extra.uPosture = { value: new THREE.Vector4(0, 0.5, 0, 1) }
     extra.uTilt = { value: new THREE.Vector3() }
   }
+  // Study 34 (M5R): `farQuiet` [from, to, how much its lines fall away, how much its body fills], films only.
+  if (farQuiet && film) {
+    defines.FAR_QUIET = ''
+    extra.uFarQuiet = { value: new THREE.Vector4(...farQuiet) }
+    extra.uFarFocus = FAR_FOCUS
+  }
+  // Study 35 (M5R2): `embody` [root height, root fill, fold fill, thick fill], films only.
+  if (embody && film) {
+    defines.EMBODY = ''
+    extra.uEmbody = { value: new THREE.Vector4(...embody) }
+  }
   if (nearAlpha && film) {
     defines.NEAR_ALPHA = ''
     extra.uNearAlpha = { value: new THREE.Vector3(...nearAlpha) }
@@ -974,6 +1925,62 @@ export function createFormMaterial({ kind, tint = PALETTE.paleLavender, gain = 1
     extra.uDent = { value: new THREE.Vector3() }
     extra.uDentAt = { value: new THREE.Vector4(0, 0, 0, 0.2) }
     extra.uDentFoot = { value: new THREE.Vector4(0, 0.1, 1, 0) }
+  }
+  // Study 39 (M5R2S): `ack`, the cue's arrival at a resident registered
+  // (lib/signal.js), in the opal 02 holds the cue in (M4L's CUE); films only.
+  if (ack && film) {
+    defines.CUE_ACK = ''
+    extra.uAck = { value: new THREE.Vector4() }
+    extra.uAckAt = { value: new THREE.Vector4(0, 0, 0, 1) }
+    extra.uAckOpalA = hexUniform('#F3EEF2')
+    extra.uAckOpalB = hexUniform('#E6B4E2')
+    extra.uAckOpalC = hexUniform('#A9DDE6')
+  }
+  // E01 part 2: `sense`, what a resident perceives and does about it, on its own body (LifecycleLayer SENSE);
+  // films only.
+  // B02: `circulation`, the circulation's own matter in a resident's membrane (b01i's mineral) where the warm accent
+  // drew B's uptake (LifecycleLayer CIRCULATION); films only, with the accent.
+  if (circulation && film) {
+    defines.CIRCULATION = ''
+    extra.uCirc = { value: new THREE.Vector4() }
+    extra.uCircA = hexUniform('#E8B48A')
+    extra.uCircB = hexUniform('#8A70B6')
+    extra.uCircC = hexUniform('#F3EDE6')
+    // B02b (`circulation: 'bloom'`): the events' optical bloom (LifecycleLayer BLOOM).
+    if (circulation === 'bloom' || circulation === 'bloomFront' || circulation === 'bloomSoft' || circulation === 'nourish' || circulation === 'fullness') {
+      defines.CIRC_BLOOM = ''
+      // (B02e, 'nourish': B02d's optics; its tissue's tension is LifecycleLayer's.)
+      if (circulation === 'fullness') {
+        defines.LIVING_SWELL = ''
+        extra.uLivingSwell = { value: 0 }
+      }
+      if (circulation === 'bloomSoft' || circulation === 'nourish' || circulation === 'fullness') {
+        defines.BLOOM_SOFT = ''
+        extra.uDiff = { value: new THREE.Vector4() }
+        extra.uConv = { value: new THREE.Vector4() }
+      }
+      if (circulation === 'bloomFront') {
+        defines.BLOOM_FRONT = ''
+        extra.uDiff = { value: new THREE.Vector4() }
+        extra.uConv = { value: new THREE.Vector4() }
+        extra.uBloomVio = hexUniform('#B4AADA')
+        extra.uBloomMauve = hexUniform('#A47C9E')
+      }
+      extra.uBloom = { value: new THREE.Vector4() }
+      extra.uBloomS = { value: new THREE.Vector4(0, 0, 1, 0) }
+      extra.uWake = { value: new THREE.Vector4() }
+      extra.uBloomCore = hexUniform('#F0A06A')
+      extra.uBloomLilac = hexUniform('#DCCBF6')
+      extra.uBloomSheen = hexUniform('#C9D2FF')
+    }
+  }
+  if (sense && film) {
+    defines.SENSE = ''
+    if (sense === 'soft') defines.SENSE_SOFT = ''
+    extra.uSenseR = { value: new THREE.Vector4() }
+    extra.uSenseN = { value: new THREE.Vector4() }
+    extra.uSenseAt = { value: new THREE.Vector4(0, 0, 0, 1) }
+    extra.uSenseF = { value: new THREE.Vector4() }
   }
   // The Habitat's M3N: `notice`, the frost's colour (a resident noticing
   // the visitor, lib/notice.js), films only.
@@ -997,10 +2004,73 @@ export function createFormMaterial({ kind, tint = PALETTE.paleLavender, gain = 1
     defines.LIVING_TIP = ''
     extra.uLivingTip = { value: new THREE.Vector3() }
   }
+  // Study 28: `holes`, openings and outlines cut by the geometry's own
+  // signed distance (aHole), films only.
+  if (holes && film) defines.HOLES = ''
+  // Study 28I: `signal`, a membrane whose thin-film colours carry an exchange (its aRim; uSignalA, uSignalB
+  // set by whoever drives it); films only. With no event (uSignalB.x 0), only the faint film at grazing angles.
+  if (signal && film) {
+    defines.SIGNAL = ''
+    extra.uSignalA = { value: new THREE.Vector4(0, -100, 0, -1e3) }
+    extra.uSignalB = { value: new THREE.Vector4(0, 1.3, 0.45, 1.4) }
+    extra.uFilmBase = { value: 0.12 }
+    extra.uSigOpalA = hexUniform('#F3EEF2')
+    extra.uSigOpalB = hexUniform('#E6B4E2')
+    extra.uSigOpalC = hexUniform('#A9DDE6')
+    extra.uSigWarm = hexUniform('#F1E2C6')
+  }
+  // Study 28J: `transmit`, an exchange carried through the tissue (its aPath, aPathB, aRim; uTxA set by whoever
+  // drives it); films only. With no event (uTxB.x 0), as 28I's at rest.
+  if (transmit && film) {
+    defines.TRANSMIT = ''
+    extra.uTxA = { value: new THREE.Vector4(-1e3, -1, 0, -1) }
+    extra.uTxB = { value: new THREE.Vector4(0, 1.5, 0.9, 1.7) }
+    extra.uTxC = { value: new THREE.Vector4(1.5, 0.42, 0.028, 5) }
+    // (Its light is linear and added through every layer of the tissue, a body's two faces and what lies
+    // behind: a little goes a long way once encoded for the screen.)
+    extra.uTxGain = { value: 0.12 }
+    extra.uFilmBase = { value: 0.12 }
+    extra.uSigOpalA = hexUniform('#F3EEF2')
+    extra.uSigOpalB = hexUniform('#E6B4E2')
+    extra.uSigOpalC = hexUniform('#A9DDE6')
+    extra.uSigWarm = hexUniform('#F1E2C6')
+  }
+  // The Habitat's M4L: `cue`, a form that registers the commons' cue passing through it along its course (its
+  // aBirth; uCue, uCueRise, uCueHist set by CueDriver); films only. With no cue (all 0), as without.
+  if (cue && film) {
+    defines.CUE = ''
+    extra.uCue = { value: new Array(32).fill(0) }
+    extra.uCueRise = { value: new Array(32).fill(0) }
+    extra.uCueHist = { value: new Array(32).fill(0) }
+    extra.uCueShape = { value: new THREE.Vector4(0.06, 0, 0, 0) }
+    // (Its light is added through every layer of the tissue, as 28J's: kept low.)
+    extra.uCueLook = { value: new THREE.Vector4(0.08, 0.045, 0.5, 0) }
+    extra.uCueOpalA = hexUniform('#F3EEF2')
+    extra.uCueOpalB = hexUniform('#E6B4E2')
+    extra.uCueOpalC = hexUniform('#A9DDE6')
+  }
+  // M4C: `structure` [from, to, fuller, held], a form fuller where its own density (aLook.z) is high; films only.
+  if (structure && film) {
+    defines.STRUCTURE = ''
+    extra.uStructure = { value: new THREE.Vector4(...structure) }
+  }
+  // Study 28G: `dense`, many surfaces one behind another (the fold and ground light each holds damped, as
+  // with `core`, without its glow); films only.
+  if (dense && film) defines.DENSE = ''
+  // Study 28F: `core`, a form's core (its aCore) lit from within, in a thin film's colours; films only.
+  if (core && film) {
+    defines.CORE = ''
+    extra.uCore = { value: 1 }
+    extra.uCoreGlow = hexUniform('#E9E2FB')
+    extra.uCoreOpalA = hexUniform('#F3EEF2')
+    extra.uCoreOpalB = hexUniform('#E6B4E2')
+    extra.uCoreOpalC = hexUniform('#A9DDE6')
+  }
   // The Habitat's M3C: `tendril`, the colony's tendrils moving (lib/tendrils.js), on its structure
   // (M3S: on its films too, which sheathe them).
   if (tendril) {
     defines.TENDRIL = ''
+    if (tendril === 'calm') defines.TENDRIL_CALM = ''
     const slots = (w = 0) => ({ value: Array.from({ length: 8 }, () => new THREE.Vector4(-1, 0, 0, w)) })
     extra.uTendrilA = slots()
     extra.uTendrilB = slots()
@@ -1236,6 +2306,9 @@ const TISSUE_FRAGMENT = /* glsl */ `
   uniform vec3 uBright;
   uniform vec3 uTint;
   uniform vec3 uSediment;
+  uniform vec2 uGraze;
+  uniform vec2 uVeinPulse;
+  uniform float uCrust;
   uniform float uTime;
   uniform float uWaterY;
 
@@ -1261,6 +2334,8 @@ const TISSUE_FRAGMENT = /* glsl */ `
   // amount arrives as vWarm.y), its light, how much denser it makes the
   // skin, and how far the skin's own grain breaks it up.
   uniform vec4 uAbsorb;
+  // Study 32 (M4M): a fresh deposit's sheen at grazing angles (0: none).
+  uniform float uWarmSheen;
   varying vec2 vWarm;
   #endif
 
@@ -1298,8 +2373,13 @@ const TISSUE_FRAGMENT = /* glsl */ `
     // Crust: granular sediment where residue settled — paler than the
     // tissue, coarse, with a scatter of bright grains in it.
     float grain = valueNoise(vUv * 38.0) * 0.6 + valueNoise(vUv * 95.0) * 0.4;
-    float specks = step(0.82, valueNoise(vUv * 140.0));
-    float crusted = smoothstep(0.02, 0.7, crust);
+    float specks = step(mix(0.82, 0.9, step(1.5, uCrust)), valueNoise(vUv * 140.0));
+    // (A02, uCrust: 0 the colony skin's decorative crust off; 1 as it was; 2 refined: its outline broken by two scales
+    // of the place, so it is not a disc round each plate, and its bright specks fewer and nearer the ground's tone.)
+    float crusted = smoothstep(0.02, 0.7, crust) * min(uCrust, 1.0);
+    float refined = step(1.5, uCrust);
+    float breakup = valueNoise(vWorld.xz * 2.2 + 3.1) * 0.6 + valueNoise(vWorld.xz * 6.0 + 7.7) * 0.4;
+    crusted *= mix(1.0, smoothstep(0.25, 0.7, crusted * 0.75 + 0.55 * breakup), refined);
     #ifdef AGE
     // M3: its age, read from how it lies. Just arrived (the lifecycle's rest:
     // still settling, nothing may rise from it yet) it is fine and smooth,
@@ -1311,7 +2391,7 @@ const TISSUE_FRAGMENT = /* glsl */ `
     crusted = mix(crusted, min(1.0, crusted * 1.4 + 0.15 * presence), aged);
     col = mix(col, uBright * 0.95, 0.35 * settling * presence);
     #endif
-    col = mix(col, uSediment * (0.55 + 0.7 * grain) + uBright * specks * 0.25, crusted);
+    col = mix(col, uSediment * (0.55 + 0.7 * grain) + uBright * specks * mix(0.25, 0.04, refined), crusted);
     vec3 lit = col * (ambient * 0.9 + uLightColor * wrap * 0.75);
     #ifdef AGE
     lit *= mix(1.0, 0.8, aged);
@@ -1325,9 +2405,10 @@ const TISSUE_FRAGMENT = /* glsl */ `
     vec3 tone = accumTone(acc.b);
     col = mix(col, tone, 0.3 * acc.r);
 
-    // Veins carry a slow light between the colony's parts.
-    float pulse = 0.72 + 0.28 * sin(uTime * 0.4 + vUv.x * 0.7 + vUv.y * 0.55);
-    vec3 emit = uBright * vein * 0.55 * pulse * (0.7 + 0.5 * acc.r);
+    // Veins carry a slow light between the colony's parts. (B03b, uVeinPulse: still, and less of it, where the living
+    // tissue shows where matter really moves.)
+    float pulse = mix(1.0, 0.72 + 0.28 * sin(uTime * 0.4 + vUv.x * 0.7 + vUv.y * 0.55), uVeinPulse.x);
+    vec3 emit = uBright * vein * 0.55 * pulse * (0.7 + 0.5 * acc.r) * uVeinPulse.y;
     emit += uTint * thick * 0.07;
     emit += tone * acc.r * (0.03 + 0.1 * acc.g + 0.08 * thick + 0.06 * crusted) * (0.85 + 0.3 * mottle);
     // The growing front glows as the tissue spreads, then settles.
@@ -1341,6 +2422,15 @@ const TISSUE_FRAGMENT = /* glsl */ `
     wa = clamp(wa, 0.0, 1.0) * smoothstep(0.0, 0.3, presence) * warmGate(lit + emit);
     lit = warmed(lit, wa);
     emit = warmed(emit, wa) + uWarmTint * wa * uWarm.w;
+    // Study 32: matter just come to ground is still wet: it gives back the pale sky, seen low across it (a
+    // reflection's own Fresnel, so little from close by and above), for as long as it has not yet rested (its
+    // arrival's recency) and as much as it lies there. From walking height a deposit is a sliver; this is what of
+    // it reaches the eye from a distance. Broken by the deposit's own grain, so it is wet matter, not a pool.
+    float wet = 0.45 + 0.55 * smoothstep(0.3, 0.7, valueNoise(vUv * 11.0 + 3.7) * 0.6 + mottle * 0.4);
+    float sheen = uWarmSheen * vWarm.x * pow(1.0 - facing, 5.0) * smoothstep(0.1, 0.6, presence) * wet;
+    // (The pale sky: the skin's own brightest pearl, a little of the sky's hue; never a deeper blue.)
+    vec3 sky = mix(uBright, uSkyAmbient / max(max(uSkyAmbient.r, uSkyAmbient.g), max(uSkyAmbient.b, 1e-3)), 0.2) * 0.95;
+    lit = mix(lit, sky, clamp(0.6 * sheen, 0.0, 0.55));
     // A: matter being drawn out of the skin, unevenly: a slow, broad
     // variation (the skin's grain is too fine to see from any distance, and
     // its mottling too fine and too regular).
@@ -1360,9 +2450,13 @@ const TISSUE_FRAGMENT = /* glsl */ `
 
     float alpha = presence * (0.5 + 0.3 * (1.0 - facing)) + vein * 0.2 + crusted * 0.4;
     #ifdef WARM
-    alpha += ab * uAbsorb.z;
+    alpha += ab * uAbsorb.z + 0.2 * sheen;
     #endif
     alpha = clamp(alpha, 0.0, 0.88) * vGrow;
+    // (E03, uGraze: seen nearly edge on, from a sight line rising x to y off the ground, the skin gives way. There it
+    // is thickest to the eye and darker than the ground under it, so its far fringe and veins drew a dark rod
+    // across the view.)
+    if (uGraze.y > 0.0) alpha *= smoothstep(uGraze.x, uGraze.y, v.y);
 
     gl_FragColor = vec4(lit + emit, alpha);
     #include <tonemapping_fragment>
@@ -1396,6 +2490,12 @@ function createTissueMaterial(tint, { age = false } = {}) {
         uBright: hexUniform('#E2DEF6'),
         uTint: hexUniform(tint),
         uSediment: hexUniform('#CEC8E6'),
+        // E03: seen nearly edge on it gives way (0, 0: as before).
+        uGraze: { value: new THREE.Vector2(0, 0) },
+        // A02: its crust off (0), as it was (1), refined (2).
+        uCrust: { value: 1 },
+        // B03b: its veins' slow light travelling (x: 1) or still (0), and how much of it there is (y).
+        uVeinPulse: { value: new THREE.Vector2(1, 1) },
         ...accumulationUniforms(),
       },
     ]),

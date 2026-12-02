@@ -146,6 +146,13 @@ const VERTEX = /* glsl */ `
     }
     q.z += (h1(s * 3.1) - 0.5) * 0.3 * p.x * p.x + (h1(s * 5.7) - 0.5) * 0.25 * p.y * p.y;
     q.z += 0.03 * sin(2.0 * p.x + 1.3 * p.y + t * (0.4 + 0.3 * h1(s * 8.8)) + s * 10.0) * dot(p, p);
+    #ifdef TISSUE
+    // Study 40b: a piece of tissue, not a plate (marine snow's torn membranes): cupped along its length, a little
+    // twisted (by its seed), its edge curling up a little further.
+    float cupSign = h1(s * 9.3) > 0.5 ? 1.0 : -1.0;
+    q.z += cupSign * (0.32 * p.x * p.x + 0.12 * p.y * p.y) + 0.28 * (h1(s * 2.7) - 0.5) * p.x * p.y;
+    q.z += cupSign * 0.12 * pow(max(length(p) - 0.55, 0.0) / 0.45, 2.0);
+    #endif
     return q;
   }
 
@@ -364,7 +371,12 @@ const FRAGMENT = /* glsl */ `
     // its edges and at grazing angles; the middle stays nearly clear.
     vec3 film = opal(1.6 * (1.0 - facing) + 0.6 * p.x + 0.5 * thick + h1(s * 1.7));
     #ifdef KIN
+    #ifdef TISSUE
+    // (40b: thin tissue: its own thin-film colours show through the kin tint, most at grazing angles.)
+    film = mix(mix(uKinTint, uKinRim, 0.6 * fres), film, 0.3 + 0.35 * fres);
+    #else
     film = mix(mix(uKinTint, uKinRim, 0.6 * fres), film, 0.12);
+    #endif
     #endif
     float sheen = 0.45 + 0.55 * max(fres, rim);
     vec3 col = film * (0.22 + 0.5 * wrap + 0.9 * dot(ambient, vec3(0.3, 0.4, 0.3))) * sheen;
@@ -404,8 +416,17 @@ const FRAGMENT = /* glsl */ `
       // (As luminous as the membrane it left: lit only as the air's skins
       // are, it read as a grey smudge beside it.)
       float margin = (1.0 - smoothstep(0.0, 0.06, edge)) * body;
+      #ifdef TISSUE
+      // (40b: translucent: a clear body, a lit edge a little wider than a plate's margin, and a thin film's sheen
+      // where it turns from the eye, not a lit plate.)
+      float lip = (1.0 - smoothstep(0.0, 0.1, edge)) * body;
+      col = mix(col, uBright, 0.12 * body + 0.5 * lip);
+      col += film * 0.3 * fres * body;
+      alpha = max(alpha, 0.2 * body) + 0.42 * lip + 0.16 * fres * body;
+      #else
       col = mix(col, uBright, 0.32 * body + 0.35 * margin);
       alpha = max(alpha, 0.34 * body) + 0.3 * margin;
+      #endif
       float row = pow(0.5 + 0.5 * sin(p.x * 6.0 + vPass.x), 4.0);
       float comb = row * vPass.y * body;
       vec3 irid = opal(0.18 * p.x - 0.05 * vPass.x + 0.6 * (1.0 - facing) + h1(s * 2.3));
@@ -414,11 +435,39 @@ const FRAGMENT = /* glsl */ `
       alpha += 0.14 * comb;
     }
     #endif
+    float most = 0.55;
+    #if defined(TRACK) && defined(WARM)
+    // Study 39b (LifecycleLayer \`filmTrack\`): while it carries matter a film holds its own pale warm light,
+    // even through its body and brightest at its margin, so it is the one crisp, lit thing moving through the
+    // air: told from the air's soft decoration, from the cue (cool, in the air's own traces), and from the
+    // shards lying on the ground (cool, still).
+    {
+      float carried = clamp(vWarm * 1.8, 0.0, 1.0);
+      float margin2 = (1.0 - smoothstep(0.0, 0.07, edge)) * body;
+      #ifdef TISSUE
+      // (40b: champagne held back: through its body a breath of it, its edge a little warmer.)
+      vec3 held = mix(uWarmTint, vec3(1.0, 0.97, 0.93), 0.5);
+      float lip2 = (1.0 - smoothstep(0.0, 0.1, edge)) * body;
+      col = mix(col, held, (0.1 * body + 0.42 * lip2) * carried);
+      alpha = max(alpha, (0.22 * body + 0.36 * lip2) * carried * vFade);
+      most = mix(most, 0.62, carried);
+      #else
+      vec3 held = mix(uWarmTint, vec3(1.0, 0.97, 0.92), 0.35);
+      col = mix(col, held, (0.4 * body + 0.45 * margin2) * carried);
+      alpha = max(alpha, (0.48 * body + 0.3 * margin2) * carried * vFade);
+      most = mix(most, 0.72, carried);
+      #endif
+    }
+    #endif
     #ifdef WARM
     // Screened light over the scene: it cannot darken into brown, so no gate.
+    #ifdef TISSUE
+    col = warmed(col, 0.6 * vWarm) + uWarmTint * vWarm * uWarmGlow * 0.35 * body;
+    #else
     col = warmed(col, vWarm) + uWarmTint * vWarm * uWarmGlow * body;
     #endif
-    gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.55));
+    #endif
+    gl_FragColor = vec4(col, clamp(alpha, 0.0, most));
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     #include <fog_fragment>
@@ -457,7 +506,7 @@ const tmp = {
  * Exported so the lifecycle experiment (study 10) can show its shed films
  * in exactly this material; AirFragments uses it for its own slots.
  */
-export function createFilmMesh(n, { carrier = false, over = false, kin = false, passage = false } = {}) {
+export function createFilmMesh(n, { carrier = false, over = false, kin = false, passage = false, track = false, tissue = false } = {}) {
   const geometry = makePatch()
   geometry.setAttribute('aSeed', new THREE.InstancedBufferAttribute(new Float32Array(n), 1))
   const fade = new THREE.InstancedBufferAttribute(new Float32Array(n), 1)
@@ -486,6 +535,10 @@ export function createFilmMesh(n, { carrier = false, over = false, kin = false, 
     geometry.setAttribute('aPass', pass)
     defines.PASSAGE = ''
   }
+  // Study 39b (LifecycleLayer `filmTrack`): its own warm light while it carries matter.
+  if (track) defines.TRACK = ''
+  // Study 40b (LifecycleLayer `filmTrack: 'tissue'`): a curved, translucent piece of tissue, its warmth held back.
+  if (tissue) defines.TISSUE = ''
   if (kin) {
     // M3E (LifecycleLayer `kinFilms`): the resident's own film colours (ScatterLayers' bloom film).
     defines.KIN = ''

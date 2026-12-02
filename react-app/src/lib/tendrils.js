@@ -53,6 +53,14 @@ export const TENDRIL = {
  */
 export const TENDRIL_SOFT = { lift: 0.2, draw: 0.55 }
 
+/**
+ * E01's close (`calm`, the Habitat's `tendrilCalm`): its attention kept (it falls still and leans toward the
+ * stranger), its reaches gone (a push along a tip that hangs to the ground read as a bird pecking, again each time
+ * a stranger came back within reach), and its bead's lag damped so it follows without swinging. The shader's
+ * occasional tremble goes with it (the film's TENDRIL_CALM).
+ */
+export const TENDRIL_CALM = { damping: 0.85 }
+
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v)
 const mix = (a, b, k) => a + (b - a) * k
 const ease = (dt, tau) => 1 - Math.exp(-dt / Math.max(tau, 1e-3))
@@ -60,10 +68,11 @@ const ease = (dt, tau) => 1 - Math.exp(-dt / Math.max(tau, 1e-3))
 export class Tendrils {
   /** `list`: the tendrils as built (traceForms `userData.tendrils`: id, root, tip, dir, len, seed). */
   /** `lift`: how far its tip lifts as it registers a stranger, `draw`: how far it draws in (shares of its turn). */
-  constructor(list, { lift = 0.8, draw = 0 } = {}) {
+  constructor(list, { lift = 0.8, draw = 0, calm = false } = {}) {
     this.list = list ?? []
     this.lift = lift
     this.draw = draw
+    this.calm = calm
     /** tendril id → its response now */
     this.states = new Map()
     this.time = 0
@@ -86,7 +95,7 @@ export class Tendrils {
           phase: 'wait',
           at: now + mix(T.latency[0], T.latency[1], (k * 7.31) % 1) + T.further * (d / T.reach),
           attend: mix(T.attend[0], T.attend[1], (k * 3.17) % 1),
-          reaches: Math.floor(((k * 5.03) % 1) * (T.reaches + 1)),
+          reaches: this.calm ? 0 : Math.floor(((k * 5.03) % 1) * (T.reaches + 1)),
           reachSize: mix(T.reachSize[0], T.reachSize[1], (k * 11.3) % 1),
           still: 0,
           turn: [0, 0, 0],
@@ -158,7 +167,7 @@ export class Tendrils {
         const a = v.map((c, i) => (c - s.prevV[i]) / dt)
         const w = 2 * Math.PI * T.lag.hz
         for (let i = 0; i < 3; i++) {
-          s.lagV[i] += (-w * w * s.lag[i] - 2 * T.lag.damping * w * s.lagV[i] - clamp(a[i], -4, 4)) * dt
+          s.lagV[i] += (-w * w * s.lag[i] - 2 * (this.calm ? TENDRIL_CALM.damping : T.lag.damping) * w * s.lagV[i] - clamp(a[i], -4, 4)) * dt
           s.lag[i] = clamp(s.lag[i] + s.lagV[i] * dt, -T.lag.most, T.lag.most)
         }
         s.lag[1] = Math.min(s.lag[1], 0.03)

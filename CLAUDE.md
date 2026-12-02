@@ -24,9 +24,17 @@ An exploratory procedural ecology and art/research prototype. Prioritize thought
 
 Commands in `react-app/`: `npm run dev`, `npm run build`, `npm run lint`.
 
+## Footage for the final video
+
+- Capture selectively, at milestones, not at every iteration. At each milestone, recommend the footage and report assets worth keeping.
+- Save under `docs/presentation/final/media/`, following its naming (`<version>_experience|compare|technical_<subject>_<speed>`), and add a README row: variant, sim time, colony/event, camera setup and playback multiplier.
+- Clean footage: the full canvas frame only (no debug UI, labels, cursor or browser chrome), real simulation behaviour, a smooth camera, handles before and after events. Mark accelerated playback clearly.
+- Keep technical comparisons separate from clean footage. Never overwrite a recording; a superseded clip is replaced only once its successor is accepted.
+
 ## Boundaries and completion
 
 - Protect uncommitted work, secrets, and user data. Do not commit, push, deploy, or perform destructive git/data operations unless requested.
 - Stop when the requested outcome works and relevant checks are complete. Briefly report what changed, what was actually checked, and any meaningful limitations; be clear when visual behavior remains unverified.
 - Update documentation when requested or when a change makes an existing statement misleading. Avoid generating a report or study document for every small iteration.
+- End every implementation report with a progress reminder using the task IDs in `docs/Working_Checklist_2026-11-23.md` (the canonical tracker): Accepted / completed (only what I have approved), Implemented, awaiting review, Currently in progress, Next suggested item, and Known deferred issues when relevant. Mark an item `[x]` only after my review and acceptance, never because code exists or checks pass.
 
