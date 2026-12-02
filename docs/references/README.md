@@ -61,11 +61,10 @@ languages, from the Material Languages & Trace Archive v2 (November 2026).
 <sub>Flattened sedimentary remnants: compressed, terrace-like edges; mineral and crystal tactility; lacquer-like surfaces with a subtle gold rim.</sub>
 
 <p>
-<img src="library/geode.jpg" alt="An amethyst geode: dark crystalline interior inside a pale rind" width="32%">
-<img src="library/lacquer-gold.jpg" alt="A black lacquer box with gold leaf and a fine gold edge" width="32%">
 <img src="../images/readme/world-residue.jpg" alt="Pale residue settled on the ground beside a colony" width="32%">
 </p>
-<img src="library/labels-residue.svg" alt="External: amethyst geode, photo unrecorded; external: lacquer and gold, maker unrecorded; app capture: residue in the Habitat" width="97%">
+
+<sub><b>APP CAPTURE</b>: residue in the Habitat. Two external photographs, an amethyst geode and black lacquer with gold leaf, are kept locally and not published: their sources were not recorded.</sub>
 
 <sub>Eileen Gray, <a href="https://www.metmuseum.org/art/collection/search/904602">lacquer screen</a> (The Met, link only) · <a href="https://npgallery.nps.gov/AssetDetail/719a2bae-39ab-4ccd-9806-db07094bc755">Mammoth Hot Springs travertine</a> (NPS / Diane Renkin, public domain) · <a href="https://www.mdpi.com/2075-163X/10/11/1037">agate banding</a> (<i>Minerals</i>, 2020) · study <a href="../21-habitat-m3.md">21</a></sub>
 
@@ -259,7 +258,7 @@ loose guidance rather than targets.
 
 ## Not yet classified
 
-![Fragment material reference|480](fragment-material-ref.jpeg)
+*(image kept locally, not published: its source is not recorded)*
 
 `fragment-material-ref.jpeg`, the material reference for the air's
 fragments in study 07: pearlescent translucency, delicate folds, soft

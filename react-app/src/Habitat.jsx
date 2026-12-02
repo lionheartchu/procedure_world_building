@@ -1083,6 +1083,12 @@ const AHEAD = Math.max(0, Number(QUERY.get('at')) || 0)
 // corner with the simulation's time, as is `?at=` when given. Off unless asked.)
 const SPEED = Math.max(0, Number(QUERY.get('speed')) || 0)
 /**
+ * (Final Review polish) The featured Habitat as the public sees it: no study controls (04, 02, Core, Cycle) and no
+ * study title. `?controls=1` shows them there as before; every other space always shows them. Only what is shown
+ * changes: each control keeps the space's own default.
+ */
+const CONTROLS_ASKED = QUERY.get('controls') === '1'
+/**
  * Study 39 (`?quietair`, for checking only): the air's decoration hidden (dust, the colonies' lingering grains,
  * wisps, haze), so what the simulation carries (films, the cue) can be told from it. Nothing simulated changes.
  */
@@ -1169,8 +1175,9 @@ export default function Habitat() {
   const base = useMemo(() => (STRAND_ASKED && asked.cueAck ? { ...asked, cueStrand: true, airSoft: false, cueFront: false, filmTrack: false } : asked), [asked])
   // The look asked for in the URL, else the space's own (C1's foundation), else none.
   const H = useMemo(() => withLook(base, LOOKS[LOOK_ASKED] ?? LOOKS[base.lookKey] ?? null), [base])
-  // The featured Habitat is the site's own, so it carries no study title.
-  const title = spaceKey(path) ? H.title : null
+  // The featured Habitat is the site's own: no study title, and its study controls only with `?controls=1`.
+  const studyUi = asked !== SPACES[FEATURED] || CONTROLS_ASKED
+  const title = spaceKey(path) && studyUi ? H.title : null
   const paleSky = useMemo(() => new THREE.Color(H.render?.sky?.horizon ?? H.render?.background ?? '#000').getHSL({}).l > 0.5, [H])
   const showCanopy = CANOPY_ASKED ? CANOPY_ASKED !== '0' : !base.hideCanopy
   // The water reflects the look's horizon (and in D its zenith, in its own water colours), if it has them.
@@ -1598,7 +1605,7 @@ export default function Habitat() {
         />
       )}
       <HabitatCorner title={title} pale={paleSky} />
-      {sites && (
+      {studyUi && sites && (
         <div className={`habitat-study-toggle${paleSky ? ' is-pale' : ''}`}>
           <span>04</span>
           {(composed.tendencies?.variants ?? []).map((v) => [v, v === '28b' ? '28B' : v === 'c2' ? '04C′' : v === 'c3' ? '04C′ · signal' : v === 'c4' ? '04C′ · transmit' : `04${v.toUpperCase()}`]).map(([v, label]) => (
@@ -1622,7 +1629,7 @@ export default function Habitat() {
           ))}
         </div>
       )}
-      {silkSites && (
+      {studyUi && silkSites && (
         <div className={`habitat-study-toggle${paleSky ? ' is-pale' : ''}${sites ? ' is-second' : ''}`}>
           <span>02</span>
           {(composed.tendencies?.silkVariants ?? []).map((v) => (
@@ -1632,7 +1639,7 @@ export default function Habitat() {
           ))}
         </div>
       )}
-      {H.cycle && (
+      {studyUi && H.cycle && (
         <div className={`habitat-study-toggle${paleSky ? ' is-pale' : ''}${sites && silkSites ? ' is-third' : sites || silkSites ? ' is-second' : ''}`}>
           <span>Cycle</span>
           {[

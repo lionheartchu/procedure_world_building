@@ -269,14 +269,18 @@ Its own page, chosen in `Root.jsx` like the Atlas (`lib/route.js`
 generation and ecological code and keeps its own state:
 
 - **Routes:** `/habitat` opens the featured space, `FEATURED` in
-  `lib/habitat.js` (M3S since study 27; M2 before); featuring another
-  changes only that. Every space keeps its own route, `/habitat/<key>`
-  (`v0`, `a` … `m3s`).
+  `lib/habitat.js` (ahab9 since the Final Review release; M3S from study 27;
+  M2 before); featuring another changes only that. Every space keeps its own
+  route, `/habitat/<key>` (`v0`, `a` … `ahab9`).
 - **Entry:** the Habitat tab beside Explore, and in the Atlas's header
   (`HABITAT_PATH` in `lib/route.js`).
 - **Inside:** only a small arrow back to Explore in the corner, labelled on
   hover (`HabitatCorner` in `Habitat.jsx`), in a dark ink under a pale sky.
-  A study's own route shows its title beneath; `/habitat` shows none.
+  A study's own route shows its title beneath, and its study controls (04,
+  02, Core, Cycle) where it has them. The featured space shows neither, at
+  `/habitat` or `/habitat/ahab9`: `?controls=1` shows its controls (and, at
+  `/habitat/ahab9`, its title; `CONTROLS_ASKED`). The controls' defaults are
+  the same either way.
 - **Switching:** each Habitat path mounts afresh. `Root.jsx` clears the
   previous page (and its canvas) for a frame before the new world is built,
   so only one scene ever exists.
