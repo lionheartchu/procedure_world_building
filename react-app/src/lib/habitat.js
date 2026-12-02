@@ -2792,6 +2792,11 @@ SPACES.ahab8 = { ...SPACES.ahab7, key: 'ahab8', title: 'Accreted Habitat · fina
 // (ahab9, docs/74: ahab8 with its colour as one substance's, graded by height and drifting slowly across the island,
 // instead of a family per body; everything else ahab8's.)
 SPACES.ahab9 = { ...SPACES.ahab8, key: 'ahab9', title: 'Accreted Habitat · final material, colour harmony (candidate)', accreted: { ...SPACES.ahab8.accreted, harmony: 1 } }
+// (ahab10, docs/75: a research extension on ahab9, which stays the final version. Kit 8: ahab9's membranes, material
+// and record, with a hierarchy across tiles read from the history's structure: each mature core's primaries (its
+// peaks, once per `spacing` m, taller with its extent, along its axis), secondaries subordinate to them, rising
+// frills only along the halos' ridges.)
+SPACES.ahab10 = { ...SPACES.ahab9, key: 'ahab10', title: 'Accreted Habitat · long-term hierarchy (experiment)', accreted: { ...SPACES.ahab9.accreted, kit: 8, hier: { primaryH: [1.3, 2.25], extent: [3, 18], spacing: 3.6, perPrimary: 6, maxPrimaries: 4, grade: [0.55, 0.22], secondarySpace: 0.9, lean: 0.4 } } }
 SPACES.ahab7c = { ...SPACES.ahab5, key: 'ahab7c', title: 'Accreted Habitat · free membranes: whorl (experiment)', accreted: { drift: [0.6, 0.8], kit: 7, mv: 'whorl', maxTopM: 2.3, trial: TRIAL7 } }
 
 /**
