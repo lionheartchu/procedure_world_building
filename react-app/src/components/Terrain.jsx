@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react'
+import { HISTORY_GLSL, attachHistory } from '../lib/historyField'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { buildHeightGrid } from '../lib/field'
@@ -76,7 +77,7 @@ const hexUniform = (hex) => ({ value: new THREE.Color(hex) })
  * material.
  */
 function createTerrainMaterial({ far = false } = {}) {
-  return new THREE.ShaderMaterial({
+  return attachHistory(new THREE.ShaderMaterial({
     // The Habitat's far ground (`farGround` on Terrain): this same reading of
     // the ground past the slab, where there is no sediment, no streams and no
     // gathered light, on smooth normals (its grid is coarse), thinning into
@@ -307,6 +308,7 @@ function createTerrainMaterial({ far = false } = {}) {
       varying float vActivity;
       varying vec3 vWorldPos;
       varying vec3 vSmoothNormal;
+      ${HISTORY_GLSL}
 
       #include <common>
       #include <fog_pars_fragment>
@@ -671,6 +673,18 @@ function createTerrainMaterial({ far = false } = {}) {
         }
 
         vec3 col = lit + emit;
+        if (uHistMode.x + uHistMode.z > 0.0) {
+          // (docs/86) The ground leans a little with its place's deposits, as hue (its relief and texture kept):
+          // persistent cooler, toward ice and periwinkle; recolonized rose-lilac and young ice side by side; abandoned
+          // a deeper amethyst. Then its place's light and air.
+          vec3 hq = historyAt(vWorldPos.xz);
+          vec3 hg = hq * uHistMode.x * 0.4;
+          col = mix(col, col * vec3(0.72, 0.86, 1.12), clamp(hg.x, 0.0, 1.0));
+          col = mix(col, col * mix(vec3(1.16, 0.8, 1.04), vec3(0.74, 0.9, 1.14), historyLayer(vWorldPos.xz)), clamp(hg.y, 0.0, 1.0));
+          col = mix(col, col * vec3(0.68, 0.44, 1.0), clamp(hg.z, 0.0, 1.0));
+          col *= mix(vec3(1.0), historyLight(hq), uHistMode.z);
+          col += historyAir(hq, length(cameraPosition - vWorldPos)) * uHistMode.z;
+        }
 
         // Scatter: the ground's shadow response. Its darks were already a
         // saturated indigo, but lifted: nothing on the ground went below
@@ -699,7 +713,7 @@ function createTerrainMaterial({ far = false } = {}) {
         #include <fog_fragment>
       }
     `,
-  })
+  }))
 }
 
 /**

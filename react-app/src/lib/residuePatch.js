@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { HISTORY_GLSL, attachHistory } from './historyField'
 import { residueLight } from './sedimentMaterial'
 
 /**
@@ -65,6 +66,7 @@ const FRAGMENT = /* glsl */ `
   // (docs/82) A resident's last settling: where (x, z), how wide (m) and how much of one slow pearl lift of the satin;
   // (docs/85) up to four at once, as residents end near each other.
   uniform vec4 uPulse[4];
+  ${HISTORY_GLSL}
   uniform vec3 uPulseTint;
   uniform vec3 uDeepM;
   uniform vec3 uSilverS;
@@ -217,12 +219,36 @@ const FRAGMENT = /* glsl */ `
       fade *= smoothstep(0.015, 0.08, gv.y);
       if (uPass < 0.5) {
         // Multiplied: dst * src.
-        vec3 m = mix(vec3(1.0), uDeepM, clamp(depth * fade, 0.0, 1.0));
+        vec3 deepH = uDeepM;
+        float depthK = 1.0;
+        if (uHistMode.x > 0.0) {
+          // (docs/86) Each place's depth leans only a little (its matter lies in residents' rings, and a strongly
+          // coloured depth drew them as coloured rings from above): persistent cooler, recolonized toward orchid,
+          // abandoned a little deeper amethyst. The place's identity is in its satin's light (below).
+          vec3 hq = historyAt(vWorld.xz) * uHistMode.x;
+          deepH = mix(deepH, deepH * vec3(0.9, 0.96, 1.0), hq.x);
+          deepH = mix(deepH, deepH * vec3(1.0, 0.9, 0.98), hq.y);
+          deepH = mix(deepH, deepH * vec3(0.86, 0.8, 1.0), hq.z);
+          depthK = 1.0 + 0.25 * hq.z;
+        }
+        vec3 m = mix(vec3(1.0), deepH, clamp(depth * fade * depthK, 0.0, 1.0));
         if (m.g > 0.998) discard;
         gl_FragColor = vec4(m, 1.0);
       } else {
         // Screened: src * (1 - dst) + dst.
-        vec3 s = uSilverS * clamp(finish * fade, 0.0, 1.0);
+        vec3 silverH = uSilverS;
+        if (uHistMode.x > 0.0) {
+          // (docs/86) Each place's satin: persistent an icy blue silver; recolonized rose opal and young ice lying side
+          // by side; abandoned a quiet fossil-opal lilac.
+          vec3 hq = historyAt(vWorld.xz) * uHistMode.x;
+          silverH = mix(silverH, vec3(0.24, 0.31, 0.42), hq.x);
+          silverH = mix(silverH, mix(vec3(0.4, 0.27, 0.4), vec3(0.24, 0.32, 0.42), historyLayer(vWorld.xz)), hq.y);
+          // (Abandoned: lilac turning rose toward grazing, with ice in places: a fossil opal's play.)
+          vec3 fossil = mix(vec3(0.27, 0.2, 0.38), vec3(0.36, 0.2, 0.33), gfres);
+          fossil = mix(fossil, vec3(0.2, 0.27, 0.42), 0.6 * smoothstep(0.55, 0.95, historyLayer(vWorld.xz * 1.7 + 3.0)));
+          silverH = mix(silverH, fossil, hq.z);
+        }
+        vec3 s = silverH * clamp(finish * fade, 0.0, 1.0);
         // (docs/82) One slow pearl lift of this satin where a resident's matter settles: within the matter already
         // here (by its amount), turning a little with the view; nothing is added to the ground.
         for (int k = 0; k < 4; k++) {
@@ -439,5 +465,6 @@ export function createPatchMaterial({ world, light = null, gold = 0, material = 
   // (Shared after the merge, which copies its uniforms.)
   made.uniforms.uPulse = RESIDUE_PULSE
   made.uniforms.uPulseTint = RESIDUE_PULSE_TINT
+  attachHistory(made)
   return made
 }

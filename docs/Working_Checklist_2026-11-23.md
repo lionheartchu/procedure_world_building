@@ -1337,6 +1337,26 @@ Performance, reproducibility and simulation integrity are considered throughout.
 - [ ] **C05 — Local historical identity.** Places that become distinct through what happened there. From C04: the
   record's 30-minute cap and its erasure on uptake limit a place's memory; an information legacy per place, separate
   from matter, is the proposed lever.
+  - *2026-12-03: art-direction study (doc 86): exploratory prototype, visual direction not approved.* Review: too
+    saturated (abandoned's vivid purple ground and pink glass made decline more spectacular than life), a coloured
+    heatmap from above, and the one-hour recolonization rule loses history; the shared field is kept as the technical
+    foundation (doc 87). Committed as an exploratory checkpoint; no new simulation runs (the stored C04 run, seed 0,
+    read at world 5 h).
+    - **Prototype:** one shared history field (`lib/historyField.js`) read by six materials (terrain, residue depth and
+      satin, ground skins, formation glass, living films); places read from each colony's population record
+      (`research/c05/classify_histories.py`: abandoned, recolonized within the last hour, persistent); zero changes
+      nothing; `?history=A|B|C|R|skins` with `&at=18000`.
+    - **Audit:** one register everywhere (history shows only as quantity); deposits a uniform pearl cloud; the ground
+      skins the hardest edges (jagged plates, a stipple close up); formations alike everywhere; one global light.
+    - **Treatments:** A deposits (mineral memory), B formations and membranes (living glass), C local light and air.
+      Recommended: integrated and matter-led (A + B, light gathering it), skins softened.
+    - **Weak (honest):** recolonized reads weakly (colony 0 had little old matter); persistent mostly bluer; the abandoned
+      sails' rose near pink plastic; C map-like from above; regions fixed at one moment; stills only.
+    - **Proposed mapping:** continuous per-place signals (continuity of life, youth on older ground, absence, turnover,
+      consolidation, maturity) held as a place's legacy with slow time constants (doc 86 §5).
+    - **Evidence:** `images/c05a-landscape-audit.jpg`, `c05b-three-histories-board.jpg`, `c05c-approaches-board.jpg`,
+      `c05d-ground-skins-board.jpg`.
+    - **Next:** superseded by doc 87 (material conditions, not regional tinting).
 - [ ] **C06 — Ecological atmosphere.** The air and light carrying the ecology's state (E01's medium, the cues) over long
   periods.
 - [ ] **C07 — Long-term spatial evolution.** Continues C02 (doc 75): the Habitat's spatial character over many

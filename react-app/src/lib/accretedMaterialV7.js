@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { HISTORY_GLSL, attachHistory } from './historyField'
 
 // ahab7 (docs/72-accreted-habitat-free-membranes.md): a copy of lib/accretedMaterialV6.js (doc 71, kept unchanged).
 // The glass for membranes that are film above a mineral root: very clear where thin, a restrained shift between its
@@ -59,7 +60,7 @@ const FOG_PREMULT = /* glsl */ `
 `
 
 export function createMineralMaterial() {
-  return new THREE.ShaderMaterial({
+  return attachHistory(new THREE.ShaderMaterial({
     uniforms: THREE.UniformsUtils.merge([
       THREE.UniformsLib.fog,
       {
@@ -106,6 +107,7 @@ export function createMineralMaterial() {
       uniform vec3 uPearl;
       uniform vec3 uLav;
       uniform vec3 uEdge;
+      ${HISTORY_GLSL}
       uniform vec3 uGrey;
       uniform vec3 uMist;
       uniform vec3 uLilac;
@@ -128,7 +130,12 @@ export function createMineralMaterial() {
       void main() {
         // (Its edge by coverage: thin crust fades into the ground, no outline, no hard cut.)
         if (vT < 0.0003) discard;
-        float cover = smoothstep(0.0003, 0.016, vT);
+        // (docs/86, softened: an organic outline, the thickness at which it covers wandering over the ground at two
+        // scales; its coverage and colour easing into the ground over a wider band; a little lighter. Its thin crust
+        // stays: a first version that started covering only at 5-12 cm let thin skins vanish.)
+        float soft = uHistMode.w;
+        float wob = 0.5 + 0.32 * sin(vW.x * 2.1 + 1.7 * sin(vW.z * 1.3)) * sin(vW.z * 1.7 - 0.6) + 0.18 * sin(dot(vW.xz, vec2(5.3, -4.1)));
+        float cover = smoothstep(0.0003 + 0.004 * wob * soft, mix(0.016, 0.012 + 0.025 * wob, soft), vT);
         vec3 n = normalize(vN);
         vec3 v = normalize(cameraPosition - vW);
         float ndv = clamp(dot(n, v), 0.0, 1.0);
@@ -137,7 +144,7 @@ export function createMineralMaterial() {
         float kf = k - ki;
         vec3 base = stratum(k, vNz.x);
         // Thin crust takes the ground's own tone.
-        base = mix(uEdge, base, smoothstep(0.001, 0.02, vT));
+        base = mix(mix(uEdge, mix(uEdge, vec3(0.13, 0.11, 0.38), 0.6), soft), base, smoothstep(0.001, mix(0.02, 0.04, soft), vT));
         // A stratum's lip: where it is rising (its fraction mid-way), a thin pearl line; champagne where most
         // consolidated, here and there.
         float lip = 4.0 * kf * (1.0 - kf);
@@ -151,7 +158,26 @@ export function createMineralMaterial() {
         base = mix(base, base * nacre * 1.08, 0.25 * smoothstep(0.3, 0.8, vM));
         float wrap = dot(n, uLightDir) * 0.5 + 0.5;
         vec3 amb = mix(uGround, uSky, n.y * 0.5 + 0.5);
+        vec3 hq = vec3(0.0);
+        vec3 hs = vec3(0.0);
+        if (uHistMode.x + uHistMode.z > 0.0) {
+          // (docs/86) The deposit in its place's colours, relative to its own: persistent a clear, cool glacial glaze;
+          // recolonized old rose opal with fresh ice beside it; abandoned a deeper amethyst. Then its light.
+          hq = historyAt(vW.xz);
+          hs = clamp(hq * uHistMode.x, 0.0, 1.0);
+          base = mix(base, base * vec3(0.88, 0.98, 1.1), hs.x);
+          base = mix(base, base * mix(vec3(1.1, 0.9, 1.02), vec3(0.92, 1.0, 1.1), historyLayer(vW.xz)), hs.y);
+          base = mix(base, base * vec3(0.84, 0.7, 1.06), hs.z);
+          amb *= mix(vec3(1.0), historyLight(hq), uHistMode.z);
+        }
         vec3 col = base * (amb * 0.95 + uLightColor * wrap * 0.78);
+        if (hs.z > 0.0) {
+          // (Abandoned: a fossil opal. Its play of colour where it is thick, most toward grazing, and a deep light held in
+          // it, so it is deep and still luminous, never only darker.)
+          float play = smoothstep(0.02, 0.09, vT) * (0.35 + 0.65 * pow(1.0 - ndv, 1.5));
+          col += historyOpal(ndv + vNz.w * 0.6, vW.xz) * play * hs.z * 0.22;
+          col += vec3(0.08, 0.035, 0.16) * smoothstep(0.03, 0.12, vT) * hs.z;
+        }
         col = mix(col, lipCol * (amb + uLightColor * 0.9), lip * 0.3);
         // Microcrystal glints, sparse, only where most consolidated.
         vec2 cp = floor(vW.xz * 90.0);
@@ -161,7 +187,11 @@ export function createMineralMaterial() {
         col += mix(vec3(0.97, 0.95, 1.0), uChamp, step(0.985, h)) * spark * 0.6;
         col += vec3(0.92, 0.9, 1.0) * pow(max(dot(n, normalize(uLightDir + v)), 0.0), 40.0) * 0.14;
         // (Only moderately thick, it lets the ground through: no broad opaque sheet.)
-        gl_FragColor = vec4(col, cover * mix(0.6, 0.96, smoothstep(0.014, 0.05, vT)));
+        if (uHistMode.z > 0.0) col += historyAir(hq, length(cameraPosition - vW)) * uHistMode.z;
+        float body = cover * mix(mix(0.6, 0.5, soft), mix(0.96, 0.85, soft), smoothstep(mix(0.014, 0.012, soft), mix(0.05, 0.06, soft), vT));
+        // (A persistent place's deposit a clearer glaze; an abandoned one's a little denser, mineral.)
+        body *= (1.0 - 0.3 * hs.x) * (1.0 + 0.12 * hs.z);
+        gl_FragColor = vec4(col, clamp(body, 0.0, 1.0));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         #include <fog_fragment>
@@ -169,7 +199,7 @@ export function createMineralMaterial() {
     `,
     fog: true,
     alphaToCoverage: true,
-  })
+  }))
 }
 
 export function createGlassMaterial(floor = 0.14, opal = 0, root = [0.85, 0.7]) {

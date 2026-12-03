@@ -6,6 +6,7 @@
 
 import * as THREE from 'three'
 import { PALETTE } from './palette'
+import { HISTORY_GLSL, attachHistory } from './historyField'
 
 const hexUniform = (hex) => ({ value: new THREE.Color(hex) })
 
@@ -881,6 +882,7 @@ const SOLID_FRAGMENT = /* glsl */ `
  */
 const FILM_FRAGMENT = /* glsl */ `
   ${SHARED_UNIFORMS}
+  ${HISTORY_GLSL}
   uniform float uOpenness;
   #ifdef CLEARANCE
   // E03: where a Bridgework strand passes through the sheet it opens round it (from x to y units), so the strand
@@ -2148,6 +2150,21 @@ const FILM_FRAGMENT = /* glsl */ `
       alpha *= 1.0 - 0.45 * uWf.w * nearG;
     }
     #endif
+    if (uHistMode.y > 0.0) {
+      // (docs/86) A membrane's light in its place's colour, its luminance kept (never brighter): persistent a clear
+      // glacial periwinkle opal, moving over it; recolonized fresh ice, the young on old ground; abandoned (where any
+      // remain) a quiet amethyst.
+      vec3 hm = clamp(historyAt(vWorld.xz) * uHistMode.y, 0.0, 1.0);
+      vec3 W3h = vec3(0.299, 0.587, 0.114);
+      vec3 opalM = mix(vec3(0.5, 0.72, 1.0), vec3(0.56, 0.56, 1.0), 0.5 + 0.5 * sin(vUv.x * 3.1 + 2.2 * vUv.y + 0.7));
+      vec3 hueM = opalM * hm.x + vec3(0.66, 0.86, 1.0) * hm.y + vec3(0.62, 0.44, 1.0) * hm.z;
+      float wM = 0.55 * (hm.x + hm.y + hm.z);
+      if (wM > 0.0) {
+        hueM /= max(hm.x + hm.y + hm.z, 1e-3);
+        layered = mix(layered, hueM * dot(layered, W3h) / dot(hueM, W3h), wM);
+        lit = mix(lit, hueM * dot(lit, W3h) / dot(hueM, W3h), 0.6 * wM);
+      }
+    }
     // (uFade over 1, a D1 resident fuller than a placed veil, is capped short of opaque.)
     gl_FragColor = vec4(lit + emit * 0.8, min(clamp(alpha, 0.0, alphaCap) * uFade, 0.95) * nearA);
     #include <tonemapping_fragment>
@@ -2477,6 +2494,7 @@ export function createFormMaterial({ kind, tint = PALETTE.paleLavender, gain = 1
     vertexShader: VERTEX,
     fragmentShader: film ? FILM_FRAGMENT : SOLID_FRAGMENT,
   })
+  if (film) attachHistory(material)
   return withLight(material, light?.[kind])
 }
 

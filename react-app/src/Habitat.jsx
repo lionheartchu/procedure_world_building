@@ -43,6 +43,7 @@ import MorphAir from './components/MorphAir'
 import PerceptionInspector, { createPerceptionStore, PerceptionProbe } from './components/PerceptionInspector'
 import { Noticing } from './lib/notice'
 import { softLink, usePath } from './lib/route'
+import { HISTORY, applyHistoryPrototype } from './lib/historyField'
 import './App.css'
 import './Habitat.css'
 
@@ -1090,6 +1091,10 @@ const WEATHER_LOOK = (() => {
 if (WEATHER_LOOK && typeof window !== 'undefined') window.__weatherLook = WEATHER_LOOK
 // docs/85: the space's farewell for every resident that ends, phased by the world (`?farewell=0`: none, to compare).
 const FAREWELL_OFF = QUERY.get('farewell') === '0'
+// docs/86 (C05, an art-direction prototype, ahab12 only): `?history=A|B|C|R|skins` lays three readings of each place's
+// history over the landscape, its places read from each colony's population history at world 5 h (seed 0), so open it
+// with `&at=18000`. `window.__history.mode` sets the approach's strengths live.
+const HISTORY_LOOK = QUERY.get('history')
 // (Accreted Habitat review, docs/66: `?speed=` runs the simulation that many times faster after arrival; shown in a
 // corner with the simulation's time, as is `?at=` when given. Off unless asked.)
 const SPEED = Math.max(0, Number(QUERY.get('speed')) || 0)
@@ -1195,6 +1200,11 @@ export default function Habitat() {
   }, [H])
   // The slab's side: 26 units, or D's 48.
   const size = H.size ?? FIELD_SIZE
+
+  useEffect(() => {
+    if (!HISTORY_LOOK || H.key !== 'ahab12' || !applyHistoryPrototype(HISTORY_LOOK)) return undefined
+    return () => HISTORY.mode.value.set(0, 0, 0, 0)
+  }, [H.key])
 
   // The world, once. (About half a second, on the main thread; D's about a second.)
   const derived = useMemo(() => deriveWorld({ params: H.params, simParams: H.simParams, scatter: H.scatter, size }), [H, size])
