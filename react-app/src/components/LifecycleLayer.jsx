@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { RESIDUE_PULSE } from '../lib/residuePatch'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { buildBlooms, FormWriter } from '../lib/traceForms'
@@ -311,15 +312,45 @@ const WEATHER_STYLES = {
  *   farewell: expressive: a full last breath, a deep inward curl, rose pearl, a frost-edged dissolution, one pulse
  */
 const FAREWELLS = {
+  quiet: { look: quietLook },
   mineral: { open: (p) => [p[0] * 0.8, p[1], p[2] * 0.7], surrender: [1.2, 0.55, 1.5], rest: [1.4, 0.4, 1.3], folds: [0.55, 0.5, 0.35, 0.18], breath: -0.35, wave: 0.012, flow: 0.55, glow: 0.12, nacre: 0.8, pulse: 0.2, ribs: 0.1, gone: 0.65, presence: [1.5, 1.7, 1.2, 0.5] },
   farewell: { open: () => [0.3, 0.55, 0.2], surrender: [1.35, 0.7, 2.1], rest: [1.45, 0.45, 1.6], folds: [1.0, 0.85, 0.5, 0.2], breath: -0.7, wave: 0.035, flow: 1, glow: 0.3, nacre: 0, pulse: 0.8, ribs: 0.42, gone: 0.8, presence: [2.3, 1.9, 1.3, 0.6] },
 }
 const easeIn = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x))
+/**
+ * C04's quiet farewell (docs/82), refining the expressive one: a gradual loss of light, tension and movement. Living →
+ * weakening (its breath slowing and shallowing to stillness, its light beginning to drain from its crest, a slight
+ * droop; no rise) → surrender (the inward curl and settling of docs/81, folds softening into ruffles, its tone to grey
+ * rose and dusty mauve) → dissolution (thinning, then receding softly and unevenly, as one material; muted violet, a
+ * translucent mineral) → one small slow pearl pulse in the residue where its matter lies, as the last of it settles
+ * (RESIDUE_PULSE: within the matter already there) → rest. Never brighter than it was alive.
+ */
+function quietLook(f, p0) {
+  let posture = mix3(p0, [p0[0] + 0.12, p0[1], p0[2] + 0.25], easeIn(f / 1.0))
+  posture = mix3(posture, [1.35, 0.7, 2.1], easeIn((f - 0.8) / 1.5))
+  posture = mix3(posture, [1.5, 0.5, 1.7], easeIn((f - 2.1) / 1.2))
+  const bump = (c, w) => Math.exp(-(((f - c) / w) ** 2))
+  return {
+    quiet: true,
+    posture,
+    fold: stops(f, LIVING.contour, [0.25, 0.42, 0.25, 0.1]),
+    breathAmp: 1 - easeIn(f / 1.8),
+    breathSlow: 1 + 1.4 * Math.min(f, 2),
+    dim: easeIn(f / 2.6),
+    drain: 1.2 - 1.5 * easeIn(f / 2.4),
+    recede: 0.95 * easeIn((f - 1.7) / 1.5),
+    settle: 0.85 * easeIn((f - 2.2) / 1.2),
+    bodyPulse: 0.25 * bump(3.35, 0.25),
+    pulse: bump(3.35, 0.3),
+    presence: (1 - 0.08 * easeIn(f)) * (1 - 0.1 * easeIn(f - 1)) * (1 - 0.85 * easeIn((f - 2) / 1.3)) * (1 - easeIn((f - 3.2) / 0.6)),
+  }
+}
 const mix3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]
 /** Four stops at φ 1, 2, 3, 4 (after `from` at 0), eased between. */
 const stops = (f, from, v) => (f < 1 ? from + (v[0] - from) * easeIn(f) : f < 2 ? v[0] + (v[1] - v[0]) * easeIn(f - 1) : f < 3 ? v[1] + (v[2] - v[1]) * easeIn(f - 2) : v[2] + (v[3] - v[2]) * easeIn(f - 3))
 function farewellLook(kind, f, p0) {
   const F = FAREWELLS[kind]
+  if (F.look) return F.look(f, p0)
   const breath = Math.sin(Math.PI * Math.min(1, Math.max(0, f)))
   let posture = mix3(p0, F.open(p0), easeIn(f / 0.55))
   posture = mix3(posture, F.surrender, easeIn((f - 0.7) / 1.3))
@@ -1300,8 +1331,9 @@ function Resident({ resident: r, lifecycle, world, meshes, growth, waterLine, op
   const posed = useRef({ array: null, tick: 0 })
   // (C04's study) What it holds in the ground under it, read once a second.
   const weatherCache = useRef({})
-  // (docs/81) The posture it held as it ended: where its farewell begins.
+  // (docs/81) The posture it held as it ended: where its farewell begins. (docs/82) Its breath's phase as it slows.
   const lastBent = useRef(null)
+  const quietPhase = useRef(0)
   const edgeGlows = useMemo(() => materials.map((m) => m.uniforms.uEdgeGlow?.value ?? 0), [materials])
   // (M3C, `living: 'fan'`: the refined preset.)
   const LV = living === 'fan' ? LIVING_FAN : LIVING
@@ -1657,6 +1689,11 @@ function Resident({ resident: r, lifecycle, world, meshes, growth, waterLine, op
     const fw = wl && FAREWELLS[weathered.style]
       ? farewellLook(weathered.style, weathered.clock ?? Math.min(1, R.stageTime / 20) + Math.min(1, Math.max(0, (R.stageTime - 20) / 120)) + (1 - wl.l) + (1 - wl.s * wl.s), lastBent.current ?? POSTURE.rest)
       : null
+    // (docs/82) Its last pulse in the residue where it lies (the study's resident only; 0 otherwise).
+    if (weathered) {
+      const d = r.desc
+      RESIDUE_PULSE.value.set(d.p[0] + Math.cos(d.lean) * 0.45 * d.height, d.p[2] + Math.sin(d.lean) * 0.45 * d.height, 0.6, fw?.quiet ? fw.pulse : 0)
+    }
     const asEnded = sl || fw
       ? (0.3 + 0.85 * Math.min(1.1, r.contour0 / full)) * (sl ?? fw).presence
       : (wl ? WEATHER_LOOK.held * Math.sqrt(wl.trace) + 0.75 * (R.contour / full) * wl.dense : 0.2 + 0.75 * (R.contour / full)) * settled
@@ -1786,7 +1823,11 @@ function Resident({ resident: r, lifecycle, world, meshes, growth, waterLine, op
       liv.shape[2] *= k
       liv.shape[3] *= k
       liv.size[2] *= k
-      liv.move[0] = fw.breathG
+      if (fw.quiet) {
+        // (docs/82) Its breath slowing and shallowing to stillness: a phase carried on, so the slowing never jumps.
+        quietPhase.current += (Math.min(delta, 0.05) * 2 * Math.PI) / (LV.breath[1] * fw.breathSlow)
+        liv.move[0] = LV.breath[0] * fw.breathAmp * Math.sin(quietPhase.current + fold.breath)
+      } else liv.move[0] = fw.breathG
     }
     const leanX = bend.current.x + (seen ? seen.lean[0] / crest : 0)
     const leanZ = bend.current.z + (seen ? seen.lean[1] / crest : 0)
@@ -1801,18 +1842,25 @@ function Resident({ resident: r, lifecycle, world, meshes, growth, waterLine, op
       if (u.uWeather) {
         if (wl && !sl && !fw) u.uWeather.value.set(wl.milk, wl.matte, wl.soft, wl.ground)
         else u.uWeather.value.set(0, 0, 0, 0)
-        if (fw) {
+        if (fw?.quiet) {
+          u.uWb.value.set(-1, 0, 0, 0)
+          u.uWc.value.set(0, 0, 0, 0)
+          u.uWd.value.set(0, 0, 0, 0)
+          u.uWq.value.set(fw.dim, fw.drain, fw.recede, fw.bodyPulse)
+        } else if (fw) {
           u.uWb.value.set(fw.front, fw.waveAmp, fw.glow, fw.ribs)
           u.uWc.value.set(fw.flow, fw.consolidated, fw.weathering, fw.rest)
           u.uWd.value.set(fw.dissolve, fw.soft, fw.frost, fw.pulse)
+          u.uWq.value.set(0, 0, 0, 0)
         } else {
+          u.uWq.value.set(0, 0, 0, 0)
           u.uWb.value.set(-1, 0, 0, 0)
           u.uWc.value.set(0, 0, 0, 0)
           u.uWd.value.set(0, 0, 0, 0)
         }
         if (fw) {
           u.uWx.value.set(fw.settle, 0.8, 0, 0)
-          u.uWf.value.set(fw.nacre, 0, 0, 0)
+          u.uWf.value.set(fw.nacre ?? 0, 0, 0, 0)
           u.uWg.value.set(0, 0, 0, 0.1)
         } else if (sl) {
           u.uWx.value.set(sl.settle, sl.uneven, sl.spread, sl.thin ?? 0)
@@ -1840,7 +1888,7 @@ function Resident({ resident: r, lifecycle, world, meshes, growth, waterLine, op
       u.uLean.value.set(Math.cos(r.desc.lean), Math.sin(r.desc.lean))
       u.uFade.value = presence
       // A contour's rim is quiet: it lies on the ground, it is not an object.
-      if (u.uEdgeGlow) u.uEdgeGlow.value = ended ? (sl ? 0.06 * (1 - sl.matte) : fw ? 0.06 : wl ? wl.edge : 0.06) : edgeGlows[materials.indexOf(material)]
+      if (u.uEdgeGlow) u.uEdgeGlow.value = ended ? (sl ? 0.06 * (1 - sl.matte) : fw ? 0.06 * (1 - 0.7 * (fw.dim ?? 0)) : wl ? wl.edge : 0.06) : edgeGlows[materials.indexOf(material)]
       setAccumulation(u, accumulation)
       if (u.uWind) u.uWind.value.set(leanX, 0, leanZ, r.desc.height)
       if (u.uLivingSwell) u.uLivingSwell.value = liv ? liv.swell : 0

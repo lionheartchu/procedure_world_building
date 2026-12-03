@@ -910,6 +910,9 @@ const FILM_FRAGMENT = /* glsl */ `
   uniform vec4 uWc;
   uniform vec4 uWd;
   uniform vec4 uWb;
+  // C04 (docs/82), the quiet farewell: x how far its light has gone, y where along it the light has drained to (from its
+  // crest down), z how far it has thinned and receded, w the last small pulse of what remains.
+  uniform vec4 uWq;
   varying float vSN;
   varying float vRidge;
   #endif
@@ -1110,7 +1113,7 @@ const FILM_FRAGMENT = /* glsl */ `
     }
     #ifdef WEATHERING
     // (docs/81: in its farewell the body is whole; it dissolves from its edges and between its folds instead.)
-    gone *= 1.0 - step(0.001, uWc.x + uWc.y + uWc.z + uWc.w + uWd.x + uWd.w);
+    gone *= 1.0 - step(0.001, uWc.x + uWc.y + uWc.z + uWc.w + uWd.x + uWd.w + uWq.x + abs(uWq.y) + uWq.z + uWq.w);
     #endif
     // Where it left, the sheet opens into fine lace (small, many, uneven:
     // never one hole, which reads as an eye), most at the mark's middle.
@@ -1982,6 +1985,43 @@ const FILM_FRAGMENT = /* glsl */ `
         // At rest: one slow pulse of its pearl warmth, low in the ground, then quiet.
         layered += warmP * 0.22 * uWd.w * (0.3 + 0.7 * lowG);
       }
+      // (docs/82) The quiet farewell: its light withdrawing, from its crest down, as it loses tension; its tone going
+      // to smoky lavender, grey rose and dusty mauve, then muted violet and a translucent mineral, following its turns;
+      // its held light and sheen dimming (it keeps its depth: its own colour dims less than its light). Then it thins
+      // and recedes, softly and unevenly, from its thin edges and one side first, its folds a little longer, as part
+      // of the same material. At the very end one small slow pulse in what remains, low in the ground.
+      if (uWq.x + abs(uWq.y) + uWq.z + uWq.w > 0.0) {
+        vec3 W3 = vec3(0.299, 0.587, 0.114);
+        vec3 smoky = vec3(0.60, 0.56, 0.76);
+        vec3 greyRose = vec3(0.70, 0.56, 0.64);
+        vec3 mauve = vec3(0.64, 0.54, 0.70);
+        vec3 mutedV = vec3(0.50, 0.45, 0.70);
+        vec3 mineralT = vec3(0.62, 0.62, 0.74);
+        float drain = smoothstep(uWq.y - 0.35, uWq.y + 0.35, vSN);
+        float dq = clamp(uWq.x * (0.55 + 0.45 * drain), 0.0, 1.0);
+        vec3 hueQ = mix(smoky, mix(greyRose, mauve, 0.5 + 0.5 * vRidge), smoothstep(0.2, 0.6, dq));
+        hueQ = mix(hueQ, mix(mutedV, mineralT, 0.3 + 0.4 * fres), smoothstep(0.55, 0.95, dq));
+        float hq = 0.75 * smoothstep(0.0, 0.35, dq);
+        float lq = 1.0 / dot(hueQ, W3);
+        emit = mix(emit, hueQ * dot(emit, W3) * lq, hq);
+        layered = mix(layered, hueQ * dot(layered, W3) * lq, hq);
+        // Its own light withdrawing; it reads by its body instead: a smoky, muted translucency, a little denser and
+        // darker than the lavender around it (subdued, never brighter than it was), fuller at its turns (its depth).
+        emit *= 1.0 - 0.6 * dq;
+        layered *= 1.0 - 0.55 * dq;
+        lit = mix(lit, hueQ * (0.5 + 0.28 * wrap), 0.72 * smoothstep(0.0, 0.4, dq));
+        alpha += 0.22 * dq * (0.6 + 0.4 * fres);
+        if (uWq.z > 0.0) {
+          float side = 0.5 + 0.5 * sin(vUv.x * 2.2 + 0.6);
+          float holdQ = 0.55 * smoothstep(0.0, 0.9, vEdge) + 0.25 * side + 0.12 * vRidge + 0.08 * (1.0 - clamp(vSN, 0.0, 1.0));
+          float keepQ = smoothstep(uWq.z - 0.22, uWq.z + 0.22, holdQ);
+          alpha *= keepQ;
+          layered *= keepQ;
+          if (alpha < 0.004) discard;
+        }
+        float lowQ = 1.0 - smoothstep(0.0, 0.08, vGroundH);
+        layered += vec3(0.92, 0.88, 0.96) * 0.16 * uWq.w * (0.3 + 0.7 * lowQ);
+      }
       // Thinning in places as it passes into the ground (a slow field over its own surface), not evenly.
       if (uWx.w > 0.0) {
         float pt = 0.5 + 0.5 * sin(vUv.x * 5.7 + 0.8) * sin(vUv.y * 4.1 - 0.6) + 0.3 * (worley(vec2(vUv.x, vUv.y * 0.62) * 3.0).x - 0.35);
@@ -2174,6 +2214,7 @@ export function createFormMaterial({ kind, tint = PALETTE.paleLavender, gain = 1
     extra.uWb = { value: new THREE.Vector4() }
     extra.uWc = { value: new THREE.Vector4() }
     extra.uWd = { value: new THREE.Vector4() }
+    extra.uWq = { value: new THREE.Vector4() }
   }
   // The Habitat's M3N: `notice`, the frost's colour (a resident noticing
   // the visitor, lib/notice.js), films only.

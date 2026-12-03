@@ -1293,6 +1293,15 @@ Performance, reproducibility and simulation integrity are considered throughout.
       in `presentation/final/media/` (`ahab12_technical_farewell-*`).
     - **Next (needs approval):** the direction; soften the resting imprint; bind it to ecological time on this resident;
       a walk past a few deaths.
+  - *2026-12-02, later: the farewell refined as a quiet loss of light, awaiting review (doc 82).* Docs 80–81 committed
+    first as a checkpoint (`d20b46c`); this study uncommitted.
+    - **Changed:** no rise or glow (its breath slows to stillness); its light withdraws from its crest down, smoky and
+      muted, darker than the living; the inward curl and settling kept; soft, uneven recession as one material (no ribs,
+      combs or holes); one slow pearl lift of the existing residue where it lay (`RESIDUE_PULSE`, no matter added).
+    - **Weak (honest):** its disappearance is now quick (nearly gone by φ 2.85); the colour is subtle; the pulse is small
+      and reads in motion rather than in stills.
+    - **Evidence:** `images/c04q-quiet-farewell-board.jpg` (Study 81 and 82, stage by stage); two previews, side and
+      visitor distance, in `presentation/final/media/` (`ahab12_technical_farewell-quiet_*`).
 - [ ] **C05 — Local historical identity.** Places that become distinct through what happened there. From C04: the
   record's 30-minute cap and its erasure on uptake limit a place's memory; an information legacy per place, separate
   from matter, is the proposed lever.
