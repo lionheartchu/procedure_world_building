@@ -1088,6 +1088,8 @@ const WEATHER_LOOK = (() => {
   return m ? { colony: +m[1], id: +m[2], on: true, style: QUERY.get('weatherStyle'), clock: null } : null
 })()
 if (WEATHER_LOOK && typeof window !== 'undefined') window.__weatherLook = WEATHER_LOOK
+// docs/85: the space's farewell for every resident that ends, phased by the world (`?farewell=0`: none, to compare).
+const FAREWELL_OFF = QUERY.get('farewell') === '0'
 // (Accreted Habitat review, docs/66: `?speed=` runs the simulation that many times faster after arrival; shown in a
 // corner with the simulation's time, as is `?at=` when given. Off unless asked.)
 const SPEED = Math.max(0, Number(QUERY.get('speed')) || 0)
@@ -1502,6 +1504,7 @@ export default function Habitat() {
           matterLook={H.matterLook ?? null}
           circulation={H.circulation ?? false}
           weatherLook={H.key === 'ahab12' ? WEATHER_LOOK : null}
+          farewell={H.farewell && !FAREWELL_OFF ? H.farewell : null}
           tendrilCalm={!!H.tendrilCalm}
           groundFirst={!!H.groundFirst}
           readability={H.readability ?? null}

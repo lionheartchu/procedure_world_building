@@ -1321,6 +1321,19 @@ Performance, reproducibility and simulation integrity are considered throughout.
     - **Weak (honest):** glacial violet's colour is gentle (cooling into glass); at 3 m these small residents show little
       of any material; one resident family, a visual study clock.
     - **Evidence:** `images/c04g-chromatic-farewell-board.jpg`; `presentation/final/media/ahab12_technical_farewell-glacial-violet_*`.
+  - *2026-12-03: the approved farewell in ecological time on ahab12 (doc 85), implemented, awaiting review.* Study 84
+    committed as approved (`16b7e70`); this work uncommitted. The visual study's approval is not validation of it.
+    - **Mapping:** every resident that ends: weakening (first 25 s after its end event), surrender (next 120 s),
+      dissolution as its labile matter leaves, one residue pulse, then a trace held by its remnant as W2 weathers it
+      (eight lifespans, unchanged); residents first seen later start where their matter stands; `?farewell=0` to compare.
+    - **Code (uncommitted):** `LifecycleLayer` `liveFarewellPhase`; `residuePatch` `setResiduePulse` (four slots);
+      `SPACES.ahab12.farewell`; `Habitat`/`ScatterLayers` pass-through. ahab9, ahab11 and the release unchanged.
+    - **Checked:** three natural endings (5:3, 12:2, 3:4; seed 0), close stills from +5 s to +2 h: weakening and
+      surrender read; dissolution quick (two gone by +5 min); the trace faint, close only; a newborn at 12:2's place by
+      +2 h; lint and build.
+    - **Weak (honest):** stills only, no walk; the pulse not evident in stills; the trace faint at visitor distance; many
+      simultaneous endings and their cost not measured.
+    - **Evidence:** `images/c04l-live-farewell-board.jpg`.
 - [ ] **C05 — Local historical identity.** Places that become distinct through what happened there. From C04: the
   record's 30-minute cap and its erasure on uptake limit a place's memory; an information legacy per place, separate
   from matter, is the proposed lever.

@@ -62,8 +62,9 @@ const FRAGMENT = /* glsl */ `
   // A02's final refinement (uMaterial 3), drawn in two passes over the ground as drawn: its depth (uPass 0, what the
   // ground is multiplied by where matter is full) and its satin (uPass 1, a screen's lift where it is full).
   uniform float uPass;
-  // (docs/82) A resident's last settling: where (x, z), how wide (m) and how much of one slow pearl lift of the satin.
-  uniform vec4 uPulse;
+  // (docs/82) A resident's last settling: where (x, z), how wide (m) and how much of one slow pearl lift of the satin;
+  // (docs/85) up to four at once, as residents end near each other.
+  uniform vec4 uPulse[4];
   uniform vec3 uPulseTint;
   uniform vec3 uDeepM;
   uniform vec3 uSilverS;
@@ -224,8 +225,12 @@ const FRAGMENT = /* glsl */ `
         vec3 s = uSilverS * clamp(finish * fade, 0.0, 1.0);
         // (docs/82) One slow pearl lift of this satin where a resident's matter settles: within the matter already
         // here (by its amount), turning a little with the view; nothing is added to the ground.
-        float pd = length(vWorld.xz - uPulse.xy) / max(uPulse.z, 1e-3);
-        s += mix(uPulseTint, uPulseTint * vec3(0.87, 1.02, 1.09), gfres) * uPulse.w * exp(-1.6 * pd * pd) * amount * fade;
+        for (int k = 0; k < 4; k++) {
+          vec4 P = uPulse[k];
+          if (P.w <= 0.0) continue;
+          float pd = length(vWorld.xz - P.xy) / max(P.z, 1e-3);
+          s += mix(uPulseTint, uPulseTint * vec3(0.87, 1.02, 1.09), gfres) * P.w * exp(-1.6 * pd * pd) * amount * fade;
+        }
         if (s.g < 0.002) discard;
         gl_FragColor = vec4(s, 1.0);
       }
@@ -355,7 +360,25 @@ const GROUND = { deep: [0.93, 0.89, 1.0], silver: [0.4, 0.39, 0.31] }
  * docs/82: one slow pearl lift of the satin where a resident's matter settles (x, z, its width in m, how much): shared
  * by every patch material (set by the farewell study's resident; nothing else sets it, so it is otherwise 0).
  */
-export const RESIDUE_PULSE = { value: new THREE.Vector4(0, 0, 1, 0) }
+export const RESIDUE_PULSE = { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 1, 0)) }
+const PULSE_KEYS = [null, null, null, null]
+/** (docs/85) A resident's pulse in a free slot while it lasts (none if four are already lit). */
+export function setResiduePulse(key, x, z, r, amount) {
+  let i = PULSE_KEYS.indexOf(key)
+  if (!(amount > 1e-3)) {
+    if (i >= 0) {
+      PULSE_KEYS[i] = null
+      RESIDUE_PULSE.value[i].set(0, 0, 1, 0)
+    }
+    return
+  }
+  if (i < 0) {
+    i = PULSE_KEYS.indexOf(null)
+    if (i < 0) return
+    PULSE_KEYS[i] = key
+  }
+  RESIDUE_PULSE.value[i].set(x, z, r, amount)
+}
 /** Its colour (docs/82: a pearl; docs/83: a little rose and champagne warmth, cooling toward opal with the view). */
 export const RESIDUE_PULSE_TINT = { value: new THREE.Vector3(0.54, 0.47, 0.58) }
 

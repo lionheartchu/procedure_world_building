@@ -136,6 +136,8 @@ export default function ScatterLayers({
   // B02: the circulation's matter and its consequences in residents' bodies (LifecycleLayer `circulation`).
   circulation = false,
   weatherLook = null,
+  // docs/85: the approved farewell for every resident that ends (ahab12).
+  farewell = null,
   // (A01 review) Translucent layers lying on the ground drawn first: the colony's ground skin here, the residue in
   // LifecycleLayer. Sorted by their middles, they were sometimes drawn after a resident standing on them, over it,
   // and a small resident seen close and face on all but vanished under the ground's texture.
@@ -357,6 +359,7 @@ export default function ScatterLayers({
           matterLook={matterLook}
           circulation={circulation}
           weatherLook={weatherLook}
+          farewell={farewell}
           deposit={!sediment}
           flocCap={!!sediment}
           groundFirst={groundFirst}

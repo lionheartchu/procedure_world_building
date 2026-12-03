@@ -3,7 +3,7 @@
 // MODE probe: living stills; then, 8 s after the contour's end (world held), each style at phases 0..3 from the close
 // and visitor cameras; then the deposit diagnosis at world 2 h. MODE clip: one style's transition (see below).
 import { spawn } from 'node:child_process'
-import { writeFileSync, mkdirSync } from 'node:fs'
+import { writeFileSync, mkdirSync, readFileSync } from 'node:fs'
 const BASE = 'http://127.0.0.1:4199', OUT = process.env.OUT, MODE = process.env.MODE ?? 'probe'
 const W = +(process.env.W ?? 1600), H = +(process.env.H ?? 900), PORT = +(process.env.CDPPORT ?? 9500 + Math.floor(Math.random() * 400))
 const STYLE = process.env.STYLE ?? 'farewell', AT = +(process.env.AT ?? 1836)
@@ -31,11 +31,11 @@ await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__freeze =
 const t0 = Date.now()
 const ROUTE = process.env.ROUTE ?? 'ahab12'
 const TGT = process.env.TGT ?? '12:2'
-await send('Page.navigate', { url: `${BASE}/habitat/ahab12?at=${AT}&weatherLook=${TGT}&weatherStyle=${STYLE}` })
+await send('Page.navigate', { url: `${BASE}/habitat/ahab12?at=${AT}&weatherLook=${TGT}&weatherStyle=${STYLE}${process.env.EXTRA ?? ''}` })
 for (let i = 0; i < 600; i++) { if (await ev('!!window.__frozen && window.__presence && window.__presence.phase === "inside"').catch(() => false)) break; await sleep(500) }
 await ev(`(() => { const H = window.__habitat
   window.__lives = H.lifecycles
-  window.__target = () => { const [c, i] = '${TGT}'.split(':').map(Number); const l = window.__lives.find((x) => x.colony.index === c); return { l, r: l.residents.find((r) => r.id === i) } }
+  window.__target = () => { const [c, i] = '${TGT}'.split(':').map(Number); const l = window.__lives.find((x) => x.colony.index === c); return { l, r: l ? l.residents.find((r) => r.id === i) : null } }
   window.__now = () => window.__lives[0].worldStep * 0.1
   window.__step = (s) => { const n = Math.round(s / 0.1); for (let k = 0; k < n; k++) for (const l of window.__lives) l.stepOnce() }
   window.__aim = (p, at) => { const dx = at[0] - p[0], dy = at[1] - p[1], dz = at[2] - p[2]; return { p, yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(dy, Math.hypot(dx, dz)) } }
@@ -56,7 +56,7 @@ const END = 1838.7
 log({ loadS: (Date.now() - t0) / 1000, now: await ev('window.__now()') })
 
 // Cameras about the target: from its side (across its lean: the bend and curl in silhouette) and three-quarters.
-const T = await ev(`(() => { const { r } = window.__target(); return { p: r.desc.p, lean: r.desc.lean, h: r.desc.height, stage: r.stage } })()`)
+const T = await ev(`(() => { const { r } = window.__target(); return r ? { p: r.desc.p, lean: r.desc.lean, h: r.desc.height, stage: r.stage } : { p: [0, 0, 0], lean: 0, h: 0.5, stage: null } })()`)
 log({ target: TGT, ...T })
 const camAt = (a, D, up, fov) => ({ p: [T.p[0] + Math.cos(a) * D, T.p[1] + up, T.p[2] + Math.sin(a) * D], at: [T.p[0] + Math.cos(T.lean) * 0.12, T.p[1] + 0.16, T.p[2] + Math.sin(T.lean) * 0.12], fov })
 // (Close views beyond the readability near-fade, 1.3 m, with a longer lens; the visitor's own lens at walking height.)
@@ -102,6 +102,50 @@ if (MODE === 'debug') {
     log({ ph, u: await ev(`(() => { const o = []; window.__habitat.scene.traverse((m) => { const u = m.material && m.material.uniforms; if (u && u.uWc) o.push({ vis: m.visible, fade: +u.uFade.value.toFixed(3), wb: u.uWb.value.toArray().map((v) => +v.toFixed(2)), wc: u.uWc.value.toArray().map((v) => +v.toFixed(2)), wd: u.uWd.value.toArray().map((v) => +v.toFixed(2)), posture: u.uPosture ? u.uPosture.value.toArray().map((v) => +v.toFixed(2)) : null, near: u.uNearAlpha ? u.uNearAlpha.value.toArray() : null, hasWc: /uWc/.test(m.material.fragmentShader) }) }); return o })()`) })
   }
 }
+if (MODE === 'c05') {
+  // docs/86: the landscape at this moment, as it is and in three art-direction approaches (the history field's regions
+  // set from each colony's population history at this moment: an art-direction prototype, not a live mapping).
+  const P = JSON.parse(readFileSync(process.env.PLACES, 'utf8'))
+  const gy = await ev(`(() => { const o = {}; for (const l of window.__lives) { const ys = l.residents.map((r) => r.desc.p[1]); o[l.colony.index] = ys.length ? ys.reduce((a, b) => a + b, 0) / ys.length : 0.2 } return o })()`)
+  await ev(`(() => { const H = window.__history; const P = ${JSON.stringify(P)}; P.forEach((p, k) => { H.centres.value[k].set(p.x, p.z, p.r * 1.6, 1); H.weights.value[k].set(...p.w) }); return true })()`)
+  const C = Object.fromEntries(P.map((p) => [p.i, p]))
+  // (Each from the side where its own history holds through the whole view: eye, target and beyond, docs/86.)
+  const visitor = (i, deg, R) => { const p = C[i], y = gy[i] ?? 0.2, dx = Math.cos(deg * Math.PI / 180), dz = Math.sin(deg * Math.PI / 180)
+    return { p: [p.x + dx * R, y + 1.25, p.z + dz * R], at: [p.x - dx * 1.5, y + 0.35, p.z - dz * 1.5] } }
+  const VIEWS5 = {
+    island: { p: [2, 24, -38], at: [2, 0, -2] },
+    east: { p: [24, 9.5, -20], at: [11, 0.4, -2] },
+    persistent: visitor(3, 180, 4.5),
+    recolonized: visitor(0, 45, 5.5),
+    abandoned: visitor(7, 30, 4.5),
+    // (docs/80's visitor camera, where the ground skins are large.)
+    skinsview: { p: [0.366, 1.245, -4.331], at: [-2.84, 0.395, -5.583] },
+  }
+  const LOOKS = { now: [0, 0, 0, 0], skins: [0, 0, 0, 1], A: [1.2, 0, 0, 1], B: [0, 1.3, 0, 1], C: [0, 0, 1.6, 1], R: [1.1, 1, 0.85, 1] }
+  for (const [vn, cam] of Object.entries(VIEWS5)) {
+    await setCam(cam)
+    for (const [ln, m] of Object.entries(LOOKS)) { await ev(`(window.__history.mode.value.set(${m.join(',')}), true)`); await ev('window.__frames(3)'); await grab(`c05_${vn}_${ln}`) }
+  }
+  log({ views: Object.keys(VIEWS5).length, looks: Object.keys(LOOKS).length })
+}
+if (MODE === 'live') {
+  // docs/85: the approved farewell on every ending, phased by the world. Natural endings near 35-36 min, each seen close
+  // and at visitor distance at a few world times; what each body still holds logged with them.
+  const SUBJ = ['5:3', '12:2', '3:4']
+  const info = {}
+  for (const k of SUBJ) info[k] = await ev(`(() => { const [c, i] = '${k}'.split(':').map(Number); const l = window.__lives.find((x) => x.colony.index === c); const r = l.residents.find((q) => q.id === i); return { p: r.desc.p, lean: r.desc.lean, h: r.desc.height } })()`)
+  const cams = (I) => { const at = [I.p[0] + Math.cos(I.lean) * 0.12, I.p[1] + 0.16, I.p[2] + Math.sin(I.lean) * 0.12]; const a = I.lean - Math.PI / 2, b = I.lean + Math.PI / 2 - 0.35
+    return { close: { p: [I.p[0] + Math.cos(a) * 1.6, I.p[1] + 0.5, I.p[2] + Math.sin(a) * 1.6], at, fov: 26 }, visit: { p: [I.p[0] + Math.cos(b) * 3.0, I.p[1] + 1.15, I.p[2] + Math.sin(b) * 3.0], at } } }
+  for (const T of JSON.parse(process.env.TIMES ?? '[2160, 2235, 2450, 2751, 4800, 9300]')) {
+    await stepTo(T)
+    for (const k of SUBJ) {
+      const st = await ev(`(() => { const [c, i] = '${k}'.split(':').map(Number); const l = window.__lives.find((x) => x.colony.index === c); const r = l.residents.find((q) => q.id === i); const W = l.weather; const s0 = W.keeps * r.contour0; return { stage: r.stage, since: r.stage === 'ended' ? +r.stageTime.toFixed(0) : null, labile: r.stage === 'ended' ? +Math.max(0, (r.contour - (r.stable ?? s0)) / Math.max(1e-9, r.contour0 - s0)).toFixed(3) : null, remnant: r.stage === 'ended' ? +((r.stable ?? s0) / Math.max(1e-9, s0)).toFixed(3) : null } })()`)
+      log({ T, k, ...st })
+      const C = cams(info[k])
+      for (const v of ['close', 'visit']) { await setCam(C[v]); await grab(`live_${k.replace(':', '-')}_${T}_${v}`) }
+    }
+  }
+}
 if (MODE === 'sprobe') {
   // docs/84: static comparisons at surrender and mid-dissolution, close and at visitor distance.
   const VB = process.env.VISITSIDE === 'A' ? camAt(T.lean - Math.PI / 2 + 0.35, 3.0, 1.15) : camAt(T.lean + Math.PI / 2 - 0.35, 3.0, 1.15)
@@ -113,6 +157,24 @@ if (MODE === 'sprobe') {
       for (const ph of [1.5, 2.4]) { await look({ style: 'quiet', clock: ph, material: mat }); await grab(`s_${mat ?? 's82'}_${n}_${String(ph).replace('.', 'p')}`) }
     }
   }
+}
+if (MODE === 'c05skins') {
+  // (docs/86) The ground skins where docs/80 found them (world 2 h, its visitor camera, and a closer look), as drawn and
+  // softened.
+  const CAMS = { visit: { p: [0.366, 1.245, -4.331], at: [-2.84, 0.395, -5.583] }, near: { p: [-0.6, 0.95, -4.6], at: [-2.6, 0.15, -5.4] } }
+  for (const [vn, cam] of Object.entries(CAMS)) {
+    await setCam(cam)
+    for (const [ln, m] of Object.entries({ now: [0, 0, 0, 0], soft: [0, 0, 0, 1] })) { await ev(`(window.__history.mode.value.set(${m.join(',')}), true)`); await ev('window.__frames(3)'); await grab(`c05skins_${vn}_${ln}`) }
+  }
+}
+if (MODE === 'histcheck') {
+  // (docs/86) The URL's ?history= look, as the page applied it.
+  log({ history: await ev(`(() => { const H = window.__history; return { mode: H.mode.value.toArray(), places: H.centres.value.filter((c) => c.w > 0).length, first: H.centres.value[0].toArray().map((v) => +v.toFixed(2)) } })()`) })
+  await setCam({ p: [24, 9.5, -20], at: [11, 0.4, -2] }); await ev('window.__frames(4)'); await grab('histcheck_east')
+}
+if (MODE === 'glinfo') {
+  // (docs/86) Does the canvas the skins draw to have MSAA (alphaToCoverage grades alpha only with samples)?
+  log({ gl: await ev(`(() => { const r = window.__habitat.gl, g = r.getContext(); const t = r.getRenderTarget(); return { antialias: g.getContextAttributes().antialias, samples: g.getParameter(g.SAMPLES), webgl2: r.capabilities.isWebGL2, target: t ? { samples: t.samples, w: t.width } : null, pixelRatio: r.getPixelRatio() } })()`) })
 }
 if (MODE === 'list') {
   const all = await ev(`(() => { const o = []; for (const l of window.__lives) for (const r of l.residents) { const d = r.desc; o.push([l.colony.index + ':' + r.id, r.stage, +d.height.toFixed(2), +(+d.width).toFixed(2), d.crests, d.ribs, +(+d.openness).toFixed(2), d.role]) } return o })()`)
