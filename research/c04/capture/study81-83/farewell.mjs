@@ -158,6 +158,106 @@ if (MODE === 'sprobe') {
     }
   }
 }
+if (MODE === 'c88renewed') {
+  // (docs/88) The renewed place framed on its young growth: colony 2 at world 6:20:30, its young resident awake, two
+  // distances, as it is and staged.
+  await stepTo(22830)
+  const r = await ev(`(() => { const l = window.__lives.find((x) => x.colony.index === 2); const q = l && l.residents.filter((q) => q.stage !== 'ended' && (q.desc.colony ?? 2) === 2).sort((a, b) => b.desc.height - a.desc.height)[0]; return q ? { stage: q.stage, p: q.desc.p.map((v) => +v.toFixed(2)), h: +q.desc.height.toFixed(2) } : null })()`)
+  log({ r })
+  if (r) {
+    const cx = -9.5, cz = 0.5, dx = r.p[0] - cx, dz = r.p[2] - cz, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L
+    const cams = {
+      close: { p: [r.p[0] + ux * 1.6 + uz * 0.5, r.p[1] + 0.85, r.p[2] + uz * 1.6 - ux * 0.5], at: [r.p[0] - ux * 0.6, r.p[1] + 0.28, r.p[2] - uz * 0.6] },
+      mid: { p: [r.p[0] + ux * 2.2 + uz * 0.7, r.p[1] + 1.05, r.p[2] + uz * 2.2 - ux * 0.7], at: [r.p[0] - ux * 0.9, r.p[1] + 0.3, r.p[2] - uz * 0.9] },
+    }
+    for (const [vn, cam] of Object.entries(cams)) {
+      await setCam(cam)
+      for (const ln of ['now', 'S88']) { await ev(`(window.__history.apply('${ln}'), ${ln === 'S88' ? 'window.__history.weights.value[2].set(0.35, 0.904, 0),' : ''} true)`); await ev('window.__frames(4)'); await grab(`c88_renewed_${vn}_${ln}`) }
+    }
+  }
+  await ev(`(window.__history.clear(), true)`)
+}
+if (MODE === 'c88') {
+  // docs/88: the audit (what draws each view, and what reads history) and the staged endpoints at world 6 h.
+  await ev(`(() => {
+    const kind = (m) => { const u = m.uniforms || {}, f = m.fragmentShader || ''
+      if (m.defines && m.defines.WEATHERING !== undefined) return 'resident'
+      if (f.includes("A colony's own membranes")) return 'arch-film'
+      if (f.includes("A colony's structure where")) return 'arch-solid'
+      if (f.includes('ground tissue where its life')) return 'arch-tissue'
+      if (f.includes("Its light, where the colony")) return 'arch-halo'
+      if (u.uHarmony) return 'formation'
+      if (u.uDeep && u.uPale) return 'crystal'
+      if (u.uLilac) return 'skin'
+      if (u.uPass) return 'residue'
+      if (u.uRecordGain) return 'terrain'
+      return 'other' }
+    window.__kind = kind; return true })()`)
+  const audit = await ev(`(() => { const out = {}; const H = window.__habitat
+    H.scene.traverse((o) => { if (!o.isMesh && !o.isPoints && !o.isLine) return; const m = Array.isArray(o.material) ? o.material[0] : o.material; if (!m) return
+      const k = window.__kind(m); const e = out[k] || (out[k] = { meshes: 0, visible: 0, history: !!(m.uniforms && m.uniforms.uHistStage), names: {} })
+      e.meshes++; if (o.visible) e.visible++; const nm = (o.name || o.parent && o.parent.name || '?').slice(0, 24); e.names[nm] = (e.names[nm] || 0) + 1 })
+    for (const k in out) out[k].names = Object.entries(out[k].names).sort((a, b) => b[1] - a[1]).slice(0, 4)
+    return out })()`)
+  log({ audit })
+  const lives = await ev(`(() => { const l = window.__lives.find((x) => x.colony.index === 5); return l ? l.residents.filter((r) => r.stage !== 'ended').map((r) => ({ id: r.id, stage: r.stage, p: r.desc.p.map((v) => +v.toFixed(2)), h: +(r.desc.height || 0).toFixed(2) })).sort((a, b) => b.h - a.h) : [] })()`)
+  log({ colony5: lives })
+  const gy = await ev(`(() => { const o = {}; for (const l of window.__lives) { const ys = l.residents.map((r) => r.desc.p[1]); o[l.colony.index] = ys.length ? ys.reduce((a, b) => a + b, 0) / ys.length : 0.2 } return o })()`)
+  const C = { 12: [-4.13, -7.88], 5: [5.2, 2.65], 7: [11.79, 6.51], 4: [1.13, 5.63] }
+  const visitor = (i, deg, R) => { const [x, z] = C[i], y = gy[i] ?? 0.2, dx = Math.cos(deg * Math.PI / 180), dz = Math.sin(deg * Math.PI / 180)
+    return { p: [x + dx * R, y + 1.25, z + dz * R], at: [x - dx * 1.5, y + 0.35, z - dz * 1.5] } }
+  const r5 = lives[0]
+  // (The renewed view aimed at its tallest living resident, from the south-west, at 2.6 m and a little low.)
+  const young = r5 ? { p: [r5.p[0] - 1.9, r5.p[1] + 1.0, r5.p[2] - 1.8], at: [r5.p[0] + 0.5, r5.p[1] + 0.32, r5.p[2] + 0.45] } : visitor(5, 225, 4.0)
+  C[3] = [-9.35, 10.98]
+  log({ livingNow: await ev(`(() => { const o = {}; for (const l of window.__lives) o[l.colony.index] = l.residents.filter((r) => r.stage !== 'ended' && (r.desc.colony ?? l.colony.index) === l.colony.index).length; return o })()`) })
+  const VIEWS = process.env.VIEWSET === 'final' ? {
+    persistent: visitor(3, 30, 6.0), abandoned: visitor(7, 30, 5.5), elevated: { p: [6, 10, -11], at: [6.5, 0.3, 4] },
+  } : {
+    persistentA: visitor(3, 30, 6.0), persistentB: visitor(3, 0, 4.5),
+    renewedB: young,
+    abandonedA: visitor(7, 135, 4.5), abandonedB: visitor(7, 30, 5.5),
+    elevated: { p: [6, 10, -11], at: [6.5, 0.3, 4] },
+  }
+  const KINDS = ['terrain', 'arch-film', 'arch-solid', 'arch-tissue', 'arch-halo', 'formation', 'crystal', 'resident', 'residue', 'skin', 'other']
+  const coverage = {}
+  for (const [vn, cam] of Object.entries(VIEWS)) {
+    await setCam(cam)
+    await ev(`(window.__history.apply('now'), true)`); await ev('window.__frames(4)'); await grab(`c88_${vn}_now`)
+    if (process.env.COVER === '1' && (vn.endsWith('A') || vn === 'elevated')) {
+      const base = await ev(`(() => { const H = window.__habitat; H.gl.render(H.scene, H.camera); const c = H.gl.domElement, g = document.createElement('canvas'); g.width = 320; g.height = 180; const x = g.getContext('2d'); x.drawImage(c, 0, 0, 320, 180); return Array.from(x.getImageData(0, 0, 320, 180).data) })()`)
+      coverage[vn] = {}
+      for (const k of KINDS) {
+        const px = await ev(`(() => { const H = window.__habitat, hid = []; H.scene.traverse((o) => { const m = o.material && (Array.isArray(o.material) ? o.material[0] : o.material); if (m && o.visible && window.__kind(m) === '${k}') { o.visible = false; hid.push(o) } })
+          H.gl.render(H.scene, H.camera); const c = H.gl.domElement, g = document.createElement('canvas'); g.width = 320; g.height = 180; const x = g.getContext('2d'); x.drawImage(c, 0, 0, 320, 180); const d = x.getImageData(0, 0, 320, 180).data
+          hid.forEach((o) => (o.visible = true)); const b = ${JSON.stringify(base)}; let n = 0; for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - b[i]) + Math.abs(d[i + 1] - b[i + 1]) + Math.abs(d[i + 2] - b[i + 2]) > 24) n++; return +(100 * n / (320 * 180)).toFixed(1) })()`)
+        coverage[vn][k] = px
+      }
+    }
+    await ev(`(window.__history.apply('S88'), true)`); await ev('window.__frames(4)'); await grab(`c88_${vn}_S88`)
+  }
+  if (process.env.VIEWSET === 'final') {
+    // (The renewed place: colony 2, settled again at minute 376 after 220 minutes empty, once its young resident is
+    // awake; the world stepped on from 6 h, half a minute at a time. Its signals as renewed: life now, its absence
+    // remembered, no silence.)
+    let awake = null, seen = []
+    for (let t = 22590; t <= 23820 && !awake; t += 30) {
+      await stepTo(t)
+      const st = await ev(`(() => { const l = window.__lives.find((x) => x.colony.index === 2); const r = l && l.residents.filter((q) => q.stage !== 'ended' && (q.desc.colony ?? 2) === 2).sort((a, b) => b.desc.height - a.desc.height)[0]; return r ? { stage: r.stage, p: r.desc.p.map((v) => +v.toFixed(2)), h: +r.desc.height.toFixed(2) } : null })()`)
+      if (st) seen.push(st.stage)
+      if (st && st.stage !== 'dormant' && st.h > 0.3 && t > 22800) awake = { ...st, t }
+    }
+    log({ awake, stages: [...new Set(seen)] })
+    if (awake) {
+      const cx = -9.5, cz = 0.5, dx = awake.p[0] - cx, dz = awake.p[2] - cz, L = Math.hypot(dx, dz) || 1
+      const ux = dx / L, uz = dz / L
+      await setCam({ p: [awake.p[0] + ux * 2.6 + uz * 0.8, awake.p[1] + 1.05, awake.p[2] + uz * 2.6 - ux * 0.8], at: [awake.p[0] - ux * 1.2, awake.p[1] + 0.3, awake.p[2] - uz * 1.2] })
+      for (const ln of ['now', 'S88']) { await ev(`(window.__history.apply('${ln}'), ${ln === 'S88' ? 'window.__history.weights.value[2].set(0.35, 0.904, 0),' : ''} true)`); await ev('window.__frames(4)'); await grab(`c88_renewed_${ln}`) }
+    }
+  }
+  await ev(`(window.__history.clear(), true)`)
+  log({ coverage })
+}
 if (MODE === 'c87skins') {
   // (docs/87) The approved softened skins (alpha-to-coverage) against the same softening blended, at docs/80's view.
   const CAMS = { visit: { p: [0.366, 1.245, -4.331], at: [-2.84, 0.395, -5.583] }, near: { p: [-0.6, 0.95, -4.6], at: [-2.6, 0.15, -5.4] } }

@@ -359,6 +359,17 @@ export function createGlassMaterial(floor = 0.11, look = [0.8, 0.8, 0.6, 0.12], 
           tint = mix(tint, historyDesat(tint, 0.75) * vec3(1.03, 1.02, 1.08) + vec3(0.02, 0.02, 0.03), 0.85 * ageG);
           tint = mix(tint, tint + (tint - vec3(dot(tint, LUM))) * 0.6, youngG);
         }
+        // (docs/88, staged) Abandoned, every body; renewed, its old bodies: frosted, cloudy, mineral, a pale crust in slow
+        // patches over it, its colour faded (its thick parts keep their deeper colour, below) and its own light gone.
+        // A renewed place's young bodies: clearer and richer in their own colour, as clear crystal in a frosted crust.
+        vec2 heG = vec2(0.0);
+        if (uHistStage.x > 0.0) heG = historyEnds(historyAt(vW.xz)) * uHistStage.x;
+        float ruinG = clamp(heG.x + heG.y * oldB, 0.0, 1.0);
+        float youngR = clamp(heG.y * (1.0 - oldB), 0.0, 1.0);
+        A = mix(A, clamp(0.18 + 0.28 * A + 0.1 * (f1 - 0.5) + 0.08 * smoothstep(0.55, 0.85, f2), 0.0, 0.7), ruinG);
+        A *= 1.0 - 0.3 * youngR;
+        tint = mix(tint, historyRuin(tint, 1.0) * 0.7, ruinG);
+        tint = mix(tint, tint + (tint - vec3(dot(tint, LUM))) * 0.8, youngR);
         // Glacial depth: where thick, a deeper, cooler colour within it.
         float thick = smoothstep(0.006, 0.045, path);
         vec3 deep = mix(uDeep, uPeri, 0.45);
@@ -377,11 +388,11 @@ export function createGlassMaterial(floor = 0.11, look = [0.8, 0.8, 0.6, 0.12], 
         // Light through it, coloured by its depth: pale where thin, its deep colour where thick.
         float back = pow(max(dot(-v, uLightDir), 0.0), 2.0);
         vec3 trans = mix(tint, mix(tint, deep, 0.6), thick * uLook.x);
-        body += trans * lightN * back * 0.42 * (1.0 - 0.7 * stillG);
+        body += trans * lightN * back * 0.42 * (1.0 - 0.7 * stillG) * (1.0 - 0.9 * ruinG) * (1.0 + 0.5 * youngR);
         // Nacre: a soft luster whose colour shifts with the angle, broad, low in saturation.
         vec3 hv = normalize(uLightDir + v);
         float nh = clamp(dot(n, hv), 0.0, 1.0);
-        float lust = pow(nh, 6.0) * (0.55 + 0.45 * slow(vL * 2.2 + 7.7, hue * 5.0)) * (1.0 - 0.8 * max(ageG, stillG)) * (1.0 + 0.4 * wetG);
+        float lust = pow(nh, 6.0) * (0.55 + 0.45 * slow(vL * 2.2 + 7.7, hue * 5.0)) * (1.0 - 0.8 * max(ageG, stillG)) * (1.0 + 0.4 * wetG) * (1.0 - 0.9 * ruinG) * (1.0 + 0.4 * youngR);
         vec3 nacre = mix(uPearl, mix(uRose, uIce, 0.5 + 0.5 * sin(6.2832 * (ndv * 0.8 + hue))), 0.4);
         // A pale, soft sky in its curves; a broad, low highlight.
         vec3 r = reflect(-v, n);
@@ -390,11 +401,11 @@ export function createGlassMaterial(floor = 0.11, look = [0.8, 0.8, 0.6, 0.12], 
         float sp = max(dot(r, uLightDir), 0.0);
         vec3 spec = vec3(1.0, 0.99, 0.97) * (pow(sp, 40.0) * 0.16 + pow(sp, 10.0) * 0.045);
         // (docs/87: crisper where life circulates; frosted and silent, its glints quiet.)
-        spec *= (1.0 + 0.4 * wetG) * (1.0 - 0.6 * ageG) * (1.0 - 0.3 * stillG);
+        spec *= (1.0 + 0.4 * wetG) * (1.0 - 0.6 * ageG) * (1.0 - 0.3 * stillG) * (1.0 - 0.8 * ruinG);
         body *= 1.0 + 0.05 * vRim;
         // (docs/87: aged, its sky in its curves frosted toward grey and, silent, dimmer.)
-        env = mix(env, vec3(dot(env, LUM)), 0.6 * ageG) * (1.0 - 0.25 * stillG);
-        F *= 1.0 - 0.3 * ageG;
+        env = mix(env, vec3(dot(env, LUM)), clamp(0.6 * ageG + 0.8 * ruinG, 0.0, 1.0)) * (1.0 - 0.25 * stillG) * (1.0 - 0.3 * ruinG);
+        F *= (1.0 - 0.3 * ageG) * (1.0 - 0.4 * ruinG);
         float alpha = clamp(A * (1.0 - F) + F * 0.4, 0.0, 1.0);
         vec3 col = body * A * (1.0 - F) + env * F * 0.35 + spec * (0.5 + 0.5 * A) + nacre * lust * 0.2 * uLook.z;
         // Light scattered in it: its colour faintly even where it is clear.

@@ -1091,9 +1091,9 @@ const WEATHER_LOOK = (() => {
 if (WEATHER_LOOK && typeof window !== 'undefined') window.__weatherLook = WEATHER_LOOK
 // docs/85: the space's farewell for every resident that ends, phased by the world (`?farewell=0`: none, to compare).
 const FAREWELL_OFF = QUERY.get('farewell') === '0'
-// docs/87 (C05, an art-direction prototype, ahab12 only): `?history=A|B|skins` reads each place's history as material
-// conditions (its signals from the stored run at world 6 h, seed 0, so open it with `&at=21600`); A weathered
-// continuity, B generational layering. `window.__history.apply('A' | 'B' | 'skins' | 'now')` switches live.
+// docs/87-88 (C05, art-direction prototypes, ahab12 only): `?history=A|B|S88|skins` reads each place's history from
+// the stored run at world 6 h (seed 0, so open it with `&at=21600`): A and B as material conditions (docs/87), S88 the
+// staged endpoints (docs/88). `window.__history.apply('A' | 'B' | 'S88' | 'skins' | 'now')` switches live.
 const HISTORY_LOOK = QUERY.get('history')
 // (Accreted Habitat review, docs/66: `?speed=` runs the simulation that many times faster after arrival; shown in a
 // corner with the simulation's time, as is `?at=` when given. Off unless asked.)

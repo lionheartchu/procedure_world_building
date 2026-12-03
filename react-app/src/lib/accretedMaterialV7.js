@@ -173,6 +173,14 @@ export function createMineralMaterial() {
           base = mix(base, mix(frosted, deepOld, smoothstep(0.05, 0.14, vT)), oldS);
           lip *= 1.0 - 0.6 * oldS;
         }
+        if (uHistStage.x > 0.0) {
+          // (docs/88, staged) Abandoned, or a renewed place's old crust: a silent ruin's pale mineral, matte, still.
+          vec2 heS = historyEnds(historyAt(vW.xz));
+          float fs = clamp((heS.x + 0.8 * heS.y) * uHistStage.x, 0.0, 1.0);
+          base = mix(base, historyRuin(base, 1.0), fs);
+          lip *= 1.0 - 0.7 * fs;
+          oldS = max(oldS, fs);
+        }
         vec3 col = base * (amb * 0.95 + uLightColor * wrap * 0.78);
         col = mix(col, lipCol * (amb + uLightColor * 0.9), lip * 0.3);
         // Microcrystal glints, sparse, only where most consolidated.

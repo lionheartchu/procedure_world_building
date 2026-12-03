@@ -234,6 +234,13 @@ const FRAGMENT = /* glsl */ `
           deepH = mix(deepH, mix(vec3(0.97, 0.96, 0.92), historyDesat(deepH, 0.3) * vec3(0.95, 0.94, 0.99), thick), old);
           depthK = 1.0 - 0.2 * wet + 0.25 * old;
         }
+        if (uHistStage.x > 0.0) {
+          // (docs/88, staged) Abandoned, or a renewed place's old matter: weathered pearl. Thin, it barely deepens the
+          // ground; thick, a muted deeper violet.
+          vec2 heD = historyEnds(historyAt(vWorld.xz));
+          float fd = clamp((heD.x + 0.8 * heD.y) * (1.0 - 0.35 * arrive) * uHistStage.x, 0.0, 1.0);
+          deepH = mix(deepH, mix(vec3(0.99, 0.985, 0.975), historyDesat(deepH, 0.4) * vec3(0.96, 0.95, 0.99), smoothstep(0.55, 0.95, lv)), fd);
+        }
         vec3 m = mix(vec3(1.0), deepH, clamp(depth * fade * depthK, 0.0, 1.0));
         if (m.g > 0.998) discard;
         gl_FragColor = vec4(m, 1.0);
@@ -257,6 +264,13 @@ const FRAGMENT = /* glsl */ `
           float matte = pow(amount, 1.4) * (0.6 + 0.4 * share) * (0.8 + 0.2 * facing);
           silverH = mix(silverH, vec3(0.4, 0.39, 0.46), old);
           finishH = mix(finishH, max(finish, matte), old);
+        }
+        if (uHistStage.x > 0.0) {
+          // (docs/88, staged) Weathered pearl: an even, pale, matte lift, a little cool.
+          vec2 heD = historyEnds(historyAt(vWorld.xz));
+          float fd = clamp((heD.x + 0.8 * heD.y) * (1.0 - 0.35 * arrive) * uHistStage.x, 0.0, 1.0);
+          silverH = mix(silverH, vec3(0.42, 0.42, 0.5), fd);
+          finishH = mix(finishH, max(finish, pow(amount, 1.3) * 0.95 * (0.6 + 0.4 * share)), fd);
         }
         vec3 s = silverH * clamp(finishH * fade, 0.0, 1.0);
         // (docs/82) One slow pearl lift of this satin where a resident's matter settles: within the matter already

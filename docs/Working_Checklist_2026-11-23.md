@@ -1374,6 +1374,22 @@ Performance, reproducibility and simulation integrity are considered throughout.
     - **Evidence:** `images/c05g-study87-renewed.jpg`, `c05h-study87-abandoned.jpg`, `c05i-study87-persistent.jpg`,
       `c05j-study87-elevated.jpg`, `c05k-study87-skins.jpg`.
     - **Next:** superseded by Study 88 (bold, staged endpoints first).
+  - *2026-12-03: Study 88, exaggerated historical landscapes (doc 88): exploratory, visual direction not approved* (a
+    grey overlay on the purple landscape; faded ground without depth, white membranes, no richness in the renewed
+    area). The audit and the vitality and memory signals kept. C05's visual development paused for Study 89 (C06-A).
+    Study 87 committed first as a checkpoint (`cdb7673`); ecological rules, W2 and the softened skins kept; no new runs.
+    - **Audit:** terrain 61–67 % of a visitor view, water, sky and air about 30 %, each colony's own architecture (bloom
+      films, bridgework, tissue, solids) 12–44 %; deposits, formations and residents together about a tenth, and only
+      these had read history, so an abandoned place looked over 90 % alive.
+    - **Endpoints (staged, exaggerated):** abandoned a silent ruin (ground, deposits, skins, formations and the
+      colony's architecture faded to pale lavender, cool grey-blue and weathered pearl, frosted, their own light gone);
+      renewed frosted old structures around clear glacial young growth (colony 2 at 6:20:30, its signals set);
+      persistent unchanged. Three visitor-height images and an elevated view.
+    - **Weak (honest):** frosted forms read quite white and the old sails like acrylic; the dead residents keep their
+      violet; the ground fades by region; stills only.
+    - **Evidence:** `images/c05l-study88-persistent.jpg`, `c05m-study88-renewed.jpg`, `c05n-study88-abandoned.jpg`,
+      `c05o-study88-elevated.jpg` (and `c05p-study88-as-it-is.jpg` for reference).
+    - **Next:** paused (after the world's chromatic exploration, Study 89).
 - [ ] **C06 — Ecological atmosphere.** The air and light carrying the ecology's state (E01's medium, the cues) over long
   periods.
 - [ ] **C07 — Long-term spatial evolution.** Continues C02 (doc 75): the Habitat's spatial character over many

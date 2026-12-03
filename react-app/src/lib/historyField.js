@@ -18,6 +18,9 @@ export const HISTORY = {
   mode: { value: new THREE.Vector4() },
   // (How strongly each condition shows: x deposits, y formations, z films.)
   amp: { value: new THREE.Vector4(1, 1, 1, 1) },
+  // docs/88, the staged endpoints (art direction): x deposits and formations, y young growth, z the ground, w the
+  // colonies' own architecture (membranes, arches, bodies, tissue).
+  stage: { value: new THREE.Vector4() },
 }
 
 /**
@@ -33,7 +36,9 @@ const PLACES_6H = [
   [-4.13, -7.88, 2.5, 1.0, 0.0, 0.0],
 ]
 /** docs/87's two directions as `mode`: A weathered continuity, B generational layering; `skins` the skins alone. */
-export const HISTORY_LOOKS = { now: [0, 0, 0, 0], skins: [0, 0, 0, 1], A: [1, 1, 0, 1], B: [1, 1, 1, 1] }
+export const HISTORY_LOOKS = { now: [0, 0, 0, 0], skins: [0, 0, 0, 1], A: [1, 1, 0, 1], B: [1, 1, 1, 1], S88: [0, 0, 0, 1] }
+/** docs/88's staged endpoints, as `stage`. */
+const HISTORY_STAGES = { S88: [1, 1, 1, 1] }
 
 // The ground skins draw their partial alpha by alpha-to-coverage, a regular dot pattern close by. Blending them instead
 // (drawn before the residue's passes, as before) removes the dots but draws their inner thickness contours more
@@ -73,12 +78,14 @@ export function applyHistoryPrototype(look, amp = 1) {
   })
   HISTORY.mode.value.set(...m)
   HISTORY.amp.value.set(amp, amp, amp, 1)
+  HISTORY.stage.value.set(...(HISTORY_STAGES[look] ?? [0, 0, 0, 0]).map((v) => v * amp))
   blendSkins(false)
   return true
 }
 /** The landscape as it is. */
 export function clearHistory() {
   HISTORY.mode.value.set(0, 0, 0, 0)
+  HISTORY.stage.value.set(0, 0, 0, 0)
   blendSkins(false)
 }
 
@@ -90,6 +97,7 @@ export function attachHistory(material) {
   material.uniforms.uHistW = HISTORY.weights
   material.uniforms.uHistMode = HISTORY.mode
   material.uniforms.uHistAmp = HISTORY.amp
+  material.uniforms.uHistStage = HISTORY.stage
   return material
 }
 
@@ -98,6 +106,7 @@ export const HISTORY_GLSL = /* glsl */ `
   uniform vec3 uHistW[16];
   uniform vec4 uHistMode;
   uniform vec4 uHistAmp;
+  uniform vec4 uHistStage;
   // A place's history here (x vitality, y absence remembered, z silence now): a soft partition (each place mostly its
   // own centre's, easing into its neighbour's across a band between them), fading where no centre reaches.
   vec3 historyAt(vec2 q) {
@@ -126,6 +135,27 @@ export const HISTORY_GLSL = /* glsl */ `
   // A colour toward its own grey by k (its luminance kept).
   vec3 historyDesat(vec3 c, float k) {
     return mix(c, vec3(dot(c, vec3(0.299, 0.587, 0.114))), k);
+  }
+  // (docs/88, staged) The endpoints, 0..1 each: abandoned (absence remembered, nothing living now) and renewed (life back
+  // on remembered ground). Persistent is the Habitat as it is.
+  vec2 historyEnds(vec3 h) {
+    float live = smoothstep(0.04, 0.2, h.x);
+    return vec2(h.y * (1.0 - live), h.y * live);
+  }
+  // A silent ruin's material, by k: flatter (its darks lifted toward a pale middle, its brights dimmed: frosted, still),
+  // under half its own chroma, and a cool lavender cast, so it is pale lavender and cool grey-blue, never neutral
+  // grey.
+  vec3 historyRuin(vec3 c, float k) {
+    float l = dot(c, vec3(0.299, 0.587, 0.114));
+    float lt = mix(l, 0.33, 0.5);
+    vec3 r = vec3(lt) + (c - vec3(l)) * 0.4 + lt * vec3(-0.03, -0.05, 0.22);
+    return mix(c, r, k);
+  }
+  // How faded a colony's own structures are: all of them where it is abandoned, a little less where it is renewed
+  // (they are its old structures; its young growth is not).
+  float historyFaded(vec3 h) {
+    vec2 e = historyEnds(h);
+    return clamp((e.x + 0.75 * e.y) * uHistStage.w, 0.0, 1.0);
   }
   // A slow field over the ground (no grain), for a delicate drift of colour within living matter.
   float historyLayer(vec2 p) {

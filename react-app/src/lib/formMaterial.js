@@ -777,6 +777,7 @@ const SHARED_UNIFORMS = /* glsl */ `
  */
 const SOLID_FRAGMENT = /* glsl */ `
   ${SHARED_UNIFORMS}
+  ${HISTORY_GLSL}
   uniform float uPores;
   uniform float uFibre;
   uniform float uGrain;
@@ -855,6 +856,14 @@ const SOLID_FRAGMENT = /* glsl */ `
     lit *= 1.0 - under * 0.5;
     emit *= 1.0 - under * 0.6;
 
+    #ifndef WEATHERING
+    if (uHistStage.w > 0.0) {
+      // (docs/88, staged) A colony's structure where its life has gone: a silent ruin's material, its own light gone.
+      float fadeS = historyFaded(historyAt(vWorld.xz));
+      lit = historyRuin(lit, fadeS);
+      emit *= 1.0 - 0.85 * fadeS;
+    }
+    #endif
     gl_FragColor = vec4(lit + emit, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -2161,6 +2170,29 @@ const FILM_FRAGMENT = /* glsl */ `
       lit = mix(lit, vec3(dot(lit, W3h)) + (lit - vec3(dot(lit, W3h))) * 1.4, young);
       alpha *= 1.0 - 0.12 * young;
     }
+    if (uHistStage.y + uHistStage.w > 0.0) {
+      vec3 hh = historyAt(vWorld.xz);
+      #ifdef WEATHERING
+      // (docs/88, staged) Young growth on renewed ground: clearer, more delicate, richer in its own colour, its held
+      // light a little fuller.
+      // (A clear glacial blue-violet, as clear crystal in a frosted crust: richer, never neon.)
+      float youngF = historyEnds(hh).y * uHistStage.y;
+      vec3 W3f = vec3(0.299, 0.587, 0.114);
+      vec3 clearC = vec3(0.62, 0.78, 1.0) / dot(vec3(0.62, 0.78, 1.0), W3f);
+      float lL = dot(layered, W3f);
+      layered = mix(layered, mix(vec3(lL) + (layered - vec3(lL)) * 1.8, lL * clearC, 0.75) * 1.2, youngF);
+      float lT = dot(lit, W3f);
+      lit = mix(lit, mix(vec3(lT) + (lit - vec3(lT)) * 1.6, lT * clearC, 0.6), youngF);
+      alpha *= 1.0 - 0.15 * youngF;
+      #else
+      // (docs/88, staged) A colony's own membranes where its life has gone: frosted and cloudy, their held light gone.
+      float fadeF = historyFaded(hh);
+      // (Its alpha kept: raised, a thin film's own light grew with it and it read as bright white.)
+      layered = historyRuin(layered, fadeF) * (1.0 - 0.65 * fadeF);
+      emit *= 1.0 - 0.8 * fadeF;
+      lit = historyRuin(lit, fadeF) * (1.0 - 0.25 * fadeF);
+      #endif
+    }
     // (uFade over 1, a D1 resident fuller than a placed veil, is capped short of opaque.)
     gl_FragColor = vec4(lit + emit * 0.8, min(clamp(alpha, 0.0, alphaCap) * uFade, 0.95) * nearA);
     #include <tonemapping_fragment>
@@ -2490,7 +2522,7 @@ export function createFormMaterial({ kind, tint = PALETTE.paleLavender, gain = 1
     vertexShader: VERTEX,
     fragmentShader: film ? FILM_FRAGMENT : SOLID_FRAGMENT,
   })
-  if (film) attachHistory(material)
+  attachHistory(material)
   return withLight(material, light?.[kind])
 }
 
@@ -2539,6 +2571,7 @@ const HALO_VERTEX = /* glsl */ `
 `
 
 const HALO_FRAGMENT = /* glsl */ `
+  ${HISTORY_GLSL}
   uniform vec3 uTint;
   uniform float uTime;
   uniform float uWaterY;
@@ -2580,6 +2613,11 @@ const HALO_FRAGMENT = /* glsl */ `
       col *= 1.0 - fogFactor;
     #endif
 
+    if (uHistStage.w > 0.0) {
+      // (docs/88, staged) Its light, where the colony's life has gone, faded and halved.
+      float fadeH = historyFaded(historyAt(vWorld.xz));
+      col = historyRuin(col, fadeH) * (1.0 - 0.5 * fadeH);
+    }
     gl_FragColor = vec4(col, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -2587,7 +2625,7 @@ const HALO_FRAGMENT = /* glsl */ `
 `
 
 function createHaloMaterial(tint) {
-  return new THREE.ShaderMaterial({
+  return attachHistory(new THREE.ShaderMaterial({
     fog: true,
     transparent: true,
     depthWrite: false,
@@ -2606,7 +2644,7 @@ function createHaloMaterial(tint) {
     ]),
     vertexShader: HALO_VERTEX,
     fragmentShader: HALO_FRAGMENT,
-  })
+  }))
 }
 
 /**
@@ -2662,6 +2700,7 @@ const TISSUE_VERTEX = /* glsl */ `
 `
 
 const TISSUE_FRAGMENT = /* glsl */ `
+  ${HISTORY_GLSL}
   uniform vec3 uLightDir;
   uniform vec3 uLightColor;
   uniform vec3 uSkyAmbient;
@@ -2822,6 +2861,12 @@ const TISSUE_FRAGMENT = /* glsl */ `
     // across the view.)
     if (uGraze.y > 0.0) alpha *= smoothstep(uGraze.x, uGraze.y, v.y);
 
+    if (uHistStage.w > 0.0) {
+      // (docs/88, staged) A colony's ground tissue where its life has gone: a silent ruin's, its veins' light gone.
+      float fadeT = historyFaded(historyAt(vWorld.xz));
+      lit = historyRuin(lit, fadeT);
+      emit *= 1.0 - 0.9 * fadeT;
+    }
     gl_FragColor = vec4(lit + emit, alpha);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -2830,7 +2875,7 @@ const TISSUE_FRAGMENT = /* glsl */ `
 `
 
 function createTissueMaterial(tint, { age = false } = {}) {
-  return new THREE.ShaderMaterial({
+  return attachHistory(new THREE.ShaderMaterial({
     // `age` (the Habitat's M3, the lifecycle's residue): drawn by how long it has lain.
     defines: age ? { AGE: '' } : {},
     fog: true,
@@ -2865,7 +2910,7 @@ function createTissueMaterial(tint, { age = false } = {}) {
     ]),
     vertexShader: TISSUE_VERTEX,
     fragmentShader: TISSUE_FRAGMENT,
-  })
+  }))
 }
 
 /**

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react'
+import { HISTORY_GLSL, attachHistory } from '../lib/historyField'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { buildHeightGrid } from '../lib/field'
@@ -76,7 +77,7 @@ const hexUniform = (hex) => ({ value: new THREE.Color(hex) })
  * material.
  */
 function createTerrainMaterial({ far = false } = {}) {
-  return new THREE.ShaderMaterial({
+  return attachHistory(new THREE.ShaderMaterial({
     // The Habitat's far ground (`farGround` on Terrain): this same reading of
     // the ground past the slab, where there is no sediment, no streams and no
     // gathered light, on smooth normals (its grid is coarse), thinning into
@@ -307,6 +308,7 @@ function createTerrainMaterial({ far = false } = {}) {
       varying float vActivity;
       varying vec3 vWorldPos;
       varying vec3 vSmoothNormal;
+      ${HISTORY_GLSL}
 
       #include <common>
       #include <fog_pars_fragment>
@@ -671,6 +673,15 @@ function createTerrainMaterial({ far = false } = {}) {
         }
 
         vec3 col = lit + emit;
+        if (uHistStage.z > 0.0) {
+          // (docs/88, staged) The ground of a long-silent place fades as a ruin does (its chroma mostly gone, a little
+          // paler, its gathered light gone); a renewed place's old ground half so.
+          vec2 heT = historyEnds(historyAt(vWorldPos.xz));
+          float fadeG = clamp((heT.x + 0.5 * heT.y) * uHistStage.z, 0.0, 1.0);
+          col = historyRuin(lit + emit * (1.0 - 0.8 * fadeG), 0.9 * fadeG);
+          // (A frosted crust's slow variation, paler and less pale in soft patches: no grain, no direction.)
+          col *= mix(1.0, mix(0.94, 1.12, historyLayer(vWorldPos.xz * 0.9 + 4.0)), fadeG);
+        }
 
         // Scatter: the ground's shadow response. Its darks were already a
         // saturated indigo, but lifted: nothing on the ground went below
@@ -699,7 +710,7 @@ function createTerrainMaterial({ far = false } = {}) {
         #include <fog_fragment>
       }
     `,
-  })
+  }))
 }
 
 /**
