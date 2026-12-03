@@ -102,6 +102,22 @@ if (MODE === 'debug') {
     log({ ph, u: await ev(`(() => { const o = []; window.__habitat.scene.traverse((m) => { const u = m.material && m.material.uniforms; if (u && u.uWc) o.push({ vis: m.visible, fade: +u.uFade.value.toFixed(3), wb: u.uWb.value.toArray().map((v) => +v.toFixed(2)), wc: u.uWc.value.toArray().map((v) => +v.toFixed(2)), wd: u.uWd.value.toArray().map((v) => +v.toFixed(2)), posture: u.uPosture ? u.uPosture.value.toArray().map((v) => +v.toFixed(2)) : null, near: u.uNearAlpha ? u.uNearAlpha.value.toArray() : null, hasWc: /uWc/.test(m.material.fragmentShader) }) }); return o })()`) })
   }
 }
+if (MODE === 'sprobe') {
+  // docs/84: static comparisons at surrender and mid-dissolution, close and at visitor distance.
+  const VB = process.env.VISITSIDE === 'A' ? camAt(T.lean - Math.PI / 2 + 0.35, 3.0, 1.15) : camAt(T.lean + Math.PI / 2 - 0.35, 3.0, 1.15)
+  for (const [n, c] of [['close', VIEWS.side], ['visit', VB]]) { await setCam(c); await grab(`living_${n}`) }
+  await waitEnd(); await ev('(window.__step(0.3), true)')
+  for (const mat of [null, 'glacial', 'roseopal', 'deeptissue']) {
+    for (const [n, c] of [['close', VIEWS.side], ['visit', VB]]) {
+      await setCam(c)
+      for (const ph of [1.5, 2.4]) { await look({ style: 'quiet', clock: ph, material: mat }); await grab(`s_${mat ?? 's82'}_${n}_${String(ph).replace('.', 'p')}`) }
+    }
+  }
+}
+if (MODE === 'list') {
+  const all = await ev(`(() => { const o = []; for (const l of window.__lives) for (const r of l.residents) { const d = r.desc; o.push([l.colony.index + ':' + r.id, r.stage, +d.height.toFixed(2), +(+d.width).toFixed(2), d.crests, d.ribs, +(+d.openness).toFixed(2), d.role]) } return o })()`)
+  writeFileSync(`${OUT}/residents.json`, JSON.stringify(all)); log({ residents: all.length })
+}
 if (MODE === 'mprobe') {
   // docs/83: Study 82 and the three material treatments on its motion.
   await waitEnd(); await ev('(window.__step(0.3), true)')

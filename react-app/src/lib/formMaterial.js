@@ -1896,6 +1896,8 @@ const FILM_FRAGMENT = /* glsl */ `
     #ifdef CLEARANCE
     nearA *= smoothstep(uClear.x, uClear.y, vClear);
     #endif
+    // (docs/84 may let a dying membrane's body be denser than a living one's cap.)
+    float alphaCap = 0.92;
     #ifdef WEATHERING
     // A contour weathering: consolidated (milky, denser), then frosted (its held light and rim dulled), its edges
     // softening toward the sheet's border, and its colour toward the ground's. No new shape: the same sheet, recessed
@@ -2015,6 +2017,57 @@ const FILM_FRAGMENT = /* glsl */ `
           layered *= 1.0 - 0.55 * dq;
           lit = mix(lit, hueQ * (0.5 + 0.28 * wrap), 0.72 * smoothstep(0.0, 0.4, dq));
           alpha += 0.22 * dq * (0.6 + 0.4 * fres);
+        } else if (uWm.x > 3.5) {
+          // (docs/84) The approved world's own optics on a dying membrane (accretedMaterialV8's language): clear where
+          // thin and face-on, denser where its path through it is long (its folds, its turns); its colour continuous
+          // along one ramp, moving deeper as it weakens; facing cool and clear, turned away its deeper colour; light
+          // through it coloured by its depth; a broad, low nacre luster; a pale soft sky in its curves; a clear,
+          // delicate edge. Its own light (held, emitted) diminishing. No browns, no greys, no champagne.
+          vec3 LUMq = vec3(0.3, 0.59, 0.11);
+          float ndv = clamp(facing, 0.0, 1.0);
+          float fA = 0.5 + 0.5 * sin(vUv.x * 4.1 + 1.3 * sin(vUv.y * 3.3) + 0.4);
+          float fB = 0.5 + 0.5 * sin(vUv.y * 5.7 - 1.1 * sin(vUv.x * 4.6) + 1.9);
+          float pathQ = (0.007 + 0.022 * vRidge + 0.008 * fA) / max(0.18, ndv);
+          float thickQ = smoothstep(0.006, 0.04, pathQ);
+          float Aq = clamp(1.0 - exp(-pathQ * 40.0), 0.12, 0.78);
+          vec3 r0; vec3 r1; vec3 r2; vec3 r3; vec3 edgeC;
+          if (uWm.x < 4.5) {
+            // A, glacial violet: ice blue, periwinkle, a richer violet, a deep violet; a pale ice-lilac edge.
+            r0 = vec3(0.397, 0.597, 0.791); r1 = vec3(0.342, 0.392, 0.687); r2 = vec3(0.275, 0.202, 0.644); r3 = vec3(0.175, 0.127, 0.515); edgeC = vec3(0.672, 0.723, 0.905);
+          } else if (uWm.x < 5.5) {
+            // B, rose opal: lavender, a dusty orchid, a translucent rose-purple, deeper; a pale lilac edge.
+            r0 = vec3(0.456, 0.423, 0.745); r1 = vec3(0.546, 0.332, 0.597); r2 = vec3(0.474, 0.238, 0.539); r3 = vec3(0.332, 0.188, 0.503); edgeC = vec3(0.761, 0.672, 0.888);
+          } else {
+            // C, deep chromatic tissue: a periwinkle-blue, a richer violet-blue body, mauve in places, deep; a clear edge.
+            r0 = vec3(0.262, 0.287, 0.687); r1 = vec3(0.156, 0.144, 0.565); r2 = vec3(0.371, 0.238, 0.552); r3 = vec3(0.102, 0.089, 0.423); edgeC = vec3(0.604, 0.644, 0.922);
+          }
+          // (Its colour graded through it: deeper toward its foot and turns, lighter toward its crest and face-on.)
+          float tq = 0.02 + 0.38 * dq + 0.28 * thickQ + 0.2 * (0.5 - clamp(vSN, 0.0, 1.0)) + 0.1 * (fA - 0.5) + 0.08 * (fB - 0.5);
+          vec3 tintQ = mix(r0, r1, smoothstep(0.0, 0.35, tq));
+          tintQ = mix(tintQ, r2, smoothstep(0.3, 0.65, tq));
+          tintQ = mix(tintQ, r3, smoothstep(0.62, 1.0, tq));
+          float vdq = smoothstep(0.12, 0.92, ndv);
+          tintQ = mix(tintQ, mix(mix(r2, r3, 0.4), mix(r0, edgeC, 0.35), vdq), 0.4);
+          vec3 deepQ = mix(r3, r2, 0.3);
+          vec3 ambQ = mix(vec3(dot(ambient, LUMq)), ambient, 0.45);
+          vec3 lightQ = mix(vec3(dot(uLightColor, LUMq)), uLightColor, 0.6);
+          // (Lit as the approved glass is, a little fuller: the dying body keeps its optical beauty; its own light goes.)
+          vec3 bodyQ = tintQ * (0.22 + ambQ * 0.75 + lightQ * wrap * 0.3);
+          float backQ = pow(max(dot(-v, uLightDir), 0.0), 2.0);
+          bodyQ += mix(tintQ, deepQ, 0.6 * thickQ) * lightQ * backQ * 0.42;
+          float lustQ = pow(clamp(dot(n, normalize(uLightDir + v)), 0.0, 1.0), 6.0) * (0.55 + 0.45 * fB);
+          vec3 nacreQ = mix(edgeC, mix(r2, r0, 0.5 + 0.5 * sin(6.2832 * (ndv * 0.8 + 0.3))), 0.4);
+          float Fq = 0.03 + 0.32 * pow(1.0 - ndv, 4.0);
+          vec3 envQ = mix(edgeC, uSkyAmbient, 0.4);
+          float edgeQ = (1.0 - smoothstep(0.0, 0.1, vEdge)) * (0.6 + 0.4 * fA);
+          float aQ = clamp(Aq * (1.0 - Fq) + Fq * 0.4 + 0.08 * edgeQ, 0.0, 1.0);
+          vec3 colQ = bodyQ * Aq * (1.0 - Fq) + envQ * Fq * 0.5 + nacreQ * lustQ * 0.3 * (1.0 - 0.4 * dq) + tintQ * 0.08 * (1.0 - Aq) * (1.0 - Fq) + edgeC * 0.06 * edgeQ;
+          float k84 = smoothstep(0.0, 0.4, dq);
+          lit = mix(lit, colQ / max(aQ, 0.05), k84);
+          alpha = mix(alpha, aQ * uWm.y, k84);
+          alphaCap = mix(0.92, 0.92 * uWm.y, k84);
+          emit *= 1.0 - 0.8 * k84;
+          layered = mix(layered, tintQ * dot(layered, W3) / max(dot(tintQ, W3), 1e-3), 0.7 * k84) * (1.0 - 0.5 * dq);
         } else {
           // (docs/83) Its colour carried by its body, not its light: a darker, absorbing, chromatic material whose
           // optical density varies over its surface (denser in its folds, its clouding and toward its foot; thin at its
@@ -2096,7 +2149,7 @@ const FILM_FRAGMENT = /* glsl */ `
     }
     #endif
     // (uFade over 1, a D1 resident fuller than a placed veil, is capped short of opaque.)
-    gl_FragColor = vec4(lit + emit * 0.8, min(clamp(alpha, 0.0, 0.92) * uFade, 0.95) * nearA);
+    gl_FragColor = vec4(lit + emit * 0.8, min(clamp(alpha, 0.0, alphaCap) * uFade, 0.95) * nearA);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     #include <fog_fragment>

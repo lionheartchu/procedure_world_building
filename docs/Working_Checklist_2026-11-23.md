@@ -1312,6 +1312,15 @@ Performance, reproducibility and simulation integrity are considered throughout.
     - **Evidence:** `images/c04m-chromatic-weathering-board.jpg`; two dark-nacre previews (side, visitor distance) in
       `presentation/final/media/`. Capture scripts kept in `research/c04/capture/`; temporary frames and browser profiles
       removed from the scratch directory.
+  - *2026-12-03: the farewell's material reset to the approved optics (doc 84): glacial violet approved as the working visual direction.* Study 83 committed as a
+    rejected checkpoint (`2857e96`); this study uncommitted.
+    - **Changed:** ahab9's glass optics on the dying membrane (path-based depth, one continuous ramp, angle colour, light
+      through it, nacre luster), its own glow diminishing; no champagne, browns or greys; a lilac pulse.
+    - **Treatments:** glacial violet (selected, one preview), rose opal, deep chromatic tissue; on 12:2 and 5:3, close
+      and at visitor distance.
+    - **Weak (honest):** glacial violet's colour is gentle (cooling into glass); at 3 m these small residents show little
+      of any material; one resident family, a visual study clock.
+    - **Evidence:** `images/c04g-chromatic-farewell-board.jpg`; `presentation/final/media/ahab12_technical_farewell-glacial-violet_*`.
 - [ ] **C05 — Local historical identity.** Places that become distinct through what happened there. From C04: the
   record's 30-minute cap and its erasure on uptake limit a place's memory; an information legacy per place, separate
   from matter, is the proposed lever.

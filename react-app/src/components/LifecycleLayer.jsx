@@ -325,7 +325,7 @@ const easeIn = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x))
  * translucent mineral) → one small slow pearl pulse in the residue where its matter lies, as the last of it settles
  * (RESIDUE_PULSE: within the matter already there) → rest. Never brighter than it was alive.
  */
-const QUIET_MATERIALS = { nacre: 1, opal: 2, tissue: 3 }
+const QUIET_MATERIALS = { nacre: 1, opal: 2, tissue: 3, glacial: 4, roseopal: 5, deeptissue: 6 }
 function quietLook(f, p0, material = null) {
   // (docs/83: with a material, its body held longer through its dissolution, softening and receding visibly first.)
   const m83 = !!QUIET_MATERIALS[material]
@@ -1701,7 +1701,9 @@ function Resident({ resident: r, lifecycle, world, meshes, growth, waterLine, op
       const d = r.desc
       RESIDUE_PULSE.value.set(d.p[0] + Math.cos(d.lean) * 0.45 * d.height, d.p[2] + Math.sin(d.lean) * 0.45 * d.height, 0.6 + (fw?.pulseWiden ?? 0), fw?.quiet ? fw.pulse : 0)
       // (docs/83: a little rose and champagne warmth in it; docs/82's pearl otherwise.)
-      if (fw?.material) RESIDUE_PULSE_TINT.value.set(0.66, 0.5, 0.52)
+      // (docs/84: a lilac rose-opal, no champagne.)
+      if (fw?.material >= 4) RESIDUE_PULSE_TINT.value.set(0.56, 0.47, 0.66)
+      else if (fw?.material) RESIDUE_PULSE_TINT.value.set(0.66, 0.5, 0.52)
       else RESIDUE_PULSE_TINT.value.set(0.54, 0.47, 0.58)
     }
     const asEnded = sl || fw
@@ -1857,7 +1859,8 @@ function Resident({ resident: r, lifecycle, world, meshes, growth, waterLine, op
           u.uWc.value.set(0, 0, 0, 0)
           u.uWd.value.set(0, 0, 0, 0)
           u.uWq.value.set(fw.dim, fw.drain, fw.recede, fw.bodyPulse)
-          u.uWm.value.set(fw.material, 1.1, fw.material ? 1 : 0, 1)
+          // (docs/84: its body's density as its own, against the resident's presence; docs/83: denser by 1.1.)
+          u.uWm.value.set(fw.material, fw.material >= 4 ? 1 / (0.3 + 0.85 * Math.min(1.1, r.contour0 / full)) : 1.1, fw.material ? 1 : 0, 1)
         } else if (fw) {
           u.uWm.value.set(0, 0, 0, 0)
           u.uWb.value.set(fw.front, fw.waveAmp, fw.glow, fw.ribs)
