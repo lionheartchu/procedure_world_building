@@ -1083,7 +1083,9 @@ const AHEAD = Math.max(0, Number(QUERY.get('at')) || 0)
 // (LifecycleLayer weatherLookOf), on ahab12 only; `window.__weatherLook.on = false` shows it as drawn now, to compare.
 const WEATHER_LOOK = (() => {
   const m = /^(\d+):(\d+)$/.exec(QUERY.get('weatherLook') ?? '')
-  return m ? { colony: +m[1], id: +m[2], on: true } : null
+  // (docs/80: `&weatherStyle=nacre|lace|drape`, one of three approaches; `window.__weatherLook.clock`, a visual study
+  // clock, 0 just ended .. 3 incorporated, in place of the simulation's phase.)
+  return m ? { colony: +m[1], id: +m[2], on: true, style: QUERY.get('weatherStyle'), clock: null } : null
 })()
 if (WEATHER_LOOK && typeof window !== 'undefined') window.__weatherLook = WEATHER_LOOK
 // (Accreted Habitat review, docs/66: `?speed=` runs the simulation that many times faster after arrival; shown in a

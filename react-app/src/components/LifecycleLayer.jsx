@@ -264,6 +264,90 @@ function weatherLookOf(r, lifecycle, cache) {
 }
 
 /**
+ * C04's three approaches (docs/80), on the one contour `weatherLook` names, when it names a `style`. Each draws the
+ * contour by its phase φ, continuous: 0 just ended, 1 consolidated, 2 weathering, 3 incorporated. φ comes from a
+ * labelled visual study clock (`window.__weatherLook.clock`, not the simulation) or, without one, from the simulation
+ * by the coupling docs/80 proposes: consolidating over the first 90 s after its end, weathering as its labile matter
+ * goes (minutes), incorporated as its remnant goes (hours). Each style gives the shader's terms (formMaterial
+ * WEATHERING: settling, nacre, lace, a dissolving edge, the ground's tone, matte, ice) and its presence against the
+ * living resident's at its end.
+ *   nacre (A, pearl settling): a pearly sheen in its growth bands, then slumping unevenly, its edge dissolving
+ *   lace (B, ice lace): clearer and glassier, then opening into the membrane's own lace, its lips catching light
+ *   drape (C, into the ground): losing tension early, draping onto the ground and spreading, passing into its tone
+ */
+const seg = (f, a, b) => smoothstep(a, b, f)
+const WEATHER_STYLES = {
+  nacre: (f) => ({
+    settle: 0.3 * seg(f, 0.2, 1.2) + 0.5 * seg(f, 1.2, 2.2) + 0.2 * seg(f, 2.2, 3), uneven: 0.8, spread: 0.1 * seg(f, 1, 3),
+    nacre: seg(f, 0, 1) - 0.65 * seg(f, 1.2, 2.8), lace: 0, erode: 0.45 * seg(f, 1.3, 2.3) + 0.25 * seg(f, 2.3, 3),
+    ground: 0.35 * seg(f, 1.4, 2.4) + 0.65 * seg(f, 2.2, 3), matte: 0.6 * seg(f, 1.2, 2.5), clarity: 0, lip: 0, soft: 0.08,
+    presence: 1 + 0.35 * seg(f, 0, 1) - 0.45 * seg(f, 1.5, 2.5) - 0.35 * seg(f, 2.3, 3),
+  }),
+  lace: (f) => ({
+    settle: 0.15 * seg(f, 0.2, 1.2) + 0.35 * seg(f, 1.4, 2.4) + 0.35 * seg(f, 2.3, 3), uneven: 0.6, spread: 0,
+    nacre: 0, lace: 0.3 * seg(f, 0.8, 1.6) + 0.45 * seg(f, 1.4, 2.4) + 0.1 * seg(f, 2.3, 3), erode: 0.2 * seg(f, 2.2, 3),
+    ground: 0.5 * seg(f, 2.2, 3), matte: 0.3 * seg(f, 2, 3), clarity: seg(f, 0, 1) * (1 - 0.5 * seg(f, 2, 3)),
+    lip: seg(f, 1, 2) * (1 - 0.5 * seg(f, 2.3, 3)), soft: 0.06,
+    presence: 1 + 0.25 * seg(f, 0, 1) - 0.2 * seg(f, 1.5, 2.5) - 0.3 * seg(f, 2.3, 3),
+  }),
+  drape: (f) => ({
+    settle: 0.55 * seg(f, 0.1, 1.1) + 0.3 * seg(f, 1.1, 2) + 0.05 * seg(f, 2, 3), uneven: 1, spread: 0.35 * seg(f, 0.5, 2.2),
+    nacre: 0.35 * seg(f, 0, 1) * (1 - seg(f, 1.3, 2.2)), lace: 0, erode: 0.3 * seg(f, 1.6, 2.6) + 0.15 * seg(f, 2.5, 3), thin: 0.6 * seg(f, 1.5, 3),
+    ground: 0.5 * seg(f, 1, 2) + 0.5 * seg(f, 2, 3), matte: 0.5 * seg(f, 1, 2.2), clarity: 0, lip: 0, soft: 0.25,
+    presence: 1 + 0.1 * seg(f, 0, 1) - 0.3 * seg(f, 1.5, 2.5) - 0.25 * seg(f, 2.4, 3),
+  }),
+}
+
+/**
+ * C04's farewell (docs/81), two directions on the contour `weatherLook` names, by its phase φ, continuous:
+ * 0 its end → 1 its last breath (one slow, full opening: its folds restored, its posture unfurled, a wave and a
+ * flush travelling up it) → 2 its surrender (losing tension: sagging from its foot, its crest curling inward, its
+ * folds deepening into ruffles, rose pearl settling into it) → 3 its dissolution (from its thin edges and flat parts
+ * inward, its folds holding longest, frost on the receding edge, cooling to dusty lilac) → 4 at rest (what remains
+ * low in the ground, a pearl warmth, one slow pulse, then quiet). φ from the labelled visual study clock
+ * (`window.__weatherLook.clock`) or, without one, from the simulation: its breath over the first 20 s after its end,
+ * its surrender over the next two minutes, its dissolution as its labile matter goes, its rest as its remnant goes.
+ *   mineral: restrained, elegant: a small opening, a slow settling, soft frosted pearl, no pulse to speak of
+ *   farewell: expressive: a full last breath, a deep inward curl, rose pearl, a frost-edged dissolution, one pulse
+ */
+const FAREWELLS = {
+  mineral: { open: (p) => [p[0] * 0.8, p[1], p[2] * 0.7], surrender: [1.2, 0.55, 1.5], rest: [1.4, 0.4, 1.3], folds: [0.55, 0.5, 0.35, 0.18], breath: -0.35, wave: 0.012, flow: 0.55, glow: 0.12, nacre: 0.8, pulse: 0.2, ribs: 0.1, gone: 0.65, presence: [1.5, 1.7, 1.2, 0.5] },
+  farewell: { open: () => [0.3, 0.55, 0.2], surrender: [1.35, 0.7, 2.1], rest: [1.45, 0.45, 1.6], folds: [1.0, 0.85, 0.5, 0.2], breath: -0.7, wave: 0.035, flow: 1, glow: 0.3, nacre: 0, pulse: 0.8, ribs: 0.42, gone: 0.8, presence: [2.3, 1.9, 1.3, 0.6] },
+}
+const easeIn = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x))
+const mix3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]
+/** Four stops at φ 1, 2, 3, 4 (after `from` at 0), eased between. */
+const stops = (f, from, v) => (f < 1 ? from + (v[0] - from) * easeIn(f) : f < 2 ? v[0] + (v[1] - v[0]) * easeIn(f - 1) : f < 3 ? v[1] + (v[2] - v[1]) * easeIn(f - 2) : v[2] + (v[3] - v[2]) * easeIn(f - 3))
+function farewellLook(kind, f, p0) {
+  const F = FAREWELLS[kind]
+  const breath = Math.sin(Math.PI * Math.min(1, Math.max(0, f)))
+  let posture = mix3(p0, F.open(p0), easeIn(f / 0.55))
+  posture = mix3(posture, F.surrender, easeIn((f - 0.7) / 1.3))
+  posture = mix3(posture, F.rest, easeIn((f - 2) / 1.2))
+  return {
+    posture,
+    fold: stops(f, LIVING.contour, F.folds),
+    breathG: F.breath * breath,
+    front: -0.3 + 1.5 * easeIn(f / 0.95),
+    waveAmp: F.wave * breath,
+    flow: F.flow * Math.sin(Math.PI * Math.min(1, Math.max(0, f / 1.4))),
+    consolidated: seg(f, 0.6, 1.6) * (1 - 0.6 * seg(f, 2, 3)),
+    weathering: seg(f, 1.8, 2.8) * (1 - 0.5 * seg(f, 3.2, 4)),
+    rest: seg(f, 2.9, 3.6),
+    // (At rest what remains softens and spreads low, as its light gathers into the ground: not stripes.)
+    dissolve: F.gone * seg(f, 2, 3.3) - 0.18 * seg(f, 3.05, 3.6),
+    soft: (kind === 'mineral' ? 0.12 : 0.05) + 0.3 * seg(f, 3.05, 3.5),
+    ribs: F.ribs,
+    frost: seg(f, 2, 2.4) * (1 - seg(f, 3.2, 3.8)) * (kind === 'mineral' ? 0.5 : 1),
+    pulse: F.pulse * Math.exp(-(((f - 3.45) / 0.18) ** 2)),
+    glow: F.glow,
+    settle: 0.85 * seg(f, 2.8, 3.5),
+    nacre: F.nacre * seg(f, 0.6, 1.6) * (1 - 0.6 * seg(f, 2, 3)),
+    presence: stops(f, 1, F.presence),
+  }
+}
+
+/**
  * D1 (`legible`): the residue drawn to be seen from eye height. One
  * resident's films leave a few thousandths in a cell, which at `full` 0.008
  * and a blur of two cells read as a faint haze on the skin around it; here a
@@ -1216,6 +1300,8 @@ function Resident({ resident: r, lifecycle, world, meshes, growth, waterLine, op
   const posed = useRef({ array: null, tick: 0 })
   // (C04's study) What it holds in the ground under it, read once a second.
   const weatherCache = useRef({})
+  // (docs/81) The posture it held as it ended: where its farewell begins.
+  const lastBent = useRef(null)
   const edgeGlows = useMemo(() => materials.map((m) => m.uniforms.uEdgeGlow?.value ?? 0), [materials])
   // (M3C, `living: 'fan'`: the refined preset.)
   const LV = living === 'fan' ? LIVING_FAN : LIVING
@@ -1564,10 +1650,19 @@ function Resident({ resident: r, lifecycle, world, meshes, growth, waterLine, op
     // seconds, not at once: the body becomes the contour, it does not dim.)
     // C04's study (`weatherLook`): its look from what it holds; its trace from its matter still here (weatherLookOf).
     const wl = weathered && ended && weathered.on !== false ? weatherLookOf(r, lifecycle, weatherCache.current) : null
-    const asEnded = (wl ? WEATHER_LOOK.held * Math.sqrt(wl.trace) + 0.75 * (R.contour / full) * wl.dense : 0.2 + 0.75 * (R.contour / full)) * settled
+    // (docs/80: one of C04's three approaches, by its phase from the study clock or the simulation.)
+    const styleOf = wl && WEATHER_STYLES[weathered.style]
+    const sl = styleOf ? styleOf(weathered.clock ?? Math.min(1, R.stageTime / 90) + (1 - wl.l) + (1 - wl.s * wl.s)) : null
+    // (docs/81: the farewell, by its phase from the study clock or the simulation.)
+    const fw = wl && FAREWELLS[weathered.style]
+      ? farewellLook(weathered.style, weathered.clock ?? Math.min(1, R.stageTime / 20) + Math.min(1, Math.max(0, (R.stageTime - 20) / 120)) + (1 - wl.l) + (1 - wl.s * wl.s), lastBent.current ?? POSTURE.rest)
+      : null
+    const asEnded = sl || fw
+      ? (0.3 + 0.85 * Math.min(1.1, r.contour0 / full)) * (sl ?? fw).presence
+      : (wl ? WEATHER_LOOK.held * Math.sqrt(wl.trace) + 0.75 * (R.contour / full) * wl.dense : 0.2 + 0.75 * (R.contour / full)) * settled
     const presence = legible
       ? ended
-        ? closeRange
+        ? closeRange && !fw
           ? asEnded + (0.3 + 0.85 * Math.min(1.1, R.contour / full) - asEnded) * (1 - smoothstep(0, 6, R.stageTime))
           : asEnded
         : 0.3 + 0.85 * Math.min(1.1, R.body / full)
@@ -1625,6 +1720,9 @@ function Resident({ resident: r, lifecycle, world, meshes, growth, waterLine, op
     const rolled = states === 'curl' ? (LIFE_STATES.curl.roll * cN) / halfWN : 0
     // (B02f: its curl opening from above, toward flat: the foot as it was.)
     const unrolled = states === 'curl' ? (-FULLNESS.unroll * evF * LIFE_STATES.curl.roll * cN) / halfWN : 0
+    // (docs/81) Its farewell carries its posture from the one it held as it ended, rather than laying it down at once.
+    if (bent && !ended) lastBent.current = bent
+    if (bent && fw) bent = fw.posture
     // M3L: its folds now, and how gathered it is.
     let liv = null
     if (fold) {
@@ -1682,6 +1780,14 @@ function Resident({ resident: r, lifecycle, world, meshes, growth, waterLine, op
         swell: FULLNESS.swell * evF * r.desc.height * 1.4 * Math.max(R.unfold, 0.05),
       }
     }
+    if (liv && fw) {
+      // (docs/81) Its folds restored for its last breath and deepened as it surrenders; one slow opening.
+      const k = fw.fold / LV.contour
+      liv.shape[2] *= k
+      liv.shape[3] *= k
+      liv.size[2] *= k
+      liv.move[0] = fw.breathG
+    }
     const leanX = bend.current.x + (seen ? seen.lean[0] / crest : 0)
     const leanZ = bend.current.z + (seen ? seen.lean[1] / crest : 0)
     // M3R: its bead goes with the last of its films (it shrinks into the
@@ -1691,10 +1797,32 @@ function Resident({ resident: r, lifecycle, world, meshes, growth, waterLine, op
       const u = material.uniforms
       // (M3L: its bead draws into its crest while it is gathered.)
       const drawn = liv ? (LV.beadIn ? 1 - smoothstep(0.03, LV.beadIn, liv.move[0]) : 1 - 0.9 * Math.min(1, Math.max(0, liv.move[0]))) : 1
-      u.uGrowth.value = R.unfold * growth.current * (k === 0 ? bead * drawn : 1) * (wl ? wl.grow : 1)
+      u.uGrowth.value = R.unfold * growth.current * (k === 0 ? bead * drawn : 1) * (wl && !sl && !fw ? wl.grow : 1)
       if (u.uWeather) {
-        if (wl) u.uWeather.value.set(wl.milk, wl.matte, wl.soft, wl.ground)
+        if (wl && !sl && !fw) u.uWeather.value.set(wl.milk, wl.matte, wl.soft, wl.ground)
         else u.uWeather.value.set(0, 0, 0, 0)
+        if (fw) {
+          u.uWb.value.set(fw.front, fw.waveAmp, fw.glow, fw.ribs)
+          u.uWc.value.set(fw.flow, fw.consolidated, fw.weathering, fw.rest)
+          u.uWd.value.set(fw.dissolve, fw.soft, fw.frost, fw.pulse)
+        } else {
+          u.uWb.value.set(-1, 0, 0, 0)
+          u.uWc.value.set(0, 0, 0, 0)
+          u.uWd.value.set(0, 0, 0, 0)
+        }
+        if (fw) {
+          u.uWx.value.set(fw.settle, 0.8, 0, 0)
+          u.uWf.value.set(fw.nacre, 0, 0, 0)
+          u.uWg.value.set(0, 0, 0, 0.1)
+        } else if (sl) {
+          u.uWx.value.set(sl.settle, sl.uneven, sl.spread, sl.thin ?? 0)
+          u.uWf.value.set(sl.nacre, sl.lace, sl.erode, sl.ground)
+          u.uWg.value.set(sl.matte, sl.clarity, sl.lip, sl.soft)
+        } else {
+          u.uWx.value.set(0, 0, 0, 0)
+          u.uWf.value.set(0, 0, 0, 0)
+          u.uWg.value.set(0, 0, 0, 0.1)
+        }
       }
       if (bent && u.uPosture) {
         u.uPosture.value.set(bent[0], bent[1], bent[2], r.desc.height * 1.4 * Math.max(R.unfold, 0.05))
@@ -1705,13 +1833,14 @@ function Resident({ resident: r, lifecycle, world, meshes, growth, waterLine, op
       u.uGlow.value = 0.6
       // M3R: a living sheet stays closed (its thin spots light, never a few
       // holes, which read as eyes); it opens only where its films left.
-      u.uOpenness.value = closeRange ? Math.min(openness * 1.6, 0.34 / Math.max(r.desc.openness ?? 1, 1e-3)) : openness * 1.6
+      // (docs/81: its farewell keeps it whole; it dissolves from its edges and between its folds, not through holes.)
+      u.uOpenness.value = fw ? 0 : closeRange ? Math.min(openness * 1.6, 0.34 / Math.max(r.desc.openness ?? 1, 1e-3)) : openness * 1.6
       u.uRecline.value = R.recline
       u.uBase.value.set(r.desc.p[0], r.desc.p[1], r.desc.p[2])
       u.uLean.value.set(Math.cos(r.desc.lean), Math.sin(r.desc.lean))
       u.uFade.value = presence
       // A contour's rim is quiet: it lies on the ground, it is not an object.
-      if (u.uEdgeGlow) u.uEdgeGlow.value = ended ? (wl ? wl.edge : 0.06) : edgeGlows[materials.indexOf(material)]
+      if (u.uEdgeGlow) u.uEdgeGlow.value = ended ? (sl ? 0.06 * (1 - sl.matte) : fw ? 0.06 : wl ? wl.edge : 0.06) : edgeGlows[materials.indexOf(material)]
       setAccumulation(u, accumulation)
       if (u.uWind) u.uWind.value.set(leanX, 0, leanZ, r.desc.height)
       if (u.uLivingSwell) u.uLivingSwell.value = liv ? liv.swell : 0

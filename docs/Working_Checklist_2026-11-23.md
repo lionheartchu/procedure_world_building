@@ -1269,6 +1269,30 @@ Performance, reproducibility and simulation integrity are considered throughout.
       - the fold at its foot goes last;
       - consolidation is drawn denser than life (0.80 against 0.40).
     - **Next (needs approval):** the look's constants, then every contour in ahab12 behind one flag and a walk check.
+  - *2026-12-02, later: the look not approved; three approaches studied, awaiting review (doc 80).* W2 provisionally
+    accepted; the doc 79 checkpoint committed first (`3938cd7`); this study uncommitted.
+    - **Approaches** (one contour, one phase φ: just ended → consolidated → weathering → incorporated, by a labelled visual
+      study clock): A pearl settling, B ice lace, C drape into the ground.
+    - **Findings:** B reads best (its outline breaks; legible at 1 m and from walking height) but its openings are hard-cut
+      and it ends as a holed patch; A belongs best but still reads mostly as fading; C barely shows (contours already lie
+      low). Recommended: B refined, with A's consolidation and end.
+    - **Perceptual time (proposed, not seen running):** weathering follows the labile matter (85 %, gone in ~15 min),
+      incorporation the remnant (hours); the rate unchanged.
+    - **Ground patches:** the Accreted Habitat's ground skins (hiding it removes them; ahab9 has them); not the contour
+      treatment or the residue skin. An earlier footprint hypothesis was wrong.
+    - **Evidence:** `images/c04v-approaches-states.jpg`, `c04v-approaches-visitor.jpg`, `c04v-ground-patches.jpg`; three
+      labelled previews in `presentation/final/media/` (`ahab12_technical_weathering-*_visualclock.mp4`).
+    - **Next (needs approval):** the direction; one refinement pass; the coupling in the running world; a walk check.
+  - *2026-12-02, later: the farewell, two directions, awaiting review (doc 81).* None of doc 80's approaches approved; a
+    bolder art-direction and motion pass on resident 12:2 (a founder that ends at 35:41), by a labelled visual study clock.
+    - **Directions:** the expressive farewell (last breath, surrender, a rib skeleton as it dissolves, a resting imprint
+      with one pulse) and the restrained mineral (frosted blush pearl, receding as one body).
+    - **Findings:** the expressive farewell reads without labels, close and from walking height; colour now flows through
+      the membrane's held light (earlier passes changed only its surface, which is why doc 79/80 read so weakly).
+    - **Evidence:** `images/c04f-farewell-sequences.jpg`, `c04f-farewell-visitor.jpg`; four previews (clean and labelled)
+      in `presentation/final/media/` (`ahab12_technical_farewell-*`).
+    - **Next (needs approval):** the direction; soften the resting imprint; bind it to ecological time on this resident;
+      a walk past a few deaths.
 - [ ] **C05 — Local historical identity.** Places that become distinct through what happened there. From C04: the
   record's 30-minute cap and its erasure on uptake limit a place's memory; an information legacy per place, separate
   from matter, is the proposed lever.
