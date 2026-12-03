@@ -64,6 +64,7 @@ const FRAGMENT = /* glsl */ `
   uniform float uPass;
   // (docs/82) A resident's last settling: where (x, z), how wide (m) and how much of one slow pearl lift of the satin.
   uniform vec4 uPulse;
+  uniform vec3 uPulseTint;
   uniform vec3 uDeepM;
   uniform vec3 uSilverS;
   varying vec3 vWorld;
@@ -224,7 +225,7 @@ const FRAGMENT = /* glsl */ `
         // (docs/82) One slow pearl lift of this satin where a resident's matter settles: within the matter already
         // here (by its amount), turning a little with the view; nothing is added to the ground.
         float pd = length(vWorld.xz - uPulse.xy) / max(uPulse.z, 1e-3);
-        s += mix(vec3(0.54, 0.47, 0.58), vec3(0.47, 0.48, 0.63), gfres) * uPulse.w * exp(-1.6 * pd * pd) * amount * fade;
+        s += mix(uPulseTint, uPulseTint * vec3(0.87, 1.02, 1.09), gfres) * uPulse.w * exp(-1.6 * pd * pd) * amount * fade;
         if (s.g < 0.002) discard;
         gl_FragColor = vec4(s, 1.0);
       }
@@ -355,6 +356,8 @@ const GROUND = { deep: [0.93, 0.89, 1.0], silver: [0.4, 0.39, 0.31] }
  * by every patch material (set by the farewell study's resident; nothing else sets it, so it is otherwise 0).
  */
 export const RESIDUE_PULSE = { value: new THREE.Vector4(0, 0, 1, 0) }
+/** Its colour (docs/82: a pearl; docs/83: a little rose and champagne warmth, cooling toward opal with the view). */
+export const RESIDUE_PULSE_TINT = { value: new THREE.Vector3(0.54, 0.47, 0.58) }
 
 export function createPatchMaterial({ world, light = null, gold = 0, material = null, pass = 'depth', dense = false }) {
   const ground = material === 'ground'
@@ -412,5 +415,6 @@ export function createPatchMaterial({ world, light = null, gold = 0, material = 
   })
   // (Shared after the merge, which copies its uniforms.)
   made.uniforms.uPulse = RESIDUE_PULSE
+  made.uniforms.uPulseTint = RESIDUE_PULSE_TINT
   return made
 }

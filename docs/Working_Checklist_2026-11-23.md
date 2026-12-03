@@ -1302,6 +1302,16 @@ Performance, reproducibility and simulation integrity are considered throughout.
       and reads in motion rather than in stills.
     - **Evidence:** `images/c04q-quiet-farewell-board.jpg` (Study 81 and 82, stage by stage); two previews, side and
       visitor distance, in `presentation/final/media/` (`ahab12_technical_farewell-quiet_*`).
+  - *2026-12-02, later: chromatic weathering (doc 83): not approved (muddy, yellowish, aged plastic); a rejected checkpoint.* Study 82 committed first as a checkpoint (`427ecb8`);
+    this study uncommitted.
+    - **Cause found:** a thin membrane shows mostly its added held light; Study 82 put its colour there and dimmed it.
+    - **Changed:** colour carried by its body (a darker, absorbing material of uneven density); three treatments (dark nacre,
+      smoky opal, weathered tissue); dark nacre chosen and refined; held longer through dissolution; a warmer pulse in the
+      residue (`RESIDUE_PULSE_TINT`).
+    - **Weak (honest):** at walking distance it reads mostly as a darker tinted veil; warm tones could drift toward brown.
+    - **Evidence:** `images/c04m-chromatic-weathering-board.jpg`; two dark-nacre previews (side, visitor distance) in
+      `presentation/final/media/`. Capture scripts kept in `research/c04/capture/`; temporary frames and browser profiles
+      removed from the scratch directory.
 - [ ] **C05 — Local historical identity.** Places that become distinct through what happened there. From C04: the
   record's 30-minute cap and its erasure on uptake limit a place's memory; an information legacy per place, separate
   from matter, is the proposed lever.

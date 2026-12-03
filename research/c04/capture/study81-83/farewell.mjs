@@ -1,0 +1,137 @@
+// C04 visual approaches (docs/80): one headless Chrome, one page, ahab12 with ?weatherLook=12:4. Lifecycles paused as
+// they mount and stepped here in lockstep; the visitor and the drawing's clock held; the scene rendered directly.
+// MODE probe: living stills; then, 8 s after the contour's end (world held), each style at phases 0..3 from the close
+// and visitor cameras; then the deposit diagnosis at world 2 h. MODE clip: one style's transition (see below).
+import { spawn } from 'node:child_process'
+import { writeFileSync, mkdirSync } from 'node:fs'
+const BASE = 'http://127.0.0.1:4199', OUT = process.env.OUT, MODE = process.env.MODE ?? 'probe'
+const W = +(process.env.W ?? 1600), H = +(process.env.H ?? 900), PORT = +(process.env.CDPPORT ?? 9500 + Math.floor(Math.random() * 400))
+const STYLE = process.env.STYLE ?? 'farewell', AT = +(process.env.AT ?? 1836)
+mkdirSync(OUT, { recursive: true })
+const chrome = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', `--remote-debugging-port=${PORT}`, `--user-data-dir=${OUT}/profile-${Date.now()}`, `--window-size=${W},${H}`, '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', '--mute-audio', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', 'about:blank'], { stdio: 'ignore' })
+// (An orphaned headless browser keeps rendering: close it whatever happens.)
+const closeChrome = () => { try { chrome.kill('SIGKILL') } catch {} }
+process.on('exit', closeChrome)
+process.on('uncaughtException', (e) => { console.error(String(e).slice(0, 400)); closeChrome(); process.exit(1) })
+process.on('unhandledRejection', (e) => { console.error(String(e).slice(0, 400)); closeChrome(); process.exit(1) })
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+let list = null
+for (let i = 0; i < 80 && !list; i++) { try { list = await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json() } catch { await sleep(250) } }
+const ws = new WebSocket(list.find((t) => t.type === 'page').webSocketDebuggerUrl)
+await new Promise((r) => ws.addEventListener('open', r))
+let id = 0; const pend = new Map(); const errors = []
+ws.addEventListener('message', (e) => { const m = JSON.parse(e.data); if (m.id && pend.has(m.id)) { pend.get(m.id)(m); pend.delete(m.id) }
+  if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description?.slice(0, 200) ?? 'exception')
+  if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push(String(m.params.args?.[0]?.value ?? m.params.args?.[0]?.description ?? '').slice(0, 300)) })
+const send = (method, params = {}) => new Promise((r) => { const i = ++id; pend.set(i, r); ws.send(JSON.stringify({ id: i, method, params })) })
+const ev = async (x) => { const r = await send('Runtime.evaluate', { expression: x, awaitPromise: true, returnByValue: true }); if (r.result?.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails).slice(0, 300)); return r.result?.result?.value }
+await send('Page.enable'); await send('Runtime.enable')
+await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false })
+await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__freeze = setInterval(() => { const L = window.__habitat && window.__habitat.lifecycles; if (L && L.length) { L.forEach((l) => l.setPaused(true)); window.__frozen = true; clearInterval(window.__freeze) } }, 20)` })
+const t0 = Date.now()
+const ROUTE = process.env.ROUTE ?? 'ahab12'
+const TGT = process.env.TGT ?? '12:2'
+await send('Page.navigate', { url: `${BASE}/habitat/ahab12?at=${AT}&weatherLook=${TGT}&weatherStyle=${STYLE}` })
+for (let i = 0; i < 600; i++) { if (await ev('!!window.__frozen && window.__presence && window.__presence.phase === "inside"').catch(() => false)) break; await sleep(500) }
+await ev(`(() => { const H = window.__habitat
+  window.__lives = H.lifecycles
+  window.__target = () => { const [c, i] = '${TGT}'.split(':').map(Number); const l = window.__lives.find((x) => x.colony.index === c); return { l, r: l.residents.find((r) => r.id === i) } }
+  window.__now = () => window.__lives[0].worldStep * 0.1
+  window.__step = (s) => { const n = Math.round(s / 0.1); for (let k = 0; k < n; k++) for (const l of window.__lives) l.stepOnce() }
+  window.__aim = (p, at) => { const dx = at[0] - p[0], dy = at[1] - p[1], dz = at[2] - p[2]; return { p, yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(dy, Math.hypot(dx, dz)) } }
+  window.__fov0 = H.camera.fov
+  window.__shot = (q) => { const c = window.__cam; const fv = (c && c.fov) || window.__fov0; if (H.camera.fov !== fv) { H.camera.fov = fv; H.camera.updateProjectionMatrix() } if (c) { window.__presence.body.place(c.p, c.yaw, c.pitch); H.camera.position.set(...window.__presence.body.p); H.camera.quaternion.setFromEuler(new H.camera.rotation.constructor(window.__presence.body.pitch, window.__presence.body.yaw, 0, 'YXZ')) }
+    H.gl.render(H.scene, H.camera); return H.gl.domElement.toDataURL('image/jpeg', q ?? 0.92) }
+  { const c = H.clock; c.autoStart = false; let pending = 0; c.getDelta = () => { const d = pending; pending = 0; c.elapsedTime += d; return d }; window.__tick = (d) => { pending = d } }
+  window.__presence.body.step = () => {}
+  window.__frames = (n) => new Promise((res) => { let k = 0; const f = () => (++k >= n ? res(true) : requestAnimationFrame(f)); requestAnimationFrame(f) })
+  return true })()`)
+const log = (o) => { console.log(JSON.stringify(o)); return o }
+const grab = async (name, q) => { const url = await ev(`window.__shot(${q ?? 0.92})`); writeFileSync(`${OUT}/${name}.jpg`, Buffer.from(url.split(',')[1], 'base64')) }
+const setCam = async (c) => { await ev(`(window.__cam = Object.assign(window.__aim(${JSON.stringify(c.p)}, ${JSON.stringify(c.at)}), { fov: ${c.fov ?? 0} }), window.__shot(), true)`); await ev('window.__frames(4)') }
+const look = async (o) => { await ev(`(window.__weatherLook && Object.assign(window.__weatherLook, ${JSON.stringify(o)}), true)`); await ev('window.__frames(3)') }
+const stepTo = async (t) => { const now = await ev('window.__now()'); if (t > now) await ev(`(window.__step(${(t - now).toFixed(1)}), true)`); await ev('window.__frames(4)') }
+const CAM = { close: { p: [-1.12, 0.62, -4.75], at: [-1.9, 0.1, -5.22] }, visit: { p: [0.366, 1.245, -4.331], at: [-2.84, 0.395, -5.583] } }
+const END = 1838.7
+log({ loadS: (Date.now() - t0) / 1000, now: await ev('window.__now()') })
+
+// Cameras about the target: from its side (across its lean: the bend and curl in silhouette) and three-quarters.
+const T = await ev(`(() => { const { r } = window.__target(); return { p: r.desc.p, lean: r.desc.lean, h: r.desc.height, stage: r.stage } })()`)
+log({ target: TGT, ...T })
+const camAt = (a, D, up, fov) => ({ p: [T.p[0] + Math.cos(a) * D, T.p[1] + up, T.p[2] + Math.sin(a) * D], at: [T.p[0] + Math.cos(T.lean) * 0.12, T.p[1] + 0.16, T.p[2] + Math.sin(T.lean) * 0.12], fov })
+// (Close views beyond the readability near-fade, 1.3 m, with a longer lens; the visitor's own lens at walking height.)
+const VIEWS = { side: camAt(T.lean - Math.PI / 2, 1.6, 0.5, 26), tq: camAt(T.lean - Math.PI / 2 + 0.6, 1.6, 0.6, 26), visit: camAt(T.lean - Math.PI / 2 + 0.35, 3.0, 1.15) }
+const waitEnd = async () => { for (let k = 0; k < 400; k++) { const st = await ev('window.__target().r.stage'); if (st === 'ended') return k; await ev('(window.__step(0.1), true)') } return -1 }
+if (MODE === 'clip') {
+  // The world's own time (x1.5) while it lives; from the moment the simulation ends it, the world held and its
+  // farewell advanced by the visual study clock: last breath 3.2 s, surrender 4 s, dissolution 4.3 s, rest 4.5 s.
+  const VA = camAt(T.lean - Math.PI / 2 + 0.35, 3.0, 1.15), VB = camAt(T.lean + Math.PI / 2 - 0.35, 3.0, 1.15)
+  for (const [n, c] of [['visitA', VA], ['visitB', VB]]) { await setCam(c); await grab(`${n}_living`) }
+  await setCam(process.env.CLIPCAM === 'visitB' ? VB : VIEWS.side)
+  await look({ style: STYLE, clock: null, material: process.env.MATERIAL ?? null })
+  // (The quiet farewell eases within each stage, so its motion settles into small pauses between them; it rests a
+  // moment at its last pulse.)
+  const quiet = STYLE === 'quiet'
+  const seg = quiet ? [[3.5, 0, 1], [4.5, 1, 2], [4.0, 2, 3], [2.5, 3, 3.35], [3.5, 3.35, 4]] : [[3.2, 0, 1], [4.0, 1, 2], [4.3, 2, 3], [4.5, 3, 4]]
+  const smoother = (x) => x * x * x * (x * (x * 6 - 15) + 10)
+  const phiAt = (t) => { for (const [d, a, b] of seg) { if (t < d) return a + (b - a) * (quiet ? smoother(t / d) : t / d); t -= d } return 4 }
+  const total = seg.reduce((n, [d]) => n + d, 0)
+  const meta = []
+  let endedAt = null
+  for (let f = 0; f < 600; f++) {
+    let phi = null
+    if (endedAt === null) {
+      if (f % 2 === 0) await ev('(window.__step(0.1), true)')
+      if ((await ev('window.__target().r.stage')) === 'ended') endedAt = f
+    }
+    if (endedAt !== null) { phi = phiAt((f - endedAt) / 30); await ev(`(window.__weatherLook.clock = ${phi.toFixed(4)}, true)`) }
+    await ev('(window.__tick(1 / 30), true)')
+    await ev('window.__frames(2)')
+    await grab(`f_${String(f).padStart(5, '0')}`, 0.92)
+    meta.push({ f, t: +(await ev('window.__now()')).toFixed(1), phi: phi === null ? null : +phi.toFixed(3) })
+    if (phi !== null && phi >= 4 && f - endedAt > total * 30 + 15) break
+  }
+  writeFileSync(`${OUT}/frames.json`, JSON.stringify({ endedAt, meta }))
+  for (const [n, c] of [['visitA', VA], ['visitB', VB]]) { await setCam(c); for (const ph of [0.5, 1.5, 2.5, 3.0, 3.35, 3.5]) { await look({ clock: ph }); await grab(`${n}_${String(ph).replace('.', 'p')}`) } }
+  log({ endedAt, frames: meta.length })
+}
+if (MODE === 'debug') {
+  await waitEnd(); await ev('(window.__step(0.3), true)')
+  for (const ph of [0.5, 1, 2.5]) {
+    await look({ style: 'farewell', clock: ph })
+    log({ ph, u: await ev(`(() => { const o = []; window.__habitat.scene.traverse((m) => { const u = m.material && m.material.uniforms; if (u && u.uWc) o.push({ vis: m.visible, fade: +u.uFade.value.toFixed(3), wb: u.uWb.value.toArray().map((v) => +v.toFixed(2)), wc: u.uWc.value.toArray().map((v) => +v.toFixed(2)), wd: u.uWd.value.toArray().map((v) => +v.toFixed(2)), posture: u.uPosture ? u.uPosture.value.toArray().map((v) => +v.toFixed(2)) : null, near: u.uNearAlpha ? u.uNearAlpha.value.toArray() : null, hasWc: /uWc/.test(m.material.fragmentShader) }) }); return o })()`) })
+  }
+}
+if (MODE === 'mprobe') {
+  // docs/83: Study 82 and the three material treatments on its motion.
+  await waitEnd(); await ev('(window.__step(0.3), true)')
+  for (const mat of [null, 'nacre', 'opal', 'tissue']) {
+    await setCam(VIEWS.side)
+    for (const ph of [0.6, 1.5, 2.3, 2.75]) { await look({ style: 'quiet', clock: ph, material: mat }); await grab(`m_${mat ?? 's82'}_side_${String(ph).replace('.', 'p')}`) }
+    const VB = camAt(T.lean + Math.PI / 2 - 0.35, 3.0, 1.15)
+    await setCam(VB)
+    for (const ph of [1.5, 3.35]) { await look({ style: 'quiet', clock: ph, material: mat }); await grab(`m_${mat ?? 's82'}_visit_${String(ph).replace('.', 'p')}`) }
+  }
+}
+if (MODE === 'qprobe') {
+  for (const v of ['side', 'visit']) { await setCam(VIEWS[v]); await grab(`living_${v}`) }
+  await waitEnd(); await ev('(window.__step(0.3), true)')
+  log({ residueAtLie: await ev(`(() => { const { l, r } = window.__target(); const d = r.desc; const x = d.p[0] + Math.cos(d.lean) * 0.45 * d.height, z = d.p[2] + Math.sin(d.lean) * 0.45 * d.height; let n = 0, s = 0, mx = 0; l.footprint(x, z, 0.5, (c) => { n++; s += l.residual[c]; mx = Math.max(mx, l.residual[c]) }); return { cells: n, mean: +(s / n).toExponential(2), max: +mx.toExponential(2) } })()`) })
+  for (const v of ['side', 'visit']) {
+    await setCam(VIEWS[v])
+    for (const ph of (v === 'side' ? [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.35, 3.7, 4] : [1, 2, 3, 3.35])) { await look({ style: 'quiet', clock: ph }); await grab(`quiet_${v}_${String(ph).replace('.', 'p')}`) }
+  }
+}
+if (MODE === 'probe') {
+  for (const v of ['side', 'visit']) { await setCam(VIEWS[v]); await grab(`living_${v}`) }
+  log({ endedAfterSteps: await waitEnd(), at: await ev('window.__now()') })
+  await ev('(window.__step(0.3), true)')
+  for (const style of ['mineral', 'farewell']) {
+    for (const v of ['side', 'visit']) {
+      await setCam(VIEWS[v])
+      for (const ph of (v === 'side' ? [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4] : [1, 2.5])) { await look({ style, clock: ph }); await grab(`${style}_${v}_${String(ph).replace('.', 'p')}`) }
+    }
+  }
+}
+log({ done: MODE, s: (Date.now() - t0) / 1000, errors })
+ws.close(); chrome.kill('SIGTERM')

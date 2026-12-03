@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { RESIDUE_PULSE } from '../lib/residuePatch'
+import { RESIDUE_PULSE, RESIDUE_PULSE_TINT } from '../lib/residuePatch'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { buildBlooms, FormWriter } from '../lib/traceForms'
@@ -325,7 +325,10 @@ const easeIn = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x))
  * translucent mineral) → one small slow pearl pulse in the residue where its matter lies, as the last of it settles
  * (RESIDUE_PULSE: within the matter already there) → rest. Never brighter than it was alive.
  */
-function quietLook(f, p0) {
+const QUIET_MATERIALS = { nacre: 1, opal: 2, tissue: 3 }
+function quietLook(f, p0, material = null) {
+  // (docs/83: with a material, its body held longer through its dissolution, softening and receding visibly first.)
+  const m83 = !!QUIET_MATERIALS[material]
   let posture = mix3(p0, [p0[0] + 0.12, p0[1], p0[2] + 0.25], easeIn(f / 1.0))
   posture = mix3(posture, [1.35, 0.7, 2.1], easeIn((f - 0.8) / 1.5))
   posture = mix3(posture, [1.5, 0.5, 1.7], easeIn((f - 2.1) / 1.2))
@@ -338,19 +341,23 @@ function quietLook(f, p0) {
     breathSlow: 1 + 1.4 * Math.min(f, 2),
     dim: easeIn(f / 2.6),
     drain: 1.2 - 1.5 * easeIn(f / 2.4),
-    recede: 0.95 * easeIn((f - 1.7) / 1.5),
+    recede: m83 ? 0.95 * easeIn((f - 1.9) / 1.4) : 0.95 * easeIn((f - 1.7) / 1.5),
     settle: 0.85 * easeIn((f - 2.2) / 1.2),
     bodyPulse: 0.25 * bump(3.35, 0.25),
-    pulse: bump(3.35, 0.3),
-    presence: (1 - 0.08 * easeIn(f)) * (1 - 0.1 * easeIn(f - 1)) * (1 - 0.85 * easeIn((f - 2) / 1.3)) * (1 - easeIn((f - 3.2) / 0.6)),
+    pulse: m83 ? 1.3 * bump(3.35, 0.32) : bump(3.35, 0.3),
+    pulseWiden: m83 ? 0.3 * easeIn((f - 3.35) / 0.6) : 0,
+    material: QUIET_MATERIALS[material] ?? 0,
+    presence: m83
+      ? (1 - 0.08 * easeIn(f)) * (1 - 0.1 * easeIn(f - 1)) * (1 - 0.8 * easeIn((f - 2.35) / 0.95)) * (1 - easeIn((f - 3.2) / 0.6))
+      : (1 - 0.08 * easeIn(f)) * (1 - 0.1 * easeIn(f - 1)) * (1 - 0.85 * easeIn((f - 2) / 1.3)) * (1 - easeIn((f - 3.2) / 0.6)),
   }
 }
 const mix3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]
 /** Four stops at φ 1, 2, 3, 4 (after `from` at 0), eased between. */
 const stops = (f, from, v) => (f < 1 ? from + (v[0] - from) * easeIn(f) : f < 2 ? v[0] + (v[1] - v[0]) * easeIn(f - 1) : f < 3 ? v[1] + (v[2] - v[1]) * easeIn(f - 2) : v[2] + (v[3] - v[2]) * easeIn(f - 3))
-function farewellLook(kind, f, p0) {
+function farewellLook(kind, f, p0, material = null) {
   const F = FAREWELLS[kind]
-  if (F.look) return F.look(f, p0)
+  if (F.look) return F.look(f, p0, material)
   const breath = Math.sin(Math.PI * Math.min(1, Math.max(0, f)))
   let posture = mix3(p0, F.open(p0), easeIn(f / 0.55))
   posture = mix3(posture, F.surrender, easeIn((f - 0.7) / 1.3))
@@ -1687,12 +1694,15 @@ function Resident({ resident: r, lifecycle, world, meshes, growth, waterLine, op
     const sl = styleOf ? styleOf(weathered.clock ?? Math.min(1, R.stageTime / 90) + (1 - wl.l) + (1 - wl.s * wl.s)) : null
     // (docs/81: the farewell, by its phase from the study clock or the simulation.)
     const fw = wl && FAREWELLS[weathered.style]
-      ? farewellLook(weathered.style, weathered.clock ?? Math.min(1, R.stageTime / 20) + Math.min(1, Math.max(0, (R.stageTime - 20) / 120)) + (1 - wl.l) + (1 - wl.s * wl.s), lastBent.current ?? POSTURE.rest)
+      ? farewellLook(weathered.style, weathered.clock ?? Math.min(1, R.stageTime / 20) + Math.min(1, Math.max(0, (R.stageTime - 20) / 120)) + (1 - wl.l) + (1 - wl.s * wl.s), lastBent.current ?? POSTURE.rest, weathered.material)
       : null
     // (docs/82) Its last pulse in the residue where it lies (the study's resident only; 0 otherwise).
     if (weathered) {
       const d = r.desc
-      RESIDUE_PULSE.value.set(d.p[0] + Math.cos(d.lean) * 0.45 * d.height, d.p[2] + Math.sin(d.lean) * 0.45 * d.height, 0.6, fw?.quiet ? fw.pulse : 0)
+      RESIDUE_PULSE.value.set(d.p[0] + Math.cos(d.lean) * 0.45 * d.height, d.p[2] + Math.sin(d.lean) * 0.45 * d.height, 0.6 + (fw?.pulseWiden ?? 0), fw?.quiet ? fw.pulse : 0)
+      // (docs/83: a little rose and champagne warmth in it; docs/82's pearl otherwise.)
+      if (fw?.material) RESIDUE_PULSE_TINT.value.set(0.66, 0.5, 0.52)
+      else RESIDUE_PULSE_TINT.value.set(0.54, 0.47, 0.58)
     }
     const asEnded = sl || fw
       ? (0.3 + 0.85 * Math.min(1.1, r.contour0 / full)) * (sl ?? fw).presence
@@ -1847,13 +1857,16 @@ function Resident({ resident: r, lifecycle, world, meshes, growth, waterLine, op
           u.uWc.value.set(0, 0, 0, 0)
           u.uWd.value.set(0, 0, 0, 0)
           u.uWq.value.set(fw.dim, fw.drain, fw.recede, fw.bodyPulse)
+          u.uWm.value.set(fw.material, 1.1, fw.material ? 1 : 0, 1)
         } else if (fw) {
+          u.uWm.value.set(0, 0, 0, 0)
           u.uWb.value.set(fw.front, fw.waveAmp, fw.glow, fw.ribs)
           u.uWc.value.set(fw.flow, fw.consolidated, fw.weathering, fw.rest)
           u.uWd.value.set(fw.dissolve, fw.soft, fw.frost, fw.pulse)
           u.uWq.value.set(0, 0, 0, 0)
         } else {
           u.uWq.value.set(0, 0, 0, 0)
+          u.uWm.value.set(0, 0, 0, 0)
           u.uWb.value.set(-1, 0, 0, 0)
           u.uWc.value.set(0, 0, 0, 0)
           u.uWd.value.set(0, 0, 0, 0)

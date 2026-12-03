@@ -913,6 +913,9 @@ const FILM_FRAGMENT = /* glsl */ `
   // C04 (docs/82), the quiet farewell: x how far its light has gone, y where along it the light has drained to (from its
   // crest down), z how far it has thinned and receded, w the last small pulse of what remains.
   uniform vec4 uWq;
+  // C04 (docs/83), its material as it goes: x which (0 as docs/82, 1 dark nacre, 2 smoky opal, 3 weathered tissue), y how
+  // dense its body is, z the ground's residue tone its last colour goes to, w its edge's unevenness.
+  uniform vec4 uWm;
   varying float vSN;
   varying float vRidge;
   #endif
@@ -2001,20 +2004,79 @@ const FILM_FRAGMENT = /* glsl */ `
         float dq = clamp(uWq.x * (0.55 + 0.45 * drain), 0.0, 1.0);
         vec3 hueQ = mix(smoky, mix(greyRose, mauve, 0.5 + 0.5 * vRidge), smoothstep(0.2, 0.6, dq));
         hueQ = mix(hueQ, mix(mutedV, mineralT, 0.3 + 0.4 * fres), smoothstep(0.55, 0.95, dq));
-        float hq = 0.75 * smoothstep(0.0, 0.35, dq);
-        float lq = 1.0 / dot(hueQ, W3);
-        emit = mix(emit, hueQ * dot(emit, W3) * lq, hq);
-        layered = mix(layered, hueQ * dot(layered, W3) * lq, hq);
-        // Its own light withdrawing; it reads by its body instead: a smoky, muted translucency, a little denser and
-        // darker than the lavender around it (subdued, never brighter than it was), fuller at its turns (its depth).
-        emit *= 1.0 - 0.6 * dq;
-        layered *= 1.0 - 0.55 * dq;
-        lit = mix(lit, hueQ * (0.5 + 0.28 * wrap), 0.72 * smoothstep(0.0, 0.4, dq));
-        alpha += 0.22 * dq * (0.6 + 0.4 * fres);
+        if (uWm.x < 0.5) {
+          float hq = 0.75 * smoothstep(0.0, 0.35, dq);
+          float lq = 1.0 / dot(hueQ, W3);
+          emit = mix(emit, hueQ * dot(emit, W3) * lq, hq);
+          layered = mix(layered, hueQ * dot(layered, W3) * lq, hq);
+          // Its own light withdrawing; it reads by its body instead: a smoky, muted translucency, a little denser and
+          // darker than the lavender around it (subdued, never brighter than it was), fuller at its turns (its depth).
+          emit *= 1.0 - 0.6 * dq;
+          layered *= 1.0 - 0.55 * dq;
+          lit = mix(lit, hueQ * (0.5 + 0.28 * wrap), 0.72 * smoothstep(0.0, 0.4, dq));
+          alpha += 0.22 * dq * (0.6 + 0.4 * fres);
+        } else {
+          // (docs/83) Its colour carried by its body, not its light: a darker, absorbing, chromatic material whose
+          // optical density varies over its surface (denser in its folds, its clouding and toward its foot; thin at its
+          // free edges), so the dimming of its light no longer takes its colour with it. Fields over its own surface,
+          // slow and warped: clouding, not noise.
+          vec2 qv = vec2(vUv.x, vUv.y * 0.8);
+          float cloud = 0.6 * (0.5 + 0.5 * sin(qv.x * 5.3 + 1.7 * sin(qv.y * 4.1 + qv.x * 2.3) + 0.6)) + 0.4 * (0.5 + 0.5 * sin(qv.y * 7.7 - 1.3 * sin(qv.x * 6.1) + 2.1));
+          float thick = clamp(0.35 * vRidge + 0.4 * cloud + 0.25 * smoothstep(0.0, 0.6, vEdge), 0.0, 1.0);
+          vec3 smokyL = vec3(0.36, 0.32, 0.52);
+          vec3 mutedV = vec3(0.28, 0.22, 0.48);
+          vec3 dustyRose = vec3(0.52, 0.32, 0.40);
+          vec3 mauve = vec3(0.44, 0.30, 0.48);
+          vec3 greyGreen = vec3(0.30, 0.40, 0.38);
+          vec3 blueGreen = vec3(0.26, 0.38, 0.44);
+          vec3 champ = vec3(0.62, 0.50, 0.36);
+          vec3 mineralW = vec3(0.50, 0.40, 0.32);
+          vec3 pearlN = vec3(0.66, 0.62, 0.72);
+          vec3 albedo;
+          float dens;
+          if (uWm.x < 1.5) {
+            // Dark nacre: smoky lavender into dusty rose where it is thicker; its turns cooling toward a grey-green and
+            // blue-green undertone; a restrained champagne in its folds face-on; a nacre's soft clouding.
+            albedo = mix(smokyL, mix(mauve, dustyRose, 0.5 + 0.5 * cloud), smoothstep(0.3, 0.9, thick));
+            albedo = mix(albedo, mix(greyGreen, blueGreen, 0.5 + 0.5 * vRidge), 0.45 * fres);
+            albedo = mix(albedo, champ, 0.15 * vRidge * smoothstep(0.5, 0.9, facing) * (1.0 - 0.5 * dq));
+            albedo = mix(albedo, pearlN, 0.35 * smoothstep(0.55, 0.9, cloud));
+            dens = 0.35 + 0.55 * thick;
+          } else if (uWm.x < 2.5) {
+            // Smoky opal: a deep smoky violet body holding soft pockets of colour within (dusty rose, a blue-green, a
+            // little champagne face-on), turning with the view; grey-green at its turns.
+            float pocket = smoothstep(0.55, 0.85, cloud) * (0.5 + 0.5 * vRidge);
+            vec3 fire = mix(mix(dustyRose, blueGreen, smoothstep(0.3, 0.8, facing)), champ, smoothstep(0.75, 1.0, facing) * 0.6);
+            albedo = mix(mix(mutedV, smokyL, 0.3 * cloud), fire, 0.75 * pocket);
+            albedo = mix(albedo, greyGreen, 0.3 * fres);
+            dens = 0.3 + 0.35 * cloud + 0.3 * vRidge;
+          } else {
+            // Weathered tissue: mauve into dusty rose, its thin places withering toward grey-green, its edges drying to
+            // a mineral warmth; matte, its density uneven.
+            albedo = mix(mauve, dustyRose, smoothstep(0.35, 0.8, cloud));
+            albedo = mix(albedo, greyGreen, 0.5 * (1.0 - smoothstep(0.1, 0.6, thick)));
+            albedo = mix(albedo, mineralW, 0.55 * (1.0 - smoothstep(0.0, 0.3, vEdge)));
+            dens = 0.3 + 0.5 * thick + 0.15 * cloud;
+          }
+          float k83 = smoothstep(0.0, 0.5, dq);
+          lit = mix(lit, albedo * (0.5 + 0.35 * wrap) * (1.0 - 0.25 * dq), k83);
+          alpha = mix(alpha, dens * uWm.y, k83);
+          emit *= 1.0 - 0.75 * dq;
+          layered = mix(layered, albedo * dot(layered, W3) / max(dot(albedo, W3), 1e-3), 0.6 * k83) * (1.0 - 0.6 * dq);
+          // Its edge delicate and uneven, in its own colour (not an even pale line).
+          float rimIrr = 0.45 + 0.55 * smoothstep(0.2, 0.9, 0.5 + 0.5 * sin(vUv.x * 13.0 + 2.0 * sin(vUv.y * 9.0) + 1.1));
+          float edgeBand = (1.0 - smoothstep(0.0, 0.25, vEdge)) * uWm.w * k83;
+          alpha *= mix(1.0, rimIrr, edgeBand);
+          layered *= mix(1.0, rimIrr, edgeBand);
+          lit = mix(lit, mix(champ, pearlN, rimIrr) * (0.55 + 0.3 * wrap), 0.25 * edgeBand * rimIrr);
+        }
         if (uWq.z > 0.0) {
           float side = 0.5 + 0.5 * sin(vUv.x * 2.2 + 0.6);
-          float holdQ = 0.55 * smoothstep(0.0, 0.9, vEdge) + 0.25 * side + 0.12 * vRidge + 0.08 * (1.0 - clamp(vSN, 0.0, 1.0));
+          float rw = uWm.x < 0.5 ? 0.12 : 0.2;
+          float holdQ = (0.67 - rw) * smoothstep(0.0, 0.9, vEdge) + 0.25 * side + rw * vRidge + 0.08 * (1.0 - clamp(vSN, 0.0, 1.0));
           float keepQ = smoothstep(uWq.z - 0.22, uWq.z + 0.22, holdQ);
+          // (docs/83) As it goes, the colour left in it (longest along its folds) becomes the ground's residue's own.
+          lit = mix(lit, vec3(0.40, 0.36, 0.60) * (0.55 + 0.3 * wrap), uWm.z * smoothstep(0.35, 0.9, uWq.z) * (1.0 - 0.5 * vRidge));
           alpha *= keepQ;
           layered *= keepQ;
           if (alpha < 0.004) discard;
@@ -2215,6 +2277,7 @@ export function createFormMaterial({ kind, tint = PALETTE.paleLavender, gain = 1
     extra.uWc = { value: new THREE.Vector4() }
     extra.uWd = { value: new THREE.Vector4() }
     extra.uWq = { value: new THREE.Vector4() }
+    extra.uWm = { value: new THREE.Vector4() }
   }
   // The Habitat's M3N: `notice`, the frost's colour (a resident noticing
   // the visitor, lib/notice.js), films only.
