@@ -1357,6 +1357,23 @@ Performance, reproducibility and simulation integrity are considered throughout.
     - **Evidence:** `images/c05a-landscape-audit.jpg`, `c05b-three-histories-board.jpg`, `c05c-approaches-board.jpg`,
       `c05d-ground-skins-board.jpg`.
     - **Next:** superseded by doc 87 (material conditions, not regional tinting).
+  - *2026-12-03: Study 87, historical material (doc 87): research checkpoint, neither A nor B visually approved (the
+    differences almost imperceptible).* C04's live farewell (`ea97cce`) and Study 86 (`20c52e8`) committed first,
+    separately. No new runs (stored run, world 6 h).
+    - **Signals:** current vitality and historical memory kept apart (absence remembered, not fading when life returns;
+      silence now), per colony from the record (`research/c05/history_signals.py`); the renewed subject is colony 5
+      (renewed after 242 min). Correction: colonies 6 and 8 had one-to-two-minute handovers, not long absences (doc 86
+      corrected).
+    - **Look:** conditions, not hues: hydrated deposits and clearer glass where life circulates; frosted, faded old
+      deposits, glass and skins; quieter formations in silence; only where matter is; terrain tint and local air off.
+      A weathered continuity, B generational layering (recommended).
+    - **Weak (honest):** abandoned subtle (mostly bare ground); persistent barely changes; frosted deposits show their
+      outlines more; one moment, stills only.
+    - **Skins:** softened skins kept as approved; blending removes the dot pattern but sharpens inner contours (not
+      adopted).
+    - **Evidence:** `images/c05g-study87-renewed.jpg`, `c05h-study87-abandoned.jpg`, `c05i-study87-persistent.jpg`,
+      `c05j-study87-elevated.jpg`, `c05k-study87-skins.jpg`.
+    - **Next:** superseded by Study 88 (bold, staged endpoints first).
 - [ ] **C06 — Ecological atmosphere.** The air and light carrying the ecology's state (E01's medium, the cues) over long
   periods.
 - [ ] **C07 — Long-term spatial evolution.** Continues C02 (doc 75): the Habitat's spatial character over many

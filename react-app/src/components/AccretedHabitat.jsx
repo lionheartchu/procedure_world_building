@@ -16,6 +16,7 @@ import { createCrystalMaterial as createCrystalMaterial4, createGlassMaterial as
 import { createCrystalMaterial as createCrystalMaterial5, createGlassMaterial as createGlassMaterial5, createMineralMaterial as createMineralMaterial5 } from '../lib/accretedMaterialV5'
 import { createCrystalMaterial as createCrystalMaterial6, createGlassMaterial as createGlassMaterial6, createMineralMaterial as createMineralMaterial6 } from '../lib/accretedMaterialV6'
 import { createCrystalMaterial as createCrystalMaterial7, createGlassMaterial as createGlassMaterial7, createMineralMaterial as createMineralMaterial7 } from '../lib/accretedMaterialV7'
+import { registerSkinMesh } from '../lib/historyField'
 import { createGlassMaterial as createGlassMaterial8 } from '../lib/accretedMaterialV8'
 import { mulberry32 } from '../lib/noise'
 
@@ -131,7 +132,8 @@ export default function AccretedHabitat({ config, lives, world }) {
   const ensureSkin = (T) => {
     if (T.skin) return
     const geo = K.buildSkin(S.field, T.t, S.ground, 1000 + T.t)
-    T.skin = new THREE.Mesh(geo, mats.mineral)
+    // (docs/87: its draw order while the softened skins blend.)
+    T.skin = registerSkinMesh(new THREE.Mesh(geo, mats.mineral))
     T.skin.visible = S.show.skin
     group.current?.add(T.skin)
     K.updateSkin(geo, S.field, P, T.collars)

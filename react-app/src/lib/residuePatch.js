@@ -222,14 +222,17 @@ const FRAGMENT = /* glsl */ `
         vec3 deepH = uDeepM;
         float depthK = 1.0;
         if (uHistMode.x > 0.0) {
-          // (docs/86) Each place's depth leans only a little (its matter lies in residents' rings, and a strongly
-          // coloured depth drew them as coloured rings from above): persistent cooler, recolonized toward orchid,
-          // abandoned a little deeper amethyst. The place's identity is in its satin's light (below).
-          vec3 hq = historyAt(vWorld.xz) * uHistMode.x;
-          deepH = mix(deepH, deepH * vec3(0.9, 0.96, 1.0), hq.x);
-          deepH = mix(deepH, deepH * vec3(1.0, 0.9, 0.98), hq.y);
-          deepH = mix(deepH, deepH * vec3(0.86, 0.8, 1.0), hq.z);
-          depthK = 1.0 + 0.25 * hq.z;
+          // (docs/87) The deposit's condition, not a colour. Where life circulates it is a little clearer (hydrated).
+          // Old matter (its place's absence remembered, a little less where matter has freshly arrived, whose cells
+          // drew hard islands as a mask; more so against young life,
+          // with the generational contrast) mutes the ground under it: less violet (its blue held back), so with the
+          // satin's pale pearl it fades toward a pale mineral lavender; where it is thick it keeps a deeper, muted violet.
+          vec3 hq = historyAt(vWorld.xz);
+          float wet = clamp(hq.x * (1.0 - 0.5 * hq.y) * uHistMode.x * uHistAmp.x, 0.0, 1.0);
+          float old = clamp(hq.y * (1.0 - 0.35 * arrive) * (1.0 + 0.3 * uHistMode.z) * uHistMode.x * uHistAmp.x, 0.0, 1.0);
+          float thick = smoothstep(0.55, 0.95, lv);
+          deepH = mix(deepH, mix(vec3(0.97, 0.96, 0.92), historyDesat(deepH, 0.3) * vec3(0.95, 0.94, 0.99), thick), old);
+          depthK = 1.0 - 0.2 * wet + 0.25 * old;
         }
         vec3 m = mix(vec3(1.0), deepH, clamp(depth * fade * depthK, 0.0, 1.0));
         if (m.g > 0.998) discard;
@@ -237,18 +240,25 @@ const FRAGMENT = /* glsl */ `
       } else {
         // Screened: src * (1 - dst) + dst.
         vec3 silverH = uSilverS;
+        float finishH = finish;
         if (uHistMode.x > 0.0) {
-          // (docs/86) Each place's satin: persistent an icy blue silver; recolonized rose opal and young ice lying side
-          // by side; abandoned a quiet fossil-opal lilac.
-          vec3 hq = historyAt(vWorld.xz) * uHistMode.x;
-          silverH = mix(silverH, vec3(0.24, 0.31, 0.42), hq.x);
-          silverH = mix(silverH, mix(vec3(0.4, 0.27, 0.4), vec3(0.24, 0.32, 0.42), historyLayer(vWorld.xz)), hq.y);
-          // (Abandoned: lilac turning rose toward grazing, with ice in places: a fossil opal's play.)
-          vec3 fossil = mix(vec3(0.27, 0.2, 0.38), vec3(0.36, 0.2, 0.33), gfres);
-          fossil = mix(fossil, vec3(0.2, 0.27, 0.42), 0.6 * smoothstep(0.55, 0.95, historyLayer(vWorld.xz * 1.7 + 3.0)));
-          silverH = mix(silverH, fossil, hq.z);
+          // (docs/87) Where life circulates, hydrated: a wetter sheen (its highlight narrower, brighter toward low
+          // angles) with a delicate drift of colour within it. Old matter frosted: its sheen broad and matte, a cool
+          // pale mineral lavender, and quieter the longer its place has been silent.
+          vec3 hq = historyAt(vWorld.xz);
+          float wet = clamp(hq.x * (1.0 - 0.5 * hq.y) * uHistMode.x * uHistAmp.x, 0.0, 1.0);
+          float old = clamp(hq.y * (1.0 - 0.35 * arrive) * (1.0 + 0.3 * uHistMode.z) * uHistMode.x * uHistAmp.x, 0.0, 1.0);
+          // (Hydrated: a wet highlight laid on its satin, never taken from it, and a delicate drift of colour.)
+          float wetSheen = 0.7 * pow(max(dot(gn, normalize(uLightDir + gv)), 0.0), 30.0) + 0.45 * gfres * gfres;
+          vec3 drift = mix(vec3(0.93, 0.98, 1.1), vec3(1.06, 0.97, 1.02), historyLayer(vWorld.xz * 1.3 + 2.0));
+          silverH = mix(silverH, silverH * drift, 0.7 * wet);
+          finishH = finish + 0.6 * wet * amount * wetSheen;
+          // (Old: frosted, an even matte pearl, no sheen, paler and cooler than the living satin.)
+          float matte = pow(amount, 1.4) * (0.6 + 0.4 * share) * (0.8 + 0.2 * facing);
+          silverH = mix(silverH, vec3(0.4, 0.39, 0.46), old);
+          finishH = mix(finishH, max(finish, matte), old);
         }
-        vec3 s = silverH * clamp(finish * fade, 0.0, 1.0);
+        vec3 s = silverH * clamp(finishH * fade, 0.0, 1.0);
         // (docs/82) One slow pearl lift of this satin where a resident's matter settles: within the matter already
         // here (by its amount), turning a little with the view; nothing is added to the ground.
         for (int k = 0; k < 4; k++) {

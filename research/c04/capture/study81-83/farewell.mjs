@@ -158,6 +158,40 @@ if (MODE === 'sprobe') {
     }
   }
 }
+if (MODE === 'c87skins') {
+  // (docs/87) The approved softened skins (alpha-to-coverage) against the same softening blended, at docs/80's view.
+  const CAMS = { visit: { p: [0.366, 1.245, -4.331], at: [-2.84, 0.395, -5.583] }, near: { p: [-0.6, 0.95, -4.6], at: [-2.6, 0.15, -5.4] } }
+  const LOOKS = [['now', `window.__history.apply('now')`], ['softA2C', `(window.__history.apply('skins'), window.__history.blend(false))`],
+    ['softBlend', `window.__history.apply('skins')`], ['softBlend16', `(window.__history.apply('skins'), window.__history.amp.value.w = 1.6)`]]
+  for (const [vn, cam] of Object.entries(CAMS)) {
+    await setCam(cam)
+    for (const [ln, js] of LOOKS) { await ev(`(${js}, true)`); await ev('window.__frames(4)'); await grab(`c87skins_${vn}_${ln}`) }
+  }
+  await ev(`(window.__history.clear(), true)`)
+}
+if (MODE === 'c87') {
+  // docs/87: the landscape at world 6 h as it is, A (weathered continuity) and B (generational layering), its places'
+  // signals set by the page's own ?history prototype table (window.__history.apply).
+  const gy = await ev(`(() => { const o = {}; for (const l of window.__lives) { const ys = l.residents.map((r) => r.desc.p[1]); o[l.colony.index] = ys.length ? ys.reduce((a, b) => a + b, 0) / ys.length : 0.2 } return o })()`)
+  const C = { 12: [-4.13, -7.88], 5: [5.2, 2.65], 7: [11.79, 6.51] }
+  const visitor = (i, deg, R) => { const [x, z] = C[i], y = gy[i] ?? 0.2, dx = Math.cos(deg * Math.PI / 180), dz = Math.sin(deg * Math.PI / 180)
+    return { p: [x + dx * R, y + 1.25, z + dz * R], at: [x - dx * 1.5, y + 0.35, z - dz * 1.5] } }
+  const VIEWS = {
+    elevated: { p: [6, 10, -11], at: [6.5, 0.3, 4] },
+    persistent: visitor(12, 0, 4.5),
+    renewed: visitor(5, 255, 4.5),
+    abandoned: visitor(7, 135, 4.5),
+    skinsview: { p: [0.366, 1.245, -4.331], at: [-2.84, 0.395, -5.583] },
+  }
+  const LOOKS = (vn) => (vn === 'skinsview' ? [['now', 'now', 1], ['skins', 'skins', 1]] : [['now', 'now', 1], ['A', 'A', 1], ['B', 'B', 1]])
+  log({ gy: Object.fromEntries(Object.entries(gy).map(([k, v]) => [k, +v.toFixed(2)])) })
+  for (const [vn, cam] of Object.entries(VIEWS)) {
+    await setCam(cam)
+    for (const [name, ln, amp] of LOOKS(vn)) { await ev(`(window.__history.apply('${ln}', ${amp}), true)`); await ev('window.__frames(4)'); await grab(`c87_${vn}_${name}`) }
+  }
+  await ev(`(window.__history.clear(), true)`)
+  log({ views: Object.keys(VIEWS).length })
+}
 if (MODE === 'c05skins') {
   // (docs/86) The ground skins where docs/80 found them (world 2 h, its visitor camera, and a closer look), as drawn and
   // softened.

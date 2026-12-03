@@ -52,7 +52,9 @@ abandoned.
 - **Recolonized, settled again within the last hour:** colony 0, empty from minute 12 to 285.
 - **Persistent:**
   - alive throughout: 1, 3, 4, 10 and 12;
-  - re-established long ago: 6 and 8, after about two empty hours, settled again at minutes 176 and 203.
+  - 6 and 8, which I first described as re-established after about two empty hours. **Correction (doc 87):** that
+    was a misreading. Their gaps were one-to-two-minute handovers between residents, 3 and 5 minutes empty in all;
+    they are continuously inhabited places.
 
 The field is a soft partition. Each place belongs mostly to its own colony, eases into its neighbour across a wandering
 band, and fades where no colony has been.
@@ -114,8 +116,8 @@ it. The skins are softened. `?history=R` sets this: deposits 1.1, formations and
   read at visitor height:
   - the one recolonized place, colony 0, was alive only for its first 12 minutes, so little old matter lies there for
     young life to stand on;
-  - colonies 6 and 8, re-established after two empty hours, would show it better. That is one reason to make the
-    reading continuous (§5).
+  - colonies 6 and 8 would not show it better either: their absences were one-to-two-minute handovers (see §2's
+    correction). Doc 87 stages the renewed place at world 6 h, at colony 5, renewed after four hours.
 - **Persistent reads mostly as bluer ground,** not yet as clearer, more active matter. The blue also moves away from the
   world's lavender.
 - **The abandoned sails' rose interior** edges toward pink plastic.

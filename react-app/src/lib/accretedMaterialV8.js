@@ -309,11 +309,21 @@ export function createGlassMaterial(floor = 0.11, look = [0.8, 0.8, 0.6, 0.12], 
         float patchF = slow(vL * 1.1 + 4.3, hue * 7.0);
         float mineral = smoothstep(0.7, 0.92, patchF) * (0.25 + 0.5 * mature);
         float A = clamp((1.0 - exp(-path * uDensity)) * mix(1.1, 0.9, vU), uFloor, 0.78);
+        // (docs/87) A body's condition from its place's history. Where life circulates, a little clearer and livelier.
+        // Its place's absence remembered ages it (with the generational contrast, its old bodies most and its young
+        // growth least), frosting it a little and fading its colour; silence quiets its light. Young growth on old
+        // ground keeps its clarity and a little more of its own colour.
         vec3 hq = vec3(0.0);
-        if (uHistMode.y + uHistMode.z > 0.0) hq = historyAt(vW.xz);
-        vec3 hg = clamp(hq * uHistMode.y, 0.0, 1.0);
-        // (docs/86: a persistent place's glass clearer; an abandoned one's denser, settled.)
-        A = clamp(A * (1.0 - 0.25 * hg.x + 0.5 * hg.z), 0.0, 0.85);
+        if (uHistMode.y > 0.0) hq = historyAt(vW.xz);
+        float oldB = smoothstep(0.15, 0.85, mature);
+        float gk = uHistMode.y * uHistAmp.y;
+        float wetG = clamp(hq.x * gk, 0.0, 1.0);
+        float ageG = clamp(hq.y * mix(1.0, oldB, uHistMode.z) * gk, 0.0, 1.0);
+        float stillG = clamp(hq.z * gk, 0.0, 1.0);
+        // (Young growth only where something lives now: an abandoned place's small bodies are not new.)
+        float youngG = clamp(hq.y * smoothstep(0.05, 0.3, hq.x) * (1.0 - oldB) * uHistMode.z * gk, 0.0, 1.0);
+        // (Frosted: more body, as frosted glass scatters; clear where life circulates or growth is young.)
+        A = clamp(A * (1.0 - 0.18 * wetG - 0.15 * youngG) + 0.18 * ageG * (1.0 - A), 0.0, 0.85);
         A = max(A, vRoot * uRootA);
         A = max(A, mineral * 0.5);
         A = max(A, uLook.w * mature * mix(0.38, 0.12, vU));
@@ -344,16 +354,10 @@ export function createGlassMaterial(floor = 0.11, look = [0.8, 0.8, 0.6, 0.12], 
         vec3 turned = mix(uRose, uChamp, 0.25 + 0.45 * mature);
         vec3 facing = mix(uIce, uPeri, 0.35);
         tint = mix(tint, mix(turned, facing, vd), 0.26 * uLook.y);
-        // (docs/86) Each place's glass: persistent clear glacial and periwinkle, its opal moving; recolonized its old
-        // bodies rose opal and orchid beside young ice (by each body's own maturity and height); abandoned a denser deep
-        // violet and amethyst with a fossil opal's light, its luster quieter.
         if (uHistMode.y > 0.0) {
-          float hyH = clamp(vHt / 1.6, 0.0, 1.0);
-          tint = mix(tint, mix(uIce, uPeri, 0.35 + 0.3 * f1), hg.x * 0.65);
-          vec3 oldC = mix(uRose, vec3(0.62, 0.42, 0.72), 0.5 + 0.5 * f2);
-          vec3 youngC = mix(uIce, vec3(0.8, 0.9, 1.0), 0.4);
-          tint = mix(tint, mix(youngC, oldC, clamp(mature + 0.6 * (1.0 - hyH), 0.0, 1.0)), hg.y * 0.8);
-          tint = mix(tint, mix(vec3(0.24, 0.16, 0.56), mix(vec3(0.42, 0.26, 0.66), vec3(0.66, 0.58, 0.82), f1), 0.45 + 0.4 * f2), hg.z * 0.85);
+          // (Aged: its colour faded toward a pale mineral lavender; its thick parts keep their deeper colour, below.)
+          tint = mix(tint, historyDesat(tint, 0.75) * vec3(1.03, 1.02, 1.08) + vec3(0.02, 0.02, 0.03), 0.85 * ageG);
+          tint = mix(tint, tint + (tint - vec3(dot(tint, LUM))) * 0.6, youngG);
         }
         // Glacial depth: where thick, a deeper, cooler colour within it.
         float thick = smoothstep(0.006, 0.045, path);
@@ -370,15 +374,14 @@ export function createGlassMaterial(floor = 0.11, look = [0.8, 0.8, 0.6, 0.12], 
         vec3 ambN = mix(vec3(dot(amb, LUM)), amb, 0.45);
         vec3 lightN = mix(vec3(dot(uLightColor, LUM)), uLightColor, 0.6);
         vec3 body = tint * (0.13 + ambN * 0.6 + lightN * wrap * 0.22);
-        if (uHistMode.z > 0.0) body *= mix(vec3(1.0), historyLight(hq), uHistMode.z);
         // Light through it, coloured by its depth: pale where thin, its deep colour where thick.
         float back = pow(max(dot(-v, uLightDir), 0.0), 2.0);
         vec3 trans = mix(tint, mix(tint, deep, 0.6), thick * uLook.x);
-        body += trans * lightN * back * 0.42;
+        body += trans * lightN * back * 0.42 * (1.0 - 0.7 * stillG);
         // Nacre: a soft luster whose colour shifts with the angle, broad, low in saturation.
         vec3 hv = normalize(uLightDir + v);
         float nh = clamp(dot(n, hv), 0.0, 1.0);
-        float lust = pow(nh, 6.0) * (0.55 + 0.45 * slow(vL * 2.2 + 7.7, hue * 5.0)) * (1.0 - 0.5 * hg.z);
+        float lust = pow(nh, 6.0) * (0.55 + 0.45 * slow(vL * 2.2 + 7.7, hue * 5.0)) * (1.0 - 0.8 * max(ageG, stillG)) * (1.0 + 0.4 * wetG);
         vec3 nacre = mix(uPearl, mix(uRose, uIce, 0.5 + 0.5 * sin(6.2832 * (ndv * 0.8 + hue))), 0.4);
         // A pale, soft sky in its curves; a broad, low highlight.
         vec3 r = reflect(-v, n);
@@ -386,29 +389,21 @@ export function createGlassMaterial(floor = 0.11, look = [0.8, 0.8, 0.6, 0.12], 
         env = mix(vec3(dot(env, LUM)), env, 0.5);
         float sp = max(dot(r, uLightDir), 0.0);
         vec3 spec = vec3(1.0, 0.99, 0.97) * (pow(sp, 40.0) * 0.16 + pow(sp, 10.0) * 0.045);
+        // (docs/87: crisper where life circulates; frosted and silent, its glints quiet.)
+        spec *= (1.0 + 0.4 * wetG) * (1.0 - 0.6 * ageG) * (1.0 - 0.3 * stillG);
         body *= 1.0 + 0.05 * vRim;
-        if (uHistMode.y > 0.0) {
-          // (docs/86) Its edges hold its place's colour: icy, rose, or violet.
-          env *= mix(vec3(1.0), vec3(0.88, 1.0, 1.14), hg.x) * mix(vec3(1.0), vec3(1.14, 0.9, 1.04), hg.y) * mix(vec3(1.0), vec3(0.84, 0.68, 1.14), hg.z);
-        }
+        // (docs/87: aged, its sky in its curves frosted toward grey and, silent, dimmer.)
+        env = mix(env, vec3(dot(env, LUM)), 0.6 * ageG) * (1.0 - 0.25 * stillG);
+        F *= 1.0 - 0.3 * ageG;
         float alpha = clamp(A * (1.0 - F) + F * 0.4, 0.0, 1.0);
         vec3 col = body * A * (1.0 - F) + env * F * 0.35 + spec * (0.5 + 0.5 * A) + nacre * lust * 0.2 * uLook.z;
         // Light scattered in it: its colour faintly even where it is clear.
         col += tint * 0.06 * (1.0 - A) * (1.0 - F);
-        if (uHistMode.y > 0.0) {
-          // (docs/86) And the light in it: a persistent place's glass a living, clear opal; an abandoned one's light
-          // through it amethyst, held deep in it, with a fossil opal's play toward its edges.
-          col += tint * 0.08 * (1.0 - A) * (1.0 - F) * (hg.x + hg.y);
-          col += vec3(0.16, 0.06, 0.34) * (0.35 * A + back * 0.5) * hg.z;
-          col += historyOpal(ndv + hue, vW.xz) * pow(1.0 - ndv, 2.0) * 0.12 * hg.z;
-        }
         // Its very foot takes the crust's tone and density: it rises out of it.
         float mb = 1.0 - smoothstep(0.0, 0.08, vU);
         vec3 crust = uCrust * (amb * 0.9 + uLightColor * wrap * 0.6);
-        crust *= mix(vec3(1.0), vec3(0.9, 1.0, 1.1), hg.x) * mix(vec3(1.0), vec3(1.1, 0.88, 1.02), hg.y) * mix(vec3(1.0), vec3(0.8, 0.62, 1.1), hg.z);
         col = mix(col, crust * 0.92, mb * 0.6);
         alpha = mix(alpha, 0.95, mb * 0.6);
-        if (uHistMode.z > 0.0) col += historyAir(hq, length(cameraPosition - vW)) * uHistMode.z * alpha;
         gl_FragColor = vec4(col, alpha);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

@@ -2150,20 +2150,16 @@ const FILM_FRAGMENT = /* glsl */ `
       alpha *= 1.0 - 0.45 * uWf.w * nearG;
     }
     #endif
-    if (uHistMode.y > 0.0) {
-      // (docs/86) A membrane's light in its place's colour, its luminance kept (never brighter): persistent a clear
-      // glacial periwinkle opal, moving over it; recolonized fresh ice, the young on old ground; abandoned (where any
-      // remain) a quiet amethyst.
-      vec3 hm = clamp(historyAt(vWorld.xz) * uHistMode.y, 0.0, 1.0);
+    if (uHistMode.z > 0.0) {
+      // (docs/87, the generational contrast) A living film on old ground (its place's absence remembered): new growth
+      // kept a little clearer and richer in its own colour against the faded matter around it; its luminance kept.
+      vec3 hm = historyAt(vWorld.xz);
+      // (Only where something lives now: a farewell's trace in an abandoned place is not new growth.)
+      float young = clamp(hm.y * smoothstep(0.05, 0.3, hm.x) * uHistMode.z * uHistAmp.z, 0.0, 1.0);
       vec3 W3h = vec3(0.299, 0.587, 0.114);
-      vec3 opalM = mix(vec3(0.5, 0.72, 1.0), vec3(0.56, 0.56, 1.0), 0.5 + 0.5 * sin(vUv.x * 3.1 + 2.2 * vUv.y + 0.7));
-      vec3 hueM = opalM * hm.x + vec3(0.66, 0.86, 1.0) * hm.y + vec3(0.62, 0.44, 1.0) * hm.z;
-      float wM = 0.55 * (hm.x + hm.y + hm.z);
-      if (wM > 0.0) {
-        hueM /= max(hm.x + hm.y + hm.z, 1e-3);
-        layered = mix(layered, hueM * dot(layered, W3h) / dot(hueM, W3h), wM);
-        lit = mix(lit, hueM * dot(lit, W3h) / dot(hueM, W3h), 0.6 * wM);
-      }
+      layered = mix(layered, vec3(dot(layered, W3h)) + (layered - vec3(dot(layered, W3h))) * 1.6, young);
+      lit = mix(lit, vec3(dot(lit, W3h)) + (lit - vec3(dot(lit, W3h))) * 1.4, young);
+      alpha *= 1.0 - 0.12 * young;
     }
     // (uFade over 1, a D1 resident fuller than a placed veil, is capped short of opaque.)
     gl_FragColor = vec4(lit + emit * 0.8, min(clamp(alpha, 0.0, alphaCap) * uFade, 0.95) * nearA);

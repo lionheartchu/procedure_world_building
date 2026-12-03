@@ -7,6 +7,9 @@ record, not designations. The art-direction prototype uses them at world 5 h (mi
 holds the same table (react-app/src/lib/historyField.js, PLACES_5H).
 
     python3 research/c05/classify_histories.py [run.json.gz] [minute] [out.json] [young]
+
+Superseded for docs/87 by history_signals.py (vitality and memory kept apart). Note: a gap here can be a one-minute
+handover between residents (colonies 6 and 8); the notes give the longest absence and the minutes empty in all.
 """
 import gzip
 import json
@@ -29,9 +32,11 @@ for c in d['colonies']:
     if alive[T] == 0:
         reading, note = 'abandoned', f'empty since minute {emptied[-1]}'
     elif emptied and settled[-1] >= T - YOUNG:
-        reading, note = 'recolonized', f'emptied at minute {emptied[0]}, settled again at {settled[-1]}, {alive[T]} alive'
+        runs = [b - a for a, b in zip(emptied, settled)]
+        reading, note = 'recolonized', f'gaps {len(emptied)}, longest {max(runs)} min, settled again at {settled[-1]}, {alive[T]} alive'
     elif emptied:
-        reading, note = 'persistent', f're-established: emptied at minute {emptied[0]}, settled again at {settled[-1]}, alive since'
+        runs = [b - a for a, b in zip(emptied, settled)] if len(settled) >= len(emptied) else []
+        reading, note = 'persistent', f'gaps {len(emptied)}, longest {max(runs) if runs else "?"} min, {sum(1 for a in alive if a == 0)} min empty in all'
     else:
         reading, note = 'persistent', f'alive throughout ({min(alive)}-{max(alive)} residents)'
     places.append({'i': i, 'x': c['x'], 'z': c['z'], 'r': c['radius'], 'w': WEIGHT[reading], 'reading': reading, 'note': note})

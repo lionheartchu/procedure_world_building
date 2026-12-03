@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { HISTORY_GLSL, attachHistory } from './historyField'
+import { HISTORY_GLSL, attachHistory, registerSkin } from './historyField'
 
 // ahab7 (docs/72-accreted-habitat-free-membranes.md): a copy of lib/accretedMaterialV6.js (doc 71, kept unchanged).
 // The glass for membranes that are film above a mineral root: very clear where thin, a restrained shift between its
@@ -60,7 +60,7 @@ const FOG_PREMULT = /* glsl */ `
 `
 
 export function createMineralMaterial() {
-  return attachHistory(new THREE.ShaderMaterial({
+  return registerSkin(attachHistory(new THREE.ShaderMaterial({
     uniforms: THREE.UniformsUtils.merge([
       THREE.UniformsLib.fog,
       {
@@ -148,8 +148,9 @@ export function createMineralMaterial() {
         // A stratum's lip: where it is rising (its fraction mid-way), a thin pearl line; champagne where most
         // consolidated, here and there.
         float lip = 4.0 * kf * (1.0 - kf);
-        // (Only the inner stratum's step: none at its outer edge, which drew an outline.)
-        lip = smoothstep(0.55, 1.0, lip) * smoothstep(0.9, 1.3, k) * 0.7;
+        // (Only the inner stratum's step: none at its outer edge, which drew an outline. Softened, fainter: its lines
+        // read as drawn outlines once the plates' edges had gone, docs/87.)
+        lip = smoothstep(0.55, 1.0, lip) * smoothstep(0.9, 1.3, k) * 0.7 * (1.0 - 0.55 * soft);
         float warm = smoothstep(0.62, 0.95, vM) * step(0.55, hash12(floor(vW.xz * 7.0)));
         vec3 lipCol = mix(uPearl, uChamp, warm * 0.8);
         // Restrained nacre on its flats.
@@ -158,39 +159,36 @@ export function createMineralMaterial() {
         base = mix(base, base * nacre * 1.08, 0.25 * smoothstep(0.3, 0.8, vM));
         float wrap = dot(n, uLightDir) * 0.5 + 0.5;
         vec3 amb = mix(uGround, uSky, n.y * 0.5 + 0.5);
-        vec3 hq = vec3(0.0);
-        vec3 hs = vec3(0.0);
-        if (uHistMode.x + uHistMode.z > 0.0) {
-          // (docs/86) The deposit in its place's colours, relative to its own: persistent a clear, cool glacial glaze;
-          // recolonized old rose opal with fresh ice beside it; abandoned a deeper amethyst. Then its light.
-          hq = historyAt(vW.xz);
-          hs = clamp(hq * uHistMode.x, 0.0, 1.0);
-          base = mix(base, base * vec3(0.88, 0.98, 1.1), hs.x);
-          base = mix(base, base * mix(vec3(1.1, 0.9, 1.02), vec3(0.92, 1.0, 1.1), historyLayer(vW.xz)), hs.y);
-          base = mix(base, base * vec3(0.84, 0.7, 1.06), hs.z);
-          amb *= mix(vec3(1.0), historyLight(hq), uHistMode.z);
+        float wetS = 0.0;
+        float oldS = 0.0;
+        if (uHistMode.x > 0.0) {
+          // (docs/87) A crust's condition, not a colour. Where life circulates, a wetter sheen and a little clearer. Old
+          // (its place's absence remembered): frosted, a pale mineral lavender, matte, its glints gone; its thick parts
+          // keep a deeper muted violet.
+          vec3 hq = historyAt(vW.xz);
+          wetS = clamp(hq.x * (1.0 - 0.5 * hq.y) * uHistMode.x * uHistAmp.x, 0.0, 1.0);
+          oldS = clamp(hq.y * (1.0 + 0.3 * uHistMode.z) * uHistMode.x * uHistAmp.x, 0.0, 1.0);
+          vec3 frosted = historyDesat(base, 0.65) * vec3(1.04, 1.04, 1.08) + vec3(0.03, 0.03, 0.045);
+          vec3 deepOld = historyDesat(base, 0.3) * vec3(0.88, 0.86, 0.98);
+          base = mix(base, mix(frosted, deepOld, smoothstep(0.05, 0.14, vT)), oldS);
+          lip *= 1.0 - 0.6 * oldS;
         }
         vec3 col = base * (amb * 0.95 + uLightColor * wrap * 0.78);
-        if (hs.z > 0.0) {
-          // (Abandoned: a fossil opal. Its play of colour where it is thick, most toward grazing, and a deep light held in
-          // it, so it is deep and still luminous, never only darker.)
-          float play = smoothstep(0.02, 0.09, vT) * (0.35 + 0.65 * pow(1.0 - ndv, 1.5));
-          col += historyOpal(ndv + vNz.w * 0.6, vW.xz) * play * hs.z * 0.22;
-          col += vec3(0.08, 0.035, 0.16) * smoothstep(0.03, 0.12, vT) * hs.z;
-        }
         col = mix(col, lipCol * (amb + uLightColor * 0.9), lip * 0.3);
         // Microcrystal glints, sparse, only where most consolidated.
         vec2 cp = floor(vW.xz * 90.0);
         float h = hash12(cp);
         vec3 fn = normalize(n + 0.8 * vec3(hash12(cp + 1.3) - 0.5, 0.15, hash12(cp + 7.1) - 0.5));
-        float spark = pow(max(dot(reflect(-v, fn), uLightDir), 0.0), 60.0) * step(0.94, h) * smoothstep(0.6, 0.95, vM);
+        float spark = pow(max(dot(reflect(-v, fn), uLightDir), 0.0), 60.0) * step(0.94, h) * smoothstep(0.6, 0.95, vM) * (1.0 - oldS);
         col += mix(vec3(0.97, 0.95, 1.0), uChamp, step(0.985, h)) * spark * 0.6;
-        col += vec3(0.92, 0.9, 1.0) * pow(max(dot(n, normalize(uLightDir + v)), 0.0), 40.0) * 0.14;
+        col += vec3(0.92, 0.9, 1.0) * pow(max(dot(n, normalize(uLightDir + v)), 0.0), 40.0) * 0.14 * (1.0 - 0.5 * oldS);
+        // (docs/87: hydrated, a narrow wet highlight.)
+        col += vec3(0.9, 0.9, 1.0) * pow(max(dot(n, normalize(uLightDir + v)), 0.0), 90.0) * 0.45 * wetS;
         // (Only moderately thick, it lets the ground through: no broad opaque sheet.)
-        if (uHistMode.z > 0.0) col += historyAir(hq, length(cameraPosition - vW)) * uHistMode.z;
         float body = cover * mix(mix(0.6, 0.5, soft), mix(0.96, 0.85, soft), smoothstep(mix(0.014, 0.012, soft), mix(0.05, 0.06, soft), vT));
-        // (A persistent place's deposit a clearer glaze; an abandoned one's a little denser, mineral.)
-        body *= (1.0 - 0.3 * hs.x) * (1.0 + 0.12 * hs.z);
+        body *= 1.0 - 0.12 * wetS;
+        // (docs/87: old, its thin crust frosted nearly clear, so a faded skin's edge settles further into the ground.)
+        body *= mix(1.0, smoothstep(0.01, 0.06, vT), 0.5 * oldS);
         gl_FragColor = vec4(col, clamp(body, 0.0, 1.0));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -199,7 +197,7 @@ export function createMineralMaterial() {
     `,
     fog: true,
     alphaToCoverage: true,
-  }))
+  })))
 }
 
 export function createGlassMaterial(floor = 0.14, opal = 0, root = [0.85, 0.7]) {
