@@ -44,6 +44,8 @@ import PerceptionInspector, { createPerceptionStore, PerceptionProbe } from './c
 import { Noticing } from './lib/notice'
 import { softLink, usePath } from './lib/route'
 import { applyHistoryPrototype, clearHistory } from './lib/historyField'
+import WorldLook from './components/WorldLook'
+import { registerWorldGround } from './lib/worldLook'
 import './App.css'
 import './Habitat.css'
 
@@ -1095,6 +1097,9 @@ const FAREWELL_OFF = QUERY.get('farewell') === '0'
 // the stored run at world 6 h (seed 0, so open it with `&at=21600`): A and B as material conditions (docs/87), S88 the
 // staged endpoints (docs/88). `window.__history.apply('A' | 'B' | 'S88' | 'skins' | 'now')` switches live.
 const HISTORY_LOOK = QUERY.get('history')
+// docs/89 (C06-A, an art-direction study): `?world=A|B|C|D` lays one of four directions over the whole world (`ref`: the
+// Habitat as drawn); `window.__worldLook.apply(...)` switches live. Off unless asked.
+const WORLD_ASKED = QUERY.get('world')
 // (Accreted Habitat review, docs/66: `?speed=` runs the simulation that many times faster after arrival; shown in a
 // corner with the simulation's time, as is `?at=` when given. Off unless asked.)
 const SPEED = Math.max(0, Number(QUERY.get('speed')) || 0)
@@ -1198,6 +1203,10 @@ export default function Habitat() {
     if (g.colours) g.colours = Object.fromEntries(Object.entries(g.colours).map(([k, v]) => [k, new THREE.Color(v)]))
     return g
   }, [H])
+  // (docs/89: the world look lays its terrain and water colours on this descriptor, which the terrain copies each frame.)
+  useEffect(() => {
+    if (WORLD_ASKED) registerWorldGround(ground)
+  }, [ground])
   // The slab's side: 26 units, or D's 48.
   const size = H.size ?? FIELD_SIZE
 
@@ -1607,6 +1616,7 @@ export default function Habitat() {
         {noticing && <NoticeDriver notice={noticing} lifecycles={lifecycles} />}
         {perception && <PerceptionProbe store={perception} lifecycles={lifecycles} accumulation={accumulation} encounter={residentEncounter} />}
         <PresenceCamera world={world} scatter={drawnScatter} lifecycle={null} air={presenceAir} inside arrival={arrival} withhold={metApart} contacts={contacts} formsRef={formsRef} smooth={(MOTION ?? H.motion) === 'smooth'} bound={H.bound} nearAir={size > FIELD_SIZE} unstick={!!H.unstick} />
+        {WORLD_ASKED ? <WorldLook name={WORLD_ASKED} /> : null}
         <Diagnostics lifecycles={lifecycles} membrane={membrane} composed={composed} ground={ground} commons={commons} encounter={residentEncounter} notice={noticing} remake={remake} pockets={pocketsDebug} residue={residue} core={corePreview} coreSite={coreSite?.site ?? null} armature={armature ? { stats: armature.stats, inputs: armature.inputs } : null} />
       </Scene>
       ) : (

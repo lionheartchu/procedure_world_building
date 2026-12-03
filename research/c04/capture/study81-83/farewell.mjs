@@ -158,6 +158,24 @@ if (MODE === 'sprobe') {
     }
   }
 }
+if (MODE === 'c89') {
+  // docs/89 (C06-A): one world, one snapshot (world 6 h), four art directions and the Habitat as drawn, from the same
+  // cameras: the primary visitor view (colony 4), an elevated view, and a close view of its membranes.
+  const gy = await ev(`(() => { const l = window.__lives.find((x) => x.colony.index === 4); const ys = l.residents.map((r) => r.desc.p[1]); return ys.length ? ys.reduce((a, b) => a + b, 0) / ys.length : 0.2 })()`)
+  const c4 = [1.13, 5.63], d = (deg) => [Math.cos(deg * Math.PI / 180), Math.sin(deg * Math.PI / 180)]
+  const [dx, dz] = d(300)
+  const CAMS = {
+    primary: { p: [c4[0] + dx * 5.5, gy + 1.25, c4[1] + dz * 5.5], at: [c4[0] - dx * 1.5, gy + 0.35, c4[1] - dz * 1.5] },
+    elevated: { p: [6, 10, -11], at: [6.5, 0.3, 4] },
+    close: { p: [c4[0] + dx * 2.8, gy + 0.95, c4[1] + dz * 2.8], at: [c4[0] - dx * 0.4, gy + 0.45, c4[1] - dz * 0.4] },
+  }
+  const LOOKS = (process.env.LOOKS ?? 'ref,A,B,C,D').split(',')
+  for (const [vn, cam] of Object.entries(CAMS)) {
+    await setCam(cam)
+    for (const ln of LOOKS) { await ev(`(window.__worldLook.apply('${ln}'), true)`); await ev('window.__frames(4)'); await grab(`c89_${vn}_${ln}`) }
+  }
+  await ev(`(window.__worldLook.apply('ref'), true)`)
+}
 if (MODE === 'c88renewed') {
   // (docs/88) The renewed place framed on its young growth: colony 2 at world 6:20:30, its young resident awake, two
   // distances, as it is and staged.

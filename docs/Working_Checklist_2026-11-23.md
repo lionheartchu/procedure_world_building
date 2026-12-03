@@ -1392,6 +1392,22 @@ Performance, reproducibility and simulation integrity are considered throughout.
     - **Next:** paused (after the world's chromatic exploration, Study 89).
 - [ ] **C06 — Ecological atmosphere.** The air and light carrying the ecology's state (E01's medium, the cues) over long
   periods.
+  - *2026-12-03: C06-A, Study 89, world chromatic exploration (doc 89): exploratory checkpoint* (each direction still
+    too monochromatic; Opalescent Dusk, Nocturnal Bloom and Glacial Reverie's elevated view carried into Study 90;
+    Celadon Silence set aside). Study 88 committed first as
+    an exploratory checkpoint (`9e0fb0e`); C05's visual development paused; this study uncommitted. No new runs.
+    - **Method:** an experimental look (`?world=A|B|C|D`, `lib/worldLook.js`) sets the world's own colour sources element
+      by element (sky, fog, exposure, lights; terrain ramp and light; water and streams; membranes and tissue;
+      formations; skins; deposits; veins); shaders and optics unchanged; event colours (cue veil, signals, exchange
+      accents) kept. One snapshot (ahab12, world 6 h) and one primary camera for all four.
+    - **Directions:** A Glacial Reverie, B Opalescent Dusk (strongest), C Celadon Silence (most unfamiliar), D Nocturnal
+      Bloom.
+    - **Weak (honest):** B's near ground fairly even mauve and closest to today's family; A's ground a little flat,
+      sparse pink; C leans grey-sage; D flat at landscape scale, some saturated blue deposits; the pink cue veil
+      unchanged in all.
+    - **Evidence:** `images/c06a-study89-reference.jpg`, `c06b`–`c06e` (the four), `c06f`–`c06i` (B and A, from above and
+      close).
+    - **Next:** Study 90 (colour distribution, not dominant hues).
 - [ ] **C07 — Long-term spatial evolution.** Continues C02 (doc 75): the Habitat's spatial character over many
   generations, once C04 and C05 keep life and history going. Needs multi-day runs (drift, contour retirement).
 - [ ] **C08 — Historical visitor experience.** How a visitor reads a place's past in ordinary exploration, at walking
