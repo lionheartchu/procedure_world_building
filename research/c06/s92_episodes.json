@@ -1,0 +1,37 @@
+{
+ "stable": {
+  "minute": 292,
+  "colony": 0,
+  "why": "most residents awake over 15 min with starving share at or below its median",
+  "alive": 19,
+  "awake": 5,
+  "starving": 6,
+  "hms": "4:52"
+ },
+ "decline": {
+  "minute": 273,
+  "colony": 10,
+  "why": "most residents starving at once (15-min mean)",
+  "alive": 18,
+  "starving": 7,
+  "colonyStarving": 2,
+  "colonyAlive": 2,
+  "coloniesWithStarving": 6,
+  "hms": "4:33"
+ },
+ "absence": {
+  "minute": 960,
+  "colony": 7,
+  "why": "the longest spell a colony stood empty",
+  "emptyFrom": 240,
+  "emptyMinutes": 1441,
+  "hms": "16:00"
+ },
+ "birthPulse": {
+  "minute": 297,
+  "colony": 12,
+  "why": "the 30 min with the most births",
+  "births": 13,
+  "hms": "4:57"
+ }
+}

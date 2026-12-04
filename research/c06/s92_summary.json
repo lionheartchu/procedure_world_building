@@ -1,0 +1,225 @@
+{
+ "burnMinutes": 240,
+ "runs": [
+  {
+   "seed": 0,
+   "minutes": 1920,
+   "done": false,
+   "alive": {
+    "arrival": 36,
+    "postMean": 18.25,
+    "postSd": 1.63,
+    "postMin": 14,
+    "postMax": 23
+   },
+   "sharesPost": {
+    "newborn": 0.0306,
+    "surplus": 0.0,
+    "standing": 0.1006,
+    "weakening": 0.0601,
+    "resting": 0.5411,
+    "starving": 0.2677
+   },
+   "dormantSharePost": 0.8088,
+   "lowSharePost": 0.5061,
+   "ratesPerHourPost": {
+    "births": 14.25,
+    "endings": 14.2,
+    "dormancyEntries": 24.9,
+    "wakes": 10.4,
+    "releases": 0.0,
+    "gifts": 72.4
+   },
+   "dormancy": {
+    "woke": {
+     "n": 209,
+     "medianS": 172.0
+    },
+    "ended": {
+     "n": 288,
+     "medianS": 2000.800000000003
+    },
+    "open": {
+     "n": 1,
+     "medianS": 43506.600000000006
+    }
+   }
+  },
+  {
+   "seed": 1,
+   "minutes": 1440,
+   "done": true,
+   "alive": {
+    "arrival": 36,
+    "postMean": 18.95,
+    "postSd": 1.17,
+    "postMin": 16,
+    "postMax": 22
+   },
+   "sharesPost": {
+    "newborn": 0.0303,
+    "surplus": 0.0,
+    "standing": 0.0928,
+    "weakening": 0.0617,
+    "resting": 0.5589,
+    "starving": 0.2563
+   },
+   "dormantSharePost": 0.8152,
+   "lowSharePost": 0.5113,
+   "ratesPerHourPost": {
+    "births": 14.6,
+    "endings": 14.6,
+    "dormancyEntries": 24.75,
+    "wakes": 10.3,
+    "releases": 0.0,
+    "gifts": 77.25
+   },
+   "dormancy": {
+    "woke": {
+     "n": 199,
+     "medianS": 180.59999999999854
+    },
+    "ended": {
+     "n": 283,
+     "medianS": 2025.699999999997
+    },
+    "open": {
+     "n": 13,
+     "medianS": 623.8999999999942
+    }
+   }
+  },
+  {
+   "seed": 2,
+   "minutes": 1440,
+   "done": true,
+   "alive": {
+    "arrival": 36,
+    "postMean": 20.09,
+    "postSd": 1.24,
+    "postMin": 16,
+    "postMax": 23
+   },
+   "sharesPost": {
+    "newborn": 0.0311,
+    "surplus": 0.0,
+    "standing": 0.0806,
+    "weakening": 0.0512,
+    "resting": 0.5791,
+    "starving": 0.2579
+   },
+   "dormantSharePost": 0.837,
+   "lowSharePost": 0.537,
+   "ratesPerHourPost": {
+    "births": 14.65,
+    "endings": 14.4,
+    "dormancyEntries": 23.5,
+    "wakes": 8.85,
+    "releases": 0.05,
+    "gifts": 84.6
+   },
+   "dormancy": {
+    "woke": {
+     "n": 172,
+     "medianS": 702.6000000000022
+    },
+    "ended": {
+     "n": 283,
+     "medianS": 1991.300000000003
+    },
+    "open": {
+     "n": 15,
+     "medianS": 1766.1000000000058
+    }
+   }
+  },
+  {
+   "seed": 3,
+   "minutes": 1440,
+   "done": true,
+   "alive": {
+    "arrival": 35,
+    "postMean": 18.52,
+    "postSd": 1.3,
+    "postMin": 14,
+    "postMax": 22
+   },
+   "sharesPost": {
+    "newborn": 0.0305,
+    "surplus": 0.0001,
+    "standing": 0.09,
+    "weakening": 0.0539,
+    "resting": 0.5838,
+    "starving": 0.2418
+   },
+   "dormantSharePost": 0.8255,
+   "lowSharePost": 0.52,
+   "ratesPerHourPost": {
+    "births": 13.85,
+    "endings": 13.95,
+    "dormancyEntries": 23.25,
+    "wakes": 9.3,
+    "releases": 0.05,
+    "gifts": 78.05
+   },
+   "dormancy": {
+    "woke": {
+     "n": 180,
+     "medianS": 179.39999999999782
+    },
+    "ended": {
+     "n": 268,
+     "medianS": 1990.3499999999985
+    },
+    "open": {
+     "n": 17,
+     "medianS": 1963.800000000003
+    }
+   }
+  },
+  {
+   "seed": 4,
+   "minutes": 1440,
+   "done": true,
+   "alive": {
+    "arrival": 35,
+    "postMean": 19.92,
+    "postSd": 1.25,
+    "postMin": 16,
+    "postMax": 23
+   },
+   "sharesPost": {
+    "newborn": 0.0309,
+    "surplus": 0.0001,
+    "standing": 0.0827,
+    "weakening": 0.0525,
+    "resting": 0.5753,
+    "starving": 0.2585
+   },
+   "dormantSharePost": 0.8339,
+   "lowSharePost": 0.5588,
+   "ratesPerHourPost": {
+    "births": 14.55,
+    "endings": 14.7,
+    "dormancyEntries": 23.5,
+    "wakes": 8.8,
+    "releases": 0.05,
+    "gifts": 83.65
+   },
+   "dormancy": {
+    "woke": {
+     "n": 171,
+     "medianS": 183.79999999999927
+    },
+    "ended": {
+     "n": 282,
+     "medianS": 2001.8499999999985
+    },
+    "open": {
+     "n": 17,
+     "medianS": 2879.699999999997
+    }
+   }
+  }
+ ]
+}

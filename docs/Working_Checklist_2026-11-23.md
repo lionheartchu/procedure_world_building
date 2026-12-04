@@ -1440,6 +1440,22 @@ Performance, reproducibility and simulation integrity are considered throughout.
       own frame (a capture fix, not a Habitat change).
     - **Next:** Study 92 (collective vitality and emergent ecological seasonality) investigates the actual ecology
       before any live mapping; the refinement notes in doc 91 are deferred.
+  - *2026-12-04: C06, Study 92, collective vitality and emergent ecological seasonality (doc 92): observational
+    research, checkpointed.* Observational only: no rules, no Global Vitality Index, no live mapping, no First Emergence palette.
+    - **Method:** instrumented headless runs of ahab12 (`research/c06/collective.mjs`; 5 seeds × 24 h, seed 0 to 48 h),
+      reproducing C04's stored run and the page exactly; analytical categories from the simulation's own thresholds;
+      a time-shift null for synchrony; six moments of seed 0 seen in the Habitat (annotated from the record), three
+      previews.
+    - **Findings:** one collective decline (the adjustment from arrival, 0–4 h), then a stationary equilibrium: 81–84%
+      of the living dormant, a quarter starving, births = endings; colonies independent; persistence ≤ 16 min; one
+      regime; a fixed core of six colonies, six abandoned for lack of matter; fill and its trend decide individual
+      fates. No seasons emerge. In the Habitat these conditions barely show at visitor height. Seed 0's second day:
+      a slow contraction (16.7 living, one more core colony largely lost, matter leaking out of reach), a lead for a
+      longer study.
+    - **Evidence:** `images/c06-s92-*` (population, colonies, collective, matter, lives, long run, six moments).
+    - **Next (needs your decision):** whether seasons should come from a new, slow source of world-wide variation (a
+      design question), how the atmosphere would carry a collective condition the residents cannot, and whether the
+      arrival's adjustment should be part of the experience.
 - [ ] **C07 — Long-term spatial evolution.** Continues C02 (doc 75): the Habitat's spatial character over many
   generations, once C04 and C05 keep life and history going. Needs multi-day runs (drift, contour retirement).
 - [ ] **C08 — Historical visitor experience.** How a visitor reads a place's past in ordinary exploration, at walking

@@ -50,7 +50,7 @@ const log = (o) => { console.log(JSON.stringify(o)); return o }
 const grab = async (name, q) => { const url = await ev(`window.__shot(${q ?? 0.92})`); writeFileSync(`${OUT}/${name}.jpg`, Buffer.from(url.split(',')[1], 'base64')) }
 const setCam = async (c) => { await ev(`(window.__cam = Object.assign(window.__aim(${JSON.stringify(c.p)}, ${JSON.stringify(c.at)}), { fov: ${c.fov ?? 0} }), window.__shot(), true)`); await ev('window.__frames(4)') }
 const look = async (o) => { await ev(`(window.__weatherLook && Object.assign(window.__weatherLook, ${JSON.stringify(o)}), true)`); await ev('window.__frames(3)') }
-const stepTo = async (t) => { const now = await ev('window.__now()'); if (t > now) await ev(`(window.__step(${(t - now).toFixed(1)}), true)`); await ev('window.__frames(4)') }
+const stepTo = async (t) => { for (;;) { const now = await ev('window.__now()'); if (t - now < 0.05) break; await ev(`(window.__step(${Math.min(600, t - now).toFixed(1)}), true)`) } await ev('window.__frames(4)') }
 const CAM = { close: { p: [-1.12, 0.62, -4.75], at: [-1.9, 0.1, -5.22] }, visit: { p: [0.366, 1.245, -4.331], at: [-2.84, 0.395, -5.583] } }
 const END = 1838.7
 log({ loadS: (Date.now() - t0) / 1000, now: await ev('window.__now()') })
@@ -411,6 +411,111 @@ if (MODE === 'c91hazeprobe') {
   const bands = rows.map((r) => r[1]).sort((a, b) => a - b), med = bands[Math.floor(bands.length / 2)]
   const dips = rows.filter((r) => r[1] < med - 8)
   log({ median: med, dips: dips.length, dipRows: dips.slice(0, 12), sampleNormal: rows.filter((r) => r[1] >= med - 8).slice(0, 6), floorIds: [...new Set(rows.map((r) => r[2]))].length, aroundIds: [...new Set(rows.map((r) => r[3]))].length, water: [...new Set(rows.map((r) => r[4]))].slice(0, 8), amount: [...new Set(rows.map((r) => r[7]))] })
+}
+if (MODE === 'c92') {
+  // docs/92: representative moments of seed 0's record (research/c06/s92_episodes.json), in time order, the world stepped
+  // between them in lockstep (as ?at= and the headless runs step it). At each: a visitor's view across the episode's
+  // colony (eye 1.25 m), a close view of its residents (eye 0.9 m) and, where asked, an elevated view; with every
+  // resident's place on screen and its state (stage, fill) for annotation. STAGED (optional): the same visitor view
+  // under Residual Afterglow's atmosphere with the residents drawn as they are (their decline share 0).
+  const EPS = JSON.parse(readFileSync(process.env.EPISODES, 'utf8'))
+  const groupOf = async (col) => ev(`(() => { const out = []; for (const l of window.__lives) for (const r of l.residents) { const c = r.desc.colony ?? l.colony.index; if (c !== ${'${col}'} && l.colony.index !== ${'${col}'}) continue; out.push({ c: l.colony.index, id: r.id, stage: r.stage, fill: r.need > 0 ? r.body / r.need : 0, p: r.desc.p, h: r.desc.height, recline: r.recline ?? 0, ended: r.stage === 'ended' }) } const L = window.__lives.find((x) => x.colony.index === ${'${col}'}); return { residents: out, colony: L ? { x: L.colony.x, z: L.colony.z, r: L.colony.radius } : null } })()`.replaceAll('${col}', String(col)))
+  const project = async () => ev(`(() => { const H = window.__habitat, cam = H.camera; cam.updateMatrixWorld(); const V = cam.matrixWorldInverse.elements, P = cam.projectionMatrix.elements, W = H.gl.domElement.width, Hh = H.gl.domElement.height
+    const pr = (x, y, z) => { const cx = V[0] * x + V[4] * y + V[8] * z + V[12], cy = V[1] * x + V[5] * y + V[9] * z + V[13], cz = V[2] * x + V[6] * y + V[10] * z + V[14], cw = V[3] * x + V[7] * y + V[11] * z + V[15]
+      const px = P[0] * cx + P[4] * cy + P[8] * cz + P[12] * cw, py = P[1] * cx + P[5] * cy + P[9] * cz + P[13] * cw, pw = P[3] * cx + P[7] * cy + P[11] * cz + P[15] * cw
+      return pw > 0 ? [((px / pw + 1) / 2) * W, ((1 - py / pw) / 2) * Hh, -cz] : null }
+    const out = []; for (const l of window.__lives) for (const r of l.residents) { const f = pr(r.desc.p[0], r.desc.p[1], r.desc.p[2]); const top = pr(r.desc.p[0], r.desc.p[1] + r.desc.height * 1.4 * (1 - 0.6 * (r.recline ?? 0)), r.desc.p[2]); if (f && f[0] > -50 && f[0] < W + 50 && f[1] > -50 && f[1] < Hh + 50 && f[2] < 14) out.push({ c: l.colony.index, id: r.id, stage: r.stage, fill: +(r.need > 0 ? r.body / r.need : 0).toFixed(3), foot: f.map((v) => +v.toFixed(1)), top: top ? top.map((v) => +v.toFixed(1)) : null }) }
+    return out })()`)
+  const camsFor = (g, e) => {
+    const live = g.residents.filter((r) => !r.ended)
+    const pts = (live.length ? live : g.residents).map((r) => [r.p[0], r.p[2]])
+    const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length, cz = pts.reduce((s, p) => s + p[1], 0) / pts.length
+    const gy = (live.length ? live : g.residents).reduce((s, r) => s + r.p[1], 0) / Math.max(1, (live.length ? live : g.residents).length)
+    // (Looking along the group's narrower spread, so its residents stand side by side across the frame.)
+    let sxx = 0, szz = 0, sxz = 0
+    for (const [x, z] of pts) { sxx += (x - cx) ** 2; szz += (z - cz) ** 2; sxz += (x - cx) * (z - cz) }
+    const major = 0.5 * Math.atan2(2 * sxz, sxx - szz)
+    const spread = Math.sqrt(Math.max(sxx, szz) / Math.max(1, pts.length))
+    // (An episode may fix the bearing and the centre, so several moments of one colony share a view.)
+    const th = e.theta != null ? e.theta : major + Math.PI / 2 + +(process.env.TURN ?? 0)
+    const ctr = e.centre ?? [cx, cz]
+    const D = e.dist ?? Math.max(3.6, 2.4 + 1.6 * spread), d2 = e.dist2 ?? Math.max(2.2, 1.4 + spread)
+    const cx0 = ctr[0], cz0 = ctr[1]
+    return {
+      visitor: { p: [cx0 + Math.cos(th) * D, gy + 1.25, cz0 + Math.sin(th) * D], at: [cx0 - Math.cos(th) * 0.8, gy + 0.3, cz0 - Math.sin(th) * 0.8] },
+      close: { p: [cx0 + Math.cos(th + 0.35) * d2, gy + 0.9, cz0 + Math.sin(th + 0.35) * d2], at: [cx0, gy + 0.32, cz0] },
+      elevated: { p: [cx0 + Math.cos(th) * 9, gy + 7.5, cz0 + Math.sin(th) * 9], at: [cx0 - Math.cos(th) * 3, gy, cz0 - Math.sin(th) * 3] },
+    }
+  }
+  const shots = {}
+  for (const e of EPS) {
+    await stepTo(e.minute * 60)
+    const g = await groupOf(e.colony)
+    const C = camsFor(g, e)
+    shots[e.name] = { minute: e.minute, colony: e.colony, now: await ev('window.__now()'), group: g.residents.map((r) => ({ ...r, p: r.p.map((v) => +v.toFixed(2)), fill: +r.fill.toFixed(3) })), views: {} }
+    for (const vn of e.views ?? ['visitor', 'close']) {
+      await setCam(C[vn])
+      await grab(`c92_${e.name}_${vn}`, 0.95)
+      shots[e.name].views[vn] = { cam: C[vn], residents: await project() }
+    }
+    if (e.staged) {
+      await setCam(C.visitor)
+      await ev(`(() => { const L = window.__worldLook.looks.AG; window.__ag0 = JSON.parse(JSON.stringify(L.zone.decline)); L.zone.decline = [L.zone.decline[0], 0, L.zone.decline[2], L.zone.decline[3]]; window.__worldLook.apply('AG', 1); return true })()`)
+      await ev('window.__frames(4)'); await grab(`c92_${e.name}_visitor_staged-afterglow`, 0.95)
+      await ev(`(() => { window.__worldLook.looks.AG.zone.decline = window.__ag0; window.__worldLook.apply('ref'); return true })()`)
+      await ev('window.__frames(4)')
+    }
+    log({ episode: e.name, minute: e.minute, colony: e.colony, now: shots[e.name].now, living: g.residents.filter((r) => !r.ended).map((r) => `${r.c}:${r.id} ${r.stage} ${r.fill.toFixed(2)}`) })
+  }
+  writeFileSync(`${OUT}/c92_shots.json`, JSON.stringify(shots))
+}
+if (MODE === 'c92clip') {
+  // docs/92 preview: at MINUTE (seed 0's world), a visitor's slow arc past colony COL's group (eye 1.25 m, ARC radians
+  // over FRAMES frames at 30 fps), the world running in real time (0.1 s every third frame), each frame the render
+  // loop's own (the AirWisps are drawn from their motion; see c91clip). STAGE: 'ref' or 'AG@1' (staged atmosphere;
+  // with RESIDENTS=own the residents' decline share is 0, so they are drawn as they are).
+  const COL = +process.env.COL, MINUTE = +process.env.MINUTE
+  await stepTo(MINUTE * 60)
+  const [ln, st] = (process.env.STAGE ?? 'ref').split('@')
+  if (process.env.RESIDENTS === 'own') await ev(`(() => { const L = window.__worldLook.looks.AG; L.zone.decline = [L.zone.decline[0], 0, L.zone.decline[2], L.zone.decline[3]]; return true })()`)
+  await ev(`(window.__worldLook.apply('${ln}', ${st ?? 1}), true)`)
+  const g = await ev(`(() => { const out = []; for (const l of window.__lives) for (const r of l.residents) { if (r.stage === 'ended') continue; const c = r.desc.colony ?? l.colony.index; if (c !== ${COL}) continue; out.push({ p: r.desc.p }) } return out })()`)
+  // (CENTRE 'x,z', TH and DIST fix the path, so moments of one colony share it.)
+  const fixed = process.env.CENTRE ? process.env.CENTRE.split(',').map(Number) : null
+  const cx = fixed ? fixed[0] : g.reduce((s, r) => s + r.p[0], 0) / g.length, cz = fixed ? fixed[1] : g.reduce((s, r) => s + r.p[2], 0) / g.length, gy = g.reduce((s, r) => s + r.p[1], 0) / Math.max(1, g.length)
+  let sxx = 0, szz = 0, sxz = 0
+  for (const r of g) { sxx += (r.p[0] - cx) ** 2; szz += (r.p[2] - cz) ** 2; sxz += (r.p[0] - cx) * (r.p[2] - cz) }
+  const th0 = process.env.TH ? +process.env.TH : 0.5 * Math.atan2(2 * sxz, sxx - szz) + Math.PI / 2 + +(process.env.TURN ?? 0)
+  const spread = Math.sqrt(Math.max(sxx, szz) / Math.max(1, g.length))
+  const D = +(process.env.DIST ?? Math.max(3.2, 2.2 + 1.4 * spread)), N = +(process.env.FRAMES ?? 360), ARC = +(process.env.ARC ?? 0.5)
+  const camAtF = (f) => { const e = 0.5 - 0.5 * Math.cos(Math.PI * f / (N - 1)), th = th0 + (e - 0.5) * ARC
+    return { p: [cx + Math.cos(th) * D, gy + 1.25, cz + Math.sin(th) * D], at: [cx, gy + 0.32, cz] } }
+  await setCam(camAtF(0))
+  for (let k = 0; k < 60; k++) { await ev('(window.__tick(1 / 30), true)'); await ev('window.__frames(1)') }
+  await ev(`(() => { const gl = window.__habitat.gl; window.__band = () => { const g = gl.getContext(); const w = g.drawingBufferWidth, h = g.drawingBufferHeight; const x0 = Math.round(w * 0.16), y0 = Math.round(h * 0.58), W = Math.round(w * 0.36), Hh = Math.round(h * 0.14); const px = new Uint8Array(W * Hh * 4); g.readPixels(x0, y0, W, Hh, g.RGBA, g.UNSIGNED_BYTE, px); let s = 0; for (let i = 0; i < px.length; i += 4) s += px[i] + px[i + 1] + px[i + 2]; return s / (px.length / 4) / 3 }
+    const H = window.__habitat, R = gl.render.bind(gl), c = H.clock, gd = c.getDelta.bind(c)
+    window.__lastDelta = 0; c.getDelta = () => { const d = gd(); window.__lastDelta = d; return d }
+    window.__capNext = false; window.__capURL = null; window.__capBand = null
+    gl.render = (scene, cam) => {
+      const take = window.__capNext && gl.getRenderTarget() === null && scene === H.scene && window.__lastDelta > 0
+      if (take) { const C = window.__cam; window.__presence.body.place(C.p, C.yaw, C.pitch); H.camera.position.set(...window.__presence.body.p); H.camera.quaternion.setFromEuler(new H.camera.rotation.constructor(window.__presence.body.pitch, window.__presence.body.yaw, 0, 'YXZ')); H.camera.updateMatrixWorld() }
+      R(scene, cam)
+      if (take) { window.__capURL = gl.domElement.toDataURL('image/jpeg', 0.93); window.__capBand = window.__band(); window.__capNext = false }
+    }
+    return true })()`)
+  const bands = []
+  const t0w = await ev('window.__now()')
+  for (let f = 0; f < N; f++) {
+    if (f % 3 === 0) await ev('(window.__step(0.1), true)')
+    const c = camAtF(f)
+    await ev(`(window.__cam = Object.assign(window.__aim(${JSON.stringify(c.p)}, ${JSON.stringify(c.at)}), { fov: 0 }), window.__capURL = null, window.__capNext = true, window.__tick(1 / 30), true)`)
+    let got = null
+    for (let k = 0; k < 20 && !got; k++) { await ev('window.__frames(1)'); got = await ev('window.__capURL ? [window.__capURL, window.__capBand] : null') }
+    if (!got) throw new Error('no frame captured at ' + f)
+    bands.push(got[1])
+    writeFileSync(`${OUT}/f_${String(f).padStart(4, '0')}.jpg`, Buffer.from(got[0].split(',')[1], 'base64'))
+  }
+  log({ stage: process.env.STAGE, residents: process.env.RESIDENTS ?? 'as look', colony: COL, minute: MINUTE, frames: N, world: [t0w, await ev('window.__now()')].map((v) => +v.toFixed(1)), group: g.length, band: [Math.min(...bands), Math.max(...bands)].map((v) => +v.toFixed(1)) })
 }
 if (MODE === 'c88renewed') {
   // (docs/88) The renewed place framed on its young growth: colony 2 at world 6:20:30, its young resident awake, two

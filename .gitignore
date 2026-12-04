@@ -22,3 +22,6 @@ soundscape/out/
 
 # C04 run outputs (about 10 MB each), kept locally as evidence; research/c04/c04_digest.json holds the numbers
 research/c04/runs/
+# Study 92 run outputs (per-resident records, 10-40 MB each), kept locally as evidence; docs/92 and research/c06 hold
+# the analysis
+research/c06/runs/
