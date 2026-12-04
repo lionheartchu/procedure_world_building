@@ -181,6 +181,237 @@ if (MODE === 'c89') {
   }
   await ev(`(window.__worldLook.apply('ref'), true)`)
 }
+if (MODE === 'c91') {
+  // docs/91 (C06 Residual Afterglow): the Habitat as drawn and the staged global decline (STAGES, e.g. 'ref,AG@0.5,AG':
+  // a look and how far toward its endpoint), one snapshot (world 6 h), docs/89-90's cameras.
+  const gy = await ev(`(() => { const l = window.__lives.find((x) => x.colony.index === 4); const ys = l.residents.map((r) => r.desc.p[1]); return ys.length ? ys.reduce((a, b) => a + b, 0) / ys.length : 0.2 })()`)
+  const c4 = [1.13, 5.63], d = (deg) => [Math.cos(deg * Math.PI / 180), Math.sin(deg * Math.PI / 180)]
+  const [dx, dz] = d(300)
+  const CAMS = {
+    primary: { p: [c4[0] + dx * 5.5, gy + 1.25, c4[1] + dz * 5.5], at: [c4[0] - dx * 1.5, gy + 0.35, c4[1] - dz * 1.5] },
+    elevated: { p: [6, 10, -11], at: [6.5, 0.3, 4] },
+    close: { p: [c4[0] + dx * 2.8, gy + 0.95, c4[1] + dz * 2.8], at: [c4[0] - dx * 0.4, gy + 0.45, c4[1] - dz * 0.4] },
+  }
+  log({ living: await ev(`(() => { const o = {}; for (const l of window.__lives) o[l.colony.index] = l.residents.filter((r) => r.stage !== 'ended').length; return o })()`) })
+  if (process.env.RID) {
+    // (A living resident close, RID 'colony:id', seen across its face from RDIST m, the eye RH m over its foot.)
+    const r = await ev(`(() => { const [c, i] = '${process.env.RID}'.split(':').map(Number); const l = window.__lives.find((x) => x.colony.index === c); const q = l && l.residents.find((q) => q.id === i); return q ? { stage: q.stage, p: q.desc.p, h: q.desc.height, lean: q.desc.lean } : null })()`)
+    if (r) {
+      const D = +(process.env.RDIST ?? 1.9), ang = r.lean + +(process.env.RANG ?? 0.5)
+      CAMS.resident = { p: [r.p[0] + Math.cos(ang) * D, r.p[1] + +(process.env.RH ?? 0.8), r.p[2] + Math.sin(ang) * D], at: [r.p[0], r.p[1] + r.h * 0.55, r.p[2]] }
+      log({ resident: process.env.RID, stage: r.stage, h: +r.h.toFixed(2), cam: CAMS.resident })
+    }
+  }
+  const STAGES = (process.env.STAGES ?? 'ref,AG').split(',')
+  const ONLY = process.env.VIEWS ? process.env.VIEWS.split(',') : null
+  for (const [vn, cam] of Object.entries(CAMS)) {
+    if (ONLY && !ONLY.includes(vn)) continue
+    await setCam(cam)
+    for (const s of STAGES) {
+      const [ln, st] = s.split('@')
+      await ev(`(window.__worldLook.apply('${ln}', ${st ?? 1}), true)`)
+      await ev('window.__frames(4)'); await grab(`c91_${vn}_${s.replace('@', '-')}`, 0.95)
+    }
+  }
+  await ev(`(window.__worldLook.apply('ref'), true)`)
+}
+if (MODE === 'c91tune') {
+  // docs/91 tuning: variants of the look (VARIANTS, a JSON file: { name: patch }), each deep-merged into a fresh copy of
+  // LOOK's definition and applied live, from docs/89-90's cameras.
+  const gy = await ev(`(() => { const l = window.__lives.find((x) => x.colony.index === 4); const ys = l.residents.map((r) => r.desc.p[1]); return ys.length ? ys.reduce((a, b) => a + b, 0) / ys.length : 0.2 })()`)
+  const c4 = [1.13, 5.63], d = (deg) => [Math.cos(deg * Math.PI / 180), Math.sin(deg * Math.PI / 180)]
+  const [dx, dz] = d(300)
+  const CAMS = {
+    primary: { p: [c4[0] + dx * 5.5, gy + 1.25, c4[1] + dz * 5.5], at: [c4[0] - dx * 1.5, gy + 0.35, c4[1] - dz * 1.5] },
+    elevated: { p: [6, 10, -11], at: [6.5, 0.3, 4] },
+    close: { p: [c4[0] + dx * 2.8, gy + 0.95, c4[1] + dz * 2.8], at: [c4[0] - dx * 0.4, gy + 0.45, c4[1] - dz * 0.4] },
+  }
+  // (A living resident close: the tallest living resident of RCOL (or of the colony with the most living), seen across
+  // its face from RDIST m, the eye at RH m over its foot.)
+  const living = await ev(`(() => { const out = []; for (const l of window.__lives) for (const r of l.residents) if (r.stage !== 'ended') out.push({ c: l.colony.index, id: r.id, stage: r.stage, p: r.desc.p.map((v) => +v.toFixed(2)), h: +(r.desc.height || 0).toFixed(2), lean: +(r.desc.lean || 0).toFixed(2) }); return out })()`)
+  log({ living })
+  {
+    const RC = process.env.RCOL ? +process.env.RCOL : null
+    const pool = living.filter((r) => (RC == null || r.c === RC) && r.stage !== 'dormant')
+    const r = (process.env.RID ? living.find((q) => `${q.c}:${q.id}` === process.env.RID) : null) ?? pool.sort((a, b) => b.h - a.h)[0]
+    if (r) {
+      const D = +(process.env.RDIST ?? 1.9), ang = r.lean + +(process.env.RANG ?? 0.5)
+      CAMS.resident = { p: [r.p[0] + Math.cos(ang) * D, r.p[1] + +(process.env.RH ?? 0.8), r.p[2] + Math.sin(ang) * D], at: [r.p[0], r.p[1] + r.h * 0.55, r.p[2]] }
+      log({ residentCam: `${r.c}:${r.id}`, stage: r.stage, h: r.h })
+    }
+  }
+  const LOOK = process.env.LOOK ?? 'AG'
+  const V = JSON.parse(readFileSync(process.env.VARIANTS, 'utf8'))
+  await ev(`(() => { const W = window.__worldLook; W.base = JSON.parse(JSON.stringify(W.looks['${LOOK}']))
+    W.merge = (a, b) => { for (const k in b) { if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k])) { a[k] = a[k] || {}; W.merge(a[k], b[k]) } else a[k] = b[k] } return a }
+    W.kindOf = (m) => { const u = m.uniforms || {}; if (u.uDeepBasin) return 'terrain'; if (u.uShallow) return 'water'; if (u.uSmoky && u.uCore && u.uLav) return 'vein'; if (u.uHarmony) return 'glass'; if (u.uLilac && u.uEdge) return 'skin'; if (u.uPass && u.uDeepM) return 'residue'; if (u.uGraze) return 'tissue'; if (m.defines && m.defines.WEATHERING !== undefined) return 'resident'; if (u.uPores || u.uFibre) return 'form'; if (u.uPale && u.uDeep && u.uChamp) return 'crystal'; return 'other' }
+    W.hidden = []
+    W.variant = (patch) => { const hide = patch.__hide || []; const p = JSON.parse(JSON.stringify(patch)); delete p.__hide
+      for (const o of W.hidden) o.visible = true; W.hidden = []
+      W.looks['${LOOK}'] = W.merge(JSON.parse(JSON.stringify(W.base)), p); W.apply('${LOOK}', p.__stage ?? 1)
+      if (hide.length) window.__habitat.scene.traverse((o) => { const m = Array.isArray(o.material) ? o.material[0] : o.material; if (o.visible && m && hide.includes(W.kindOf(m))) { o.visible = false; W.hidden.push(o) } }) }
+    return true })()`)
+  const ONLY = process.env.VIEWS ? process.env.VIEWS.split(',') : null
+  for (const [vn, cam] of Object.entries(CAMS)) {
+    if (ONLY && !ONLY.includes(vn)) continue
+    await setCam(cam)
+    for (const [name, patch] of Object.entries(V)) {
+      await ev(`(window.__worldLook.variant(${JSON.stringify(patch)}), true)`)
+      await ev('window.__frames(4)'); await grab(`t91_${vn}_${name}`, 0.95)
+    }
+  }
+  await ev(`((window.__worldLook.hidden || []).forEach((o) => (o.visible = true)), window.__worldLook.apply('ref'), true)`)
+}
+if (MODE === 'c91probe') {
+  // docs/91: the living residents' drawing under the staged decline: one resident's breath, gathering, posture and wind
+  // over 12 s of the drawing clock (the world held), at the Habitat (0) and the endpoint (1); and every resident's
+  // decline uniform (0 for an ended contour); then RID close with the residents hidden, to find them in the frame.
+  const RID = process.env.RID ?? '12:23'
+  await ev(`(() => { const [c, i] = '${RID}'.split(':').map(Number); const l = window.__lives.find((x) => x.colony.index === c); const r = l.residents.find((q) => q.id === i)
+    const ms = []; window.__habitat.scene.traverse((o) => { const m = o.material; const u = m && m.uniforms; if (u && u.uBase && u.uLivingMove && Math.hypot(u.uBase.value.x - r.desc.p[0], u.uBase.value.z - r.desc.p[2]) < 1e-3) ms.push(m) })
+    window.__probeM = ms; return ms.length })()`).then((n) => log({ materials: n }))
+  for (const st of [1, 0]) {
+    await ev(`(window.__worldLook.apply('AG', ${st}), true)`)
+    await ev('window.__frames(3)')
+    const rows = []
+    for (let f = 0; f < 360; f++) {
+      await ev('(window.__tick(1 / 30), true)'); await ev('window.__frames(1)')
+      if (f % 3 === 0) rows.push(await ev(`(() => { const u = window.__probeM[0].uniforms; return [u.uLivingMove.value.x, u.uLivingMove.value.y, u.uPosture.value.x, u.uPosture.value.z, u.uWind.value.x, u.uWind.value.z, u.uDeclineR ? u.uDeclineR.value : -1, u.uEdgeGlow ? u.uEdgeGlow.value : -1] })()`))
+    }
+    const col = (k) => rows.map((r) => r[k])
+    const mm = (a) => [Math.min(...a), Math.max(...a)].map((v) => +v.toFixed(4))
+    // (Breath period: the mean spacing of the gathering's upward zero crossings about its mean.)
+    const g = col(0), mean = g.reduce((a, b) => a + b, 0) / g.length, ups = []
+    for (let k = 1; k < g.length; k++) if (g[k - 1] < mean && g[k] >= mean) ups.push(k * 0.1)
+    log({ stage: st, gather: mm(g), drawDown: mm(col(1)), footBend: mm(col(2)), crestFold: mm(col(3)), windX: mm(col(4)), windZ: mm(col(5)), declineR: mm(col(6)), edgeGlow: mm(col(7)), breathUps: ups.map((v) => +v.toFixed(1)) })
+  }
+  // (Every resident's share: living ones the endpoint's, ended contours 0.)
+  await ev(`(window.__worldLook.apply('AG', 1), true)`); await ev('window.__frames(3)')
+  log({ shares: await ev(`(() => { const o = { living: [], ended: [] }; window.__habitat.scene.traverse((x) => { const u = x.material && x.material.uniforms; if (u && u.uDeclineR && u.uBase) { const p = [u.uBase.value.x, u.uBase.value.z]; let st = null; for (const l of window.__lives) for (const r of l.residents) if (Math.hypot(r.desc.p[0] - p[0], r.desc.p[2] - p[1]) < 1e-3) st = r.stage; (st === 'ended' ? o.ended : o.living).push(+u.uDeclineR.value.toFixed(2)) } }); const s = (a) => ({ n: a.length, min: Math.min(...a), max: Math.max(...a) }); return { living: s(o.living), ended: s(o.ended) } })()`) })
+}
+if (MODE === 'c91clip') {
+  // docs/91 preview: STAGE ('AG@1', 'ref'), the world running in real time from AT (0.1 s every third frame), the drawing
+  // clock 1/30 s a frame; a visitor's slow sideways drift (DRIFT m, eased) about RID, seen across its face from RDIST m.
+  const [ln, st] = (process.env.STAGE ?? 'AG@1').split('@')
+  await ev(`(window.__worldLook.apply('${ln}', ${st ?? 1}), true)`)
+  const RID = process.env.RID ?? '12:23'
+  const r = await ev(`(() => { const [c, i] = '${RID}'.split(':').map(Number); const l = window.__lives.find((x) => x.colony.index === c); const q = l.residents.find((q) => q.id === i); return { stage: q.stage, p: q.desc.p, h: q.desc.height, lean: q.desc.lean } })()`)
+  const D = +(process.env.RDIST ?? 2.2), ang = r.lean + +(process.env.RANG ?? 0.5), RH = +(process.env.RH ?? 0.75)
+  const base = { p: [r.p[0] + Math.cos(ang) * D, r.p[1] + RH, r.p[2] + Math.sin(ang) * D], at: [r.p[0], r.p[1] + r.h * 0.5, r.p[2]] }
+  const side = [-Math.sin(ang), Math.cos(ang)]
+  const N = +(process.env.FRAMES ?? 300), drift = +(process.env.DRIFT ?? 0.3)
+  const camAtF = (f) => { const e = 0.5 - 0.5 * Math.cos(Math.PI * f / (N - 1)), off = (e - 0.5) * drift
+    return { p: [base.p[0] + side[0] * off, base.p[1], base.p[2] + side[1] * off], at: [base.at[0] + side[0] * off * 0.4, base.at[1], base.at[2] + side[1] * off * 0.4] } }
+  // (Two seconds of drawing first, so its springs settle from the look's change.)
+  await setCam(camAtF(0))
+  for (let k = 0; k < 60; k++) { await ev('(window.__tick(1 / 30), true)'); await ev('window.__frames(1)') }
+  // (A still with the residents hidden, to find them in the frame.)
+  await ev(`(() => { window.__hid = []; window.__habitat.scene.traverse((o) => { const m = o.material; if (o.visible && m && m.defines && m.defines.WEATHERING !== undefined && m.uniforms.uDeclineR) { o.visible = false; window.__hid.push(o) } }); return true })()`)
+  await grab('noresidents', 0.93)
+  await ev('(window.__hid.forEach((o) => (o.visible = true)), true)')
+  // (Guard: the basin haze has dropped out of the odd shot (docs/91). The band where it lies is read in the same task as
+  // each shot; a shot more than 8 levels under the running median is taken again after one more drawn frame (no time
+  // advanced), up to three times, and logged.)
+  await ev(`(() => { const gl = window.__habitat.gl; window.__band = () => { const g = gl.getContext(); const w = g.drawingBufferWidth, h = g.drawingBufferHeight; const x0 = Math.round(w * 0.16), y0 = Math.round(h * 0.58), W = Math.round(w * 0.36), Hh = Math.round(h * 0.14); const px = new Uint8Array(W * Hh * 4); g.readPixels(x0, y0, W, Hh, g.RGBA, g.UNSIGNED_BYTE, px); let s = 0; for (let i = 0; i < px.length; i += 4) s += px[i] + px[i + 1] + px[i + 2]; return s / (px.length / 4) / 3 }; return true })()`)
+  // (The frame shot is the loop's own, the one that consumed the tick: the AirWisps are drawn from their motion and
+  // vanish from a frame drawn with no time advanced, so a manual render after the loop's frame lost them on some ticks.
+  // A gl.render wrapper keeps that frame's canvas, the camera placed on it as the shot would.)
+  await ev(`(() => { const H = window.__habitat, gl = H.gl, R = gl.render.bind(gl), c = H.clock, gd = c.getDelta.bind(c)
+    window.__lastDelta = 0; c.getDelta = () => { const d = gd(); window.__lastDelta = d; return d }
+    window.__capNext = false; window.__capURL = null; window.__capBand = null
+    gl.render = (scene, cam) => {
+      const take = window.__capNext && gl.getRenderTarget() === null && scene === H.scene && window.__lastDelta > 0
+      if (take) { const C = window.__cam; window.__presence.body.place(C.p, C.yaw, C.pitch); H.camera.position.set(...window.__presence.body.p); H.camera.quaternion.setFromEuler(new H.camera.rotation.constructor(window.__presence.body.pitch, window.__presence.body.yaw, 0, 'YXZ')); H.camera.updateMatrixWorld() }
+      R(scene, cam)
+      if (take) { window.__capURL = gl.domElement.toDataURL('image/jpeg', 0.93); window.__capBand = window.__band(); window.__capNext = false }
+    }
+    return true })()`)
+  const bands = [], reshots = []
+  const t0w = await ev('window.__now()')
+  for (let f = 0; f < N; f++) {
+    if (f % 3 === 0) await ev('(window.__step(0.1), true)')
+    const c = camAtF(f)
+    await ev(`(window.__cam = Object.assign(window.__aim(${JSON.stringify(c.p)}, ${JSON.stringify(c.at)}), { fov: 0 }), window.__capURL = null, window.__capNext = true, window.__tick(1 / 30), true)`)
+    let got = null
+    for (let k = 0; k < 20 && !got; k++) { await ev('window.__frames(1)'); got = await ev('window.__capURL ? [window.__capURL, window.__capBand] : null') }
+    if (!got) throw new Error('no frame captured at ' + f)
+    const [url, b] = got
+    const med = bands.length > 8 ? bands.slice(-30).sort((x, y) => x - y)[Math.floor(Math.min(30, bands.length) / 2)] : null
+    if (med !== null && b < med - 8) reshots.push([f, f % 3, +b.toFixed(1), +med.toFixed(1)])
+    bands.push(b)
+    writeFileSync(`${OUT}/f_${String(f).padStart(4, '0')}.jpg`, Buffer.from(url.split(',')[1], 'base64'))
+  }
+  log({ stage: process.env.STAGE, resident: RID, residentStage: r.stage, frames: N, world: [t0w, await ev('window.__now()')].map((v) => +v.toFixed(1)), cam0: camAtF(0), reshots, bandRange: [Math.min(...bands), Math.max(...bands)].map((v) => +v.toFixed(1)) })
+  await ev(`(window.__worldLook.apply('ref'), true)`)
+}
+if (MODE === 'c91wall') {
+  // Which layer moves on the wall clock: with no tick and no world step, shots 1.5 s of wall time apart, diffed per
+  // top-level scene object hidden in turn (a layer whose hiding removes the difference is the one).
+  await setCam({ p: [-3.95, 0.89, -4.01], at: [-5.08, 0.44, -5.91] })
+  const sleepMs = (ms) => new Promise((r) => setTimeout(r, ms))
+  const H = '(window.__habitat)'
+  const kids = await ev(`(() => ${H}.scene.children.map((o, i) => i + ':' + (o.name || o.type) + ':' + o.children.length))()`)
+  log({ kids })
+  const diffAt = async (hideIdx) => {
+    await ev(`(() => { ${H}.scene.children.forEach((o, i) => { if (o.__vis === undefined) o.__vis = o.visible; o.visible = i === ${hideIdx} ? false : o.__vis }); return true })()`)
+    await ev('window.__frames(2)')
+    const a = await ev('window.__shot(0.9)'); await sleepMs(1500); const b = await ev('window.__shot(0.9)')
+    writeFileSync(`${OUT}/w_${hideIdx}_a.jpg`, Buffer.from(a.split(',')[1], 'base64')); writeFileSync(`${OUT}/w_${hideIdx}_b.jpg`, Buffer.from(b.split(',')[1], 'base64'))
+  }
+  await diffAt(-1)
+  const n = await ev(`${H}.scene.children.length`)
+  for (let i = 0; i < n; i++) await diffAt(i)
+  await ev(`(() => { ${H}.scene.children.forEach((o) => { if (o.__vis !== undefined) o.visible = o.__vis }); return true })()`)
+}
+if (MODE === 'c91haze') {
+  // The basin haze dropping out of some frames: the loop's own frame (a gl.render wrapper keeps the last render to the
+  // canvas) against the harness's manual shot, frame by frame, with the band's brightness read back in the page.
+  await setCam({ p: [-3.95, 0.89, -4.01], at: [-5.08, 0.44, -5.91] })
+  await ev(`(() => { const H = window.__habitat, gl = H.gl, R = gl.render.bind(gl)
+    const band = () => { const g = gl.getContext(); const w = g.drawingBufferWidth, h = g.drawingBufferHeight; const x0 = Math.round(w * 0.16), y0 = Math.round(h * (1 - 0.42)), W = Math.round(w * 0.36), Hh = Math.round(h * 0.14); const px = new Uint8Array(W * Hh * 4); g.readPixels(x0, y0, W, Hh, g.RGBA, g.UNSIGNED_BYTE, px); let s = 0; for (let i = 0; i < px.length; i += 4) s += px[i] + px[i + 1] + px[i + 2]; return s / (px.length / 4) / 3 }
+    window.__band = band; window.__loopBand = []; window.__nullRenders = 0
+    gl.render = (scene, cam) => { R(scene, cam); if (gl.getRenderTarget() === null && scene === H.scene) { window.__nullRenders++; window.__loopBand.push(band()) } }
+    return true })()`)
+  const rows = []
+  const MOVE = process.env.MOVE === '1'
+  for (let f = 0; f < 90; f++) {
+    if (f % 3 === 0) await ev('(window.__step(0.1), true)')
+    await ev('(window.__tick(1 / 30), true)')
+    if (MOVE) { const off = (f / 89 - 0.5) * 0.3; await ev(`(window.__cam = Object.assign(window.__aim([${-3.95 + 0.88 * off}, 0.89, ${-4.01 - 0.47 * off}], [${-5.08 + 0.35 * off}, 0.44, ${-5.91 - 0.19 * off}]), { fov: 0 }), true)`) }
+    await ev('(window.__loopBand = [], true)')
+    await ev('window.__frames(1)')
+    const loop = await ev('window.__loopBand.slice()')
+    const manual = await ev(`(() => { window.__shot(0.5); return window.__band() })()`)
+    rows.push([f, loop.map((v) => +v.toFixed(1)), +manual.toFixed(1)])
+  }
+  const med = (a) => a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)]
+  const lm = med(rows.flatMap((r) => r[1])), mm = med(rows.map((r) => r[2]))
+  log({ loopMedian: lm, manualMedian: mm, loopDips: rows.filter((r) => r[1].some((v) => v < lm - 8)).map((r) => [r[0], r[1]]), manualDips: rows.filter((r) => r[2] < mm - 8).map((r) => [r[0], r[2]]), rendersPerFrame: [...new Set(rows.map((r) => r[1].length))] })
+}
+if (MODE === 'c91hazeprobe') {
+  // What changes with the basin haze's dropouts: its march uniforms per tick (floor texture identities, water and
+  // floor levels, time, amount), against the band's brightness.
+  await setCam({ p: [-3.95, 0.89, -4.01], at: [-5.08, 0.44, -5.91] })
+  await ev(`(() => { const H = window.__habitat, gl = H.gl
+    window.__band = () => { const g = gl.getContext(); const w = g.drawingBufferWidth, h = g.drawingBufferHeight; const x0 = Math.round(w * 0.16), y0 = Math.round(h * 0.58), W = Math.round(w * 0.36), Hh = Math.round(h * 0.14); const px = new Uint8Array(W * Hh * 4); g.readPixels(x0, y0, W, Hh, g.RGBA, g.UNSIGNED_BYTE, px); let s = 0; for (let i = 0; i < px.length; i += 4) s += px[i] + px[i + 1] + px[i + 2]; return s / (px.length / 4) / 3 }
+    let march = null; const seen = []; H.scene.traverse((o) => { const m = o.material; if (m && m.uniforms && m.uniforms.uHaze) seen.push(o) })
+    // (The march lives in its own scene: found through a composite's texture's render target is not possible, so through the renderer.)
+    const R = gl.render.bind(gl); gl.render = (scene, cam) => { if (!march) scene.traverse((o) => { const u = o.material && o.material.uniforms; if (u && u.uFloorAround && u.uAmount) march = o.material }); R(scene, cam) }
+    window.__march = () => march
+    return seen.length })()`).then((n) => log({ composites: n }))
+  await ev('window.__frames(3)')
+  const rows = []
+  for (let f = 0; f < 150; f++) {
+    if (f % 3 === 0) await ev('(window.__step(0.1), true)')
+    await ev('(window.__tick(1 / 30), true)')
+    await ev('window.__frames(1)')
+    rows.push(await ev(`(() => { window.__shot(0.5); const b = window.__band(); const m = window.__march(); const u = m ? m.uniforms : null
+      return u ? [${'${f}'}, +b.toFixed(1), u.uFloor.value ? u.uFloor.value.uuid.slice(0, 6) : null, u.uFloorAround.value ? u.uFloorAround.value.uuid.slice(0, 6) : null, +u.uWaterY.value.toFixed(4), +u.uFloorMin.value.toFixed(4), +u.uTime.value.toFixed(3), +u.uAmount.value.toFixed(3), +u.uFieldSize.value.toFixed(2)] : [${'${f}'}, +b.toFixed(1)] })()`.replace('${f}', String(f)).replace('${f}', String(f))))
+  }
+  const bands = rows.map((r) => r[1]).sort((a, b) => a - b), med = bands[Math.floor(bands.length / 2)]
+  const dips = rows.filter((r) => r[1] < med - 8)
+  log({ median: med, dips: dips.length, dipRows: dips.slice(0, 12), sampleNormal: rows.filter((r) => r[1] >= med - 8).slice(0, 6), floorIds: [...new Set(rows.map((r) => r[2]))].length, aroundIds: [...new Set(rows.map((r) => r[3]))].length, water: [...new Set(rows.map((r) => r[4]))].slice(0, 8), amount: [...new Set(rows.map((r) => r[7]))] })
+}
 if (MODE === 'c88renewed') {
   // (docs/88) The renewed place framed on its young growth: colony 2 at world 6:20:30, its young resident awake, two
   // distances, as it is and staged.

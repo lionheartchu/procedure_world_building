@@ -30,8 +30,13 @@ export const WORLD_ZONE = {
   // strengths: x membranes, y formations, z deposits, w water
   uWZo: { value: new THREE.Vector4() },
   // x the membranes' light (a dark world's bodies dimmer), y a faint rim of light on the ground's relief, z the light of
-  // a membrane's interior against its edges (under 1: clearer bodies, their colour at their edges and folds)
+  // a membrane's interior against its edges (under 1: clearer bodies, their colour at their edges and folds), w (docs/91)
+  // twilight: the low light held to the ground that faces it, the rest left to the sky's cool light
   uWZq: { value: new THREE.Vector4(1, 0, 1, 0) },
+  // C06 Residual Afterglow (docs/91), a staged global decline (not a simulated condition): x the colonies' own
+  // structures' loss of vitality, y the living residents' (read per resident by LifecycleLayer), z the formations'
+  // fragility, w fine dust on the ground.
+  uWZd: { value: new THREE.Vector4() },
 }
 
 if (typeof window !== 'undefined') window.__worldZone = WORLD_ZONE
@@ -42,16 +47,19 @@ export function attachWorldZone(material) {
   return material
 }
 
-/** One distribution (a look's `zone`), or none. */
-export function setWorldZone(z) {
+/** One distribution (a look's `zone`), or none; `t` how far toward it (docs/91's staged decline). */
+export function setWorldZone(z, t = 1) {
   if (!z) {
     WORLD_ZONE.uWZ.value.set(0, 0, 0, 0)
     WORLD_ZONE.uWZo.value.set(0, 0, 0, 0)
+    WORLD_ZONE.uWZq.value.set(1, 0, 1, 0)
+    WORLD_ZONE.uWZd.value.set(0, 0, 0, 0)
     return
   }
-  WORLD_ZONE.uWZ.value.set(...z.on)
-  WORLD_ZONE.uWZo.value.set(...z.optics)
-  WORLD_ZONE.uWZq.value.set(z.filmLight ?? 1, z.groundRim ?? 0, z.interior ?? 1, 0)
+  WORLD_ZONE.uWZ.value.set(z.on[0] * t, z.on[1], z.on[2], z.on[3])
+  WORLD_ZONE.uWZo.value.set(...z.optics.map((v) => v * t))
+  WORLD_ZONE.uWZq.value.set(1 + ((z.filmLight ?? 1) - 1) * t, (z.groundRim ?? 0) * t, 1 + ((z.interior ?? 1) - 1) * t, (z.twilight ?? 0) * t)
+  WORLD_ZONE.uWZd.value.set(...(z.decline ?? [0, 0, 0, 0]).map((v) => v * t))
   z.ground.forEach((h, i) => WORLD_ZONE.uWZt.value[i].set(h))
   z.water.forEach((h, i) => WORLD_ZONE.uWZw.value[i].set(h))
   z.film.forEach((h, i) => WORLD_ZONE.uWZf.value[i].set(h))
@@ -68,6 +76,7 @@ export const WZ_GLSL = /* glsl */ `
   uniform vec3 uWZr[3];
   uniform vec4 uWZo;
   uniform vec4 uWZq;
+  uniform vec4 uWZd;
   float wzHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float wzNoise(vec2 p) {
     vec2 i = floor(p), f = fract(p);
@@ -97,6 +106,19 @@ export const WZ_GLSL = /* glsl */ `
     c = mix(c, uWZt[4], smoothstep(0.3, 0.7, slope) * uWZ.z);
     c = mix(c, uWZt[5], smoothstep(0.12, 0.65, sed) * uWZ.w * (0.6 + 0.4 * g));
     return mix(base, wzHueAt(c, L, 0.4), uWZ.x);
+  }
+  // (docs/91) Fine dust settled on the ground: sparse soft specks of uneven size (most very fine), gathered in slow
+  // drifts and where matter has accumulated, none elsewhere; gone where they would be finer than a pixel (no shimmer).
+  float wzDust(vec2 p, float sed) {
+    float drift = smoothstep(0.5, 0.85, wzFlow(p * 0.7 + 4.0) + 0.3 * sed);
+    vec2 q = p * 30.0;
+    vec2 c = floor(q);
+    vec2 f = fract(q) - 0.5;
+    vec2 o = vec2(wzHash(c + 7.1), wzHash(c + 3.3)) - 0.5;
+    float r = length(f - 0.7 * o) / (0.07 + 0.26 * pow(wzHash(c + 1.9), 4.0));
+    float speck = step(1.0 - 0.4 * drift, wzHash(c)) * (1.0 - smoothstep(0.45, 1.0, r));
+    float px = length(fwidth(q));
+    return speck * (1.0 - smoothstep(0.18, 0.45, px)) * (0.55 + 0.45 * wzHash(c + 5.7));
   }
   // The water: its depth and flow, sediment-laden streaks in its shallows.
   vec3 wzWater(vec3 body, vec2 p, float deep) {

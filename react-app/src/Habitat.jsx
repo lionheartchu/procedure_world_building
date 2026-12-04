@@ -1100,6 +1100,9 @@ const HISTORY_LOOK = QUERY.get('history')
 // docs/89 (C06-A, an art-direction study): `?world=A|B|C|D` lays one of four directions over the whole world (`ref`: the
 // Habitat as drawn); `window.__worldLook.apply(...)` switches live. Off unless asked.
 const WORLD_ASKED = QUERY.get('world')
+// docs/91 (C06 Residual Afterglow): a staged global decline, how far toward the look's endpoint (`?decline=0..1`, 1 if
+// not given). Staged for a visual study; not a simulated condition.
+const WORLD_STAGE = QUERY.has('decline') ? Math.min(1, Math.max(0, Number(QUERY.get('decline')) || 0)) : 1
 // (Accreted Habitat review, docs/66: `?speed=` runs the simulation that many times faster after arrival; shown in a
 // corner with the simulation's time, as is `?at=` when given. Off unless asked.)
 const SPEED = Math.max(0, Number(QUERY.get('speed')) || 0)
@@ -1616,7 +1619,7 @@ export default function Habitat() {
         {noticing && <NoticeDriver notice={noticing} lifecycles={lifecycles} />}
         {perception && <PerceptionProbe store={perception} lifecycles={lifecycles} accumulation={accumulation} encounter={residentEncounter} />}
         <PresenceCamera world={world} scatter={drawnScatter} lifecycle={null} air={presenceAir} inside arrival={arrival} withhold={metApart} contacts={contacts} formsRef={formsRef} smooth={(MOTION ?? H.motion) === 'smooth'} bound={H.bound} nearAir={size > FIELD_SIZE} unstick={!!H.unstick} />
-        {WORLD_ASKED ? <WorldLook name={WORLD_ASKED} /> : null}
+        {WORLD_ASKED ? <WorldLook name={WORLD_ASKED} stage={WORLD_STAGE} /> : null}
         <Diagnostics lifecycles={lifecycles} membrane={membrane} composed={composed} ground={ground} commons={commons} encounter={residentEncounter} notice={noticing} remake={remake} pockets={pocketsDebug} residue={residue} core={corePreview} coreSite={coreSite?.site ?? null} armature={armature ? { stats: armature.stats, inputs: armature.inputs } : null} />
       </Scene>
       ) : (

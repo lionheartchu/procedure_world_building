@@ -4,6 +4,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { buildBlooms, FormWriter } from '../lib/traceForms'
 import { createFormMaterial, setAccumulation } from '../lib/formMaterial'
+import { WORLD_ZONE } from '../lib/worldZone'
 import { DORMANCY, DRAWN, EXCHANGE, LIFECYCLE, RECENT, recentAt } from '../lib/lifecycle'
 import { airWaves } from '../lib/air'
 import { NOTICE } from '../lib/notice'
@@ -1448,6 +1449,10 @@ function Resident({ resident: r, lifecycle, world, meshes, growth, waterLine, op
   useFrame((state, delta) => {
     const t = state.clock.elapsedTime
     const ended = r.stage === 'ended'
+    // (docs/91, staged) A living resident's share of the global decline (Residual Afterglow), drawn only: softer
+    // tension, a shallower, slower breath, a slower answer to the air, a little more bow, its light lower. Its stage,
+    // matter and timing are the simulation's; an ended contour and its farewell are untouched.
+    const dR = ended ? 0 : WORLD_ZONE.uWZd.value.y
     const R = drawnOf(view, r, lifecycle.between)
     const now = lifecycle.drawnT
     // E01 part 2 (`sense`): perception, commitment, readiness, a gift, uptake, calling (SENSE).
@@ -1688,7 +1693,7 @@ function Resident({ resident: r, lifecycle, world, meshes, growth, waterLine, op
         const air = typeof lifecycle.air === 'function' ? lifecycle.air() : lifecycle.air.current
         const w = airWaves(d.p[0], d.p[1] + d.height * 0.8, d.p[2], lifecycle.t, air)
         const full = r.need > 0 ? Math.min(1, R.taken / r.need) : 1
-        const k = WIND.gain * give * (1.4 - 0.4 * full) * (1 - R.recline) * R.unfold * (states ? 1 - 0.7 * SV.d : 1)
+        const k = WIND.gain * give * (1.4 - 0.4 * full) * (1 - R.recline) * R.unfold * (states ? 1 - 0.7 * SV.d : 1) * (1 - 0.2 * dR)
         target.set(w.vx * k, 0, w.vz * k)
       }
       // M1: turned toward a neighbour's release (the simulation's `reach`), as far as it stands.
@@ -1703,7 +1708,7 @@ function Resident({ resident: r, lifecycle, world, meshes, growth, waterLine, op
         target.x += SN.dirN[0] * turn
         target.z += SN.dirN[1] * turn
       }
-      bend.current.lerp(target, Math.min(1, Math.min(delta, 0.1) / WIND.ease))
+      bend.current.lerp(target, Math.min(1, Math.min(delta, 0.1) / (WIND.ease * (1 + dR))))
     }
     // Releasing, it thins as its films leave; ended, its contour is as
     // present as the matter it still holds, and never less than a trace.
@@ -1802,6 +1807,7 @@ function Resident({ resident: r, lifecycle, world, meshes, growth, waterLine, op
     // (B02f: its curl opening from above, toward flat: the foot as it was.)
     const unrolled = states === 'curl' ? (-FULLNESS.unroll * evF * LIFE_STATES.curl.roll * cN) / halfWN : 0
     // (docs/81) Its farewell carries its posture from the one it held as it ended, rather than laying it down at once.
+    if (bent && dR > 0) bent = [bent[0] + 0.08 * dR, bent[1], bent[2] + 0.12 * dR]
     if (bent && !ended) lastBent.current = bent
     if (bent && fw) bent = fw.posture
     // M3L: its folds now, and how gathered it is.
@@ -1809,7 +1815,7 @@ function Resident({ resident: r, lifecycle, world, meshes, growth, waterLine, op
     if (fold) {
       const Gs = gather.current
       // (Study 40: taut as far as it is awake.)
-      const k = seen ? seen.tension : states ? (1 - dN) * (r.stage === 'forming' ? 0.55 : 1) : Gs.k ?? 0.5
+      const k = (seen ? seen.tension : states ? (1 - dN) * (r.stage === 'forming' ? 0.55 : 1) : Gs.k ?? 0.5) * (1 - 0.3 * dR)
       Gs.k = k
       const w = 2 * Math.PI * lerpN(LV.hz[0], LV.hz[1], k)
       const zeta = lerpN(LV.damping[0], LV.damping[1], k)
@@ -1838,15 +1844,16 @@ function Resident({ resident: r, lifecycle, world, meshes, growth, waterLine, op
       // As deep as the matter it holds; relaxing as it lies down; grown as far as it has.
       const fill = Math.min(1, (ended ? R.contour : R.body) / full + NOURISH.full * nour + FULLNESS.full * evF)
       const amp = r.desc.height * Math.min(1, R.unfold * 1.2) * (ended ? LV.contour : Math.max(LV.contour, (1 - R.recline) ** 2))
-      let breath = LV.breath[0] * Math.sin((t * 2 * Math.PI) / LV.breath[1] + fold.breath)
+      let breath = LV.breath[0] * Math.sin((t * 2 * Math.PI) / (LV.breath[1] * (1 + 0.5 * dR)) + fold.breath)
       if (states) {
         // (Study 40: its depth and period by how far at rest and how much filling; its phase carried on, so a
         // change of period never jumps.)
         const B = LIFE_STATES.breath
-        const period = LV.breath[1] * lerpN(B.period[0], B.period[1], dN) * (1 - B.quicker * SV.w)
+        const period = LV.breath[1] * lerpN(B.period[0], B.period[1], dN) * (1 - B.quicker * SV.w) * (1 + 0.5 * dR)
         SV.phase += (dt * 2 * Math.PI) / period
         breath = LV.breath[0] * lerpN(B.amp[0], B.amp[1], dN) * (1 + B.filling * SV.w) * Math.sin(SV.phase + fold.breath)
       }
+      breath *= 1 - 0.35 * dR
       // (E01 part 2: ready to give, it holds its breath; calling, it breathes out.)
       if (sensed?.bodily) breath *= (1 - SENSE.give.hold * SN.ready) * (1 + SENSE.call.breath * sensed.callPulse)
       liv = {
@@ -1936,7 +1943,8 @@ function Resident({ resident: r, lifecycle, world, meshes, growth, waterLine, op
       u.uLean.value.set(Math.cos(r.desc.lean), Math.sin(r.desc.lean))
       u.uFade.value = presence
       // A contour's rim is quiet: it lies on the ground, it is not an object.
-      if (u.uEdgeGlow) u.uEdgeGlow.value = ended ? (sl ? 0.06 * (1 - sl.matte) : fw ? 0.06 * (1 - 0.7 * (fw.dim ?? 0)) : wl ? wl.edge : 0.06) : edgeGlows[materials.indexOf(material)]
+      if (u.uEdgeGlow) u.uEdgeGlow.value = ended ? (sl ? 0.06 * (1 - sl.matte) : fw ? 0.06 * (1 - 0.7 * (fw.dim ?? 0)) : wl ? wl.edge : 0.06) : edgeGlows[materials.indexOf(material)] * (1 - 0.35 * dR)
+      if (u.uDeclineR) u.uDeclineR.value = dR
       setAccumulation(u, accumulation)
       if (u.uWind) u.uWind.value.set(leanX, 0, leanZ, r.desc.height)
       if (u.uLivingSwell) u.uLivingSwell.value = liv ? liv.swell : 0

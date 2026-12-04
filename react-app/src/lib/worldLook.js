@@ -243,6 +243,48 @@ export const WORLD_LOOKS = {
       optics: [0.8, 0.85, 0.8, 0.8],
     },
   },
+  // ---- docs/91: C06 Residual Afterglow, the endpoint of a staged global decline (not a simulated condition) ----
+  // The same world at the end of a long evening: a twilight sky, from a warm peach horizon through rose and mauve to a
+  // dusky blue-violet zenith; a low warm light on exposed ground over cool violet basins and shadow; a dusty warm-violet
+  // haze; pale weathered deposits and fine settled dust; membranes still translucent lavender-white, their held light
+  // lower, warm light in their folds; formations thinner and dusted. Its structures, formations and living residents
+  // less vital (`zone.decline`), none of them ended by it.
+  AG: {
+    label: 'Residual Afterglow',
+    background: '#9C8AA6', haze: '#7E7AA2', fog: 0.022, exposure: 0.94,
+    // (A lower light, at the same bearing: twilight's long, grazing light on the relief.)
+    lightDir: [-0.6, 0.2, -0.55],
+    lights: { ambient: ['#4C58A4', 1.1], key: ['#FFD6BC', 1.5], fill: ['#262C62', 0.5] },
+    sky: { set: { uHorizon: '#E2AE9E', uMid: '#7A6C9C', uZenith: '#363868', uGlow: '#F6C09C' }, glowGain: 0.7 },
+    water: { set: { uShallow: '#343C72', uDeepWater: '#12163A', uHorizon: '#DCAAA0', uZenith: '#30325E', uGlint: '#FFDCC4' }, ramp: ['#12163A', '#343C72', '#DCAAA0'] },
+    terrain: {
+      set: { uDeepBasin: '#12163A', uSubmerged: '#1C2452', uWetMargin: '#2C3466', uFlats: '#5860A0', uMidLavender: '#7E80B8', uCrest: '#D6C2CE', uSkyAmbient: '#4C58A4', uGroundAmbient: '#1A1E50', uLightColor: '#FFD2B6', uSedimentTint: '#C8BEDA', uShadowHue: '#262E66', uHaze: '#7E7AA2', uMint: '#E4CABE' },
+      ramp: ['#12163A', '#5860A0', '#7E80B8', '#D6C2CE'],
+    },
+    form: { set: { uDeep: '#3E3E74', uMid: '#8E8CC0', uPale: '#CCC8E4', uBright: '#E8E4F2', uRim: '#E4CCD0', uMint: '#DCC8D4', uLightColor: '#F6DCCC', uSkyAmbient: '#6A6EAC', uGroundAmbient: '#2A2A52' }, ramp: ['#3E3E74', '#8E8CC0', '#CCC8E4', '#E8E4F2'] },
+    tissue: { set: { uMid: '#70709E', uBright: '#D2D0E4', uSediment: '#CCC4D6', uLightColor: '#C4B4C0', uSkyAmbient: '#5C5E96', uGroundAmbient: '#26284C' }, ramp: ['#2C2E5C', '#70709E', '#ACAACA', '#D2D0E4'] },
+    glass: { set: { uIce: '#C0C0E0', uPeri: '#9692C8', uOpal: '#C2B2D0', uPearl: '#E6E0E4', uRose: '#D6B2C0', uChamp: '#E8D0C0', uCrust: '#666288', uDeep: '#383A6A', uHorizon: '#E2AE9E', uZenith: '#363868', uLightColor: '#F6D0B4', uSky: '#5C64AA', uGround: '#1E2250' }, ramp: ['#383A6A', '#9692C8', '#E6E0E4'] },
+    skin: { set: { uPearl: '#DAD4DE', uLav: '#9698BE', uGrey: '#9290AE', uMist: '#A4A6BE', uLilac: '#B8B2D2', uEdge: '#545686', uChamp: '#E0CEC4', uLightColor: '#F6D0B4', uSky: '#5C64AA', uGround: '#1E2250' }, ramp: ['#343868', '#9290AE', '#DAD4DE'] },
+    crystal: { set: { uDeep: '#8482B4', uPale: '#E2DCE8', uChamp: '#E8D0C2' }, ramp: ['#343868', '#8482B4', '#E2DCE8'] },
+    residue: { deep: [0.9, 0.88, 0.95], silver: [0.34, 0.33, 0.4] },
+    vein: { set: { uPearl: '#DAD6EA', uLav: '#9690C0', uBlue: '#343C72', uSmoky: '#5E5C8E', uCore: '#BEB4DA', uSky: '#A89CC0' }, ramp: ['#262A56', '#5E5C8E', '#DAD6EA'] },
+    motes: '#E6C6BA',
+    zone: {
+      on: [0.7, 0.16, 0.65, 0.55],
+      filmLight: 0.8,
+      interior: 0.65,
+      groundRim: 0.5,
+      twilight: 1,
+      ground: ['#1E2A58', '#5860A0', '#7272AC', '#DCC2C8', '#222C64', '#C8BEDA'],
+      water: ['#3E4680', '#12163A', '#625E90'],
+      film: ['#CEC4E2', '#9C9CCC', '#4E4C88', '#B0A6D0', '#F4C8A8'],
+      glass: ['#C4A8C0', '#9694CA', '#B0A4C8', '#D0C8D2'],
+      deposit: [[0.34, 0.3, 0.36], [0.3, 0.3, 0.4], [0.36, 0.32, 0.32]],
+      optics: [0.75, 0.7, 0.7, 0.6],
+      // x the colonies' structures, y the living residents, z the formations, w the ground's settled dust
+      decline: [1, 1, 1, 1],
+    },
+  },
 }
 
 function kindOf(m) {
@@ -281,7 +323,7 @@ const GROUND_ORIGINAL = new Map()
 export function registerWorldGround(ground) {
   GROUND = ground
 }
-function lookGround(look) {
+function lookGround(look, t = 1) {
   if (!GROUND) return
   const keep = (key, c) => {
     if (!GROUND_ORIGINAL.has(c)) GROUND_ORIGINAL.set(c, c.clone())
@@ -293,8 +335,7 @@ function lookGround(look) {
       if (!c?.isColor) continue
       const orig = keep(name, c)
       if (!look) c.copy(orig)
-      else if (T.set[name]) c.set(T.set[name])
-      else c.copy(rampAt(T.ramp, lum(orig)))
+      else c.copy(orig).lerp(T.set[name] ? L(T.set[name]) : rampAt(T.ramp, lum(orig)), t)
     }
   }
   const W = look?.water?.set
@@ -302,7 +343,7 @@ function lookGround(look) {
     const c = GROUND[key]
     if (!c?.isColor) continue
     const orig = keep(key, c)
-    if (W?.[uname]) c.set(W[uname])
+    if (W?.[uname]) c.copy(orig).lerp(L(W[uname]), t)
     else c.copy(orig)
   }
 }
@@ -317,9 +358,13 @@ function remember(m, name, value) {
   return o[name]
 }
 
-/** Applies one look to every material the scene holds now (`ref`: the Habitat as drawn). */
-export function applyWorldLook(scene, gl, name) {
+/**
+ * Applies one look to every material the scene holds now (`ref`: the Habitat as drawn); `t` how far from the Habitat as
+ * drawn toward it (docs/91's staged decline: 0 the Habitat, 1 the look's endpoint).
+ */
+export function applyWorldLook(scene, gl, name, t = 1) {
   const look = WORLD_LOOKS[name] ?? null
+  t = look ? Math.min(1, Math.max(0, t)) : 0
   const lights = []
   if (!SCENE_ORIGINAL.saved && scene) {
     SCENE_ORIGINAL.saved = true
@@ -345,31 +390,38 @@ export function applyWorldLook(scene, gl, name) {
         if (kind === 'residue' && (uname === 'uDeepM' || uname === 'uSilverS') && v.isVector3) {
           const orig = remember(m, uname, v)
           const set = look ? (uname === 'uDeepM' ? P.deep : P.silver) : null
-          if (set) v.set(...set)
+          if (set) v.copy(orig).lerp(new THREE.Vector3(...set), t)
           else v.copy(orig)
           continue
         }
         if (!v.isColor || /^u(Sig|Cue|Core)/.test(uname)) continue
         const orig = remember(m, uname, v)
         if (!look) v.copy(orig)
-        else if (P?.set?.[uname]) v.set(P.set[uname])
-        else if (P?.ramp) v.copy(rampAt(P.ramp, lum(orig)))
+        else if (P?.set?.[uname]) v.copy(orig).lerp(L(P.set[uname]), t)
+        else if (P?.ramp) v.copy(orig).lerp(rampAt(P.ramp, lum(orig)), t)
+        else v.copy(orig)
+      }
+      // (docs/91) A look's own light direction (its bearing kept, lower for a twilight).
+      if (m.uniforms.uLightDir?.value?.isVector3) {
+        const orig = remember(m, 'uLightDir', m.uniforms.uLightDir.value)
+        m.uniforms.uLightDir.value.copy(orig)
+        if (look?.lightDir) m.uniforms.uLightDir.value.lerp(new THREE.Vector3(...look.lightDir).normalize(), t).normalize()
       }
       if (kind === 'sky' && m.uniforms.uGlowGain) {
         const orig = remember(m, 'uGlowGain', { clone: () => m.uniforms.uGlowGain.value })
-        m.uniforms.uGlowGain.value = look ? (P.glowGain ?? orig) : orig
+        m.uniforms.uGlowGain.value = look ? orig + ((P.glowGain ?? orig) - orig) * t : orig
       }
     }
   })
-  lookGround(look)
+  lookGround(look, t)
   // (docs/90) How its colour is distributed (none for docs/89's looks), and its suspended motes.
-  setWorldZone(look?.zone ?? null)
+  setWorldZone(look?.zone ?? null, t)
   scene.traverse((o) => {
     if (!o.isPoints || !o.material?.color?.isColor) return
     const m = o.material
     const orig = remember(m, 'color', m.color)
-    if (look?.motes) m.color.set(look.motes)
-    else m.color.copy(orig)
+    m.color.copy(orig)
+    if (look?.motes) m.color.lerp(L(look.motes), t)
   })
   // The scene's lights, its background, fog and exposure.
   if (SCENE_ORIGINAL.lights.length === 0) for (const l of lights) SCENE_ORIGINAL.lights.push({ l, color: l.color.clone(), intensity: l.intensity })
@@ -380,15 +432,15 @@ export function applyWorldLook(scene, gl, name) {
   }
   if (look) {
     const amb = lights.find((l) => l.isAmbientLight)
-    if (amb) amb.color.set(look.lights.ambient[0])
-    if (dirs[0]) dirs[0].color.set(look.lights.key[0])
-    if (dirs[1]) dirs[1].color.set(look.lights.fill[0])
+    if (amb) amb.color.lerp(L(look.lights.ambient[0]), t)
+    if (dirs[0]) dirs[0].color.lerp(L(look.lights.key[0]), t)
+    if (dirs[1]) dirs[1].color.lerp(L(look.lights.fill[0]), t)
   }
-  if (scene.background?.isColor) scene.background.copy(look ? L(look.background) : SCENE_ORIGINAL.background ?? scene.background)
-  if (scene.fog) {
-    scene.fog.color.copy(look ? L(look.haze) : SCENE_ORIGINAL.fog.color)
-    scene.fog.density = look ? look.fog : SCENE_ORIGINAL.fog.density
+  if (scene.background?.isColor && SCENE_ORIGINAL.background) scene.background.copy(SCENE_ORIGINAL.background).lerp(look ? L(look.background) : SCENE_ORIGINAL.background, t)
+  if (scene.fog && SCENE_ORIGINAL.fog) {
+    scene.fog.color.copy(SCENE_ORIGINAL.fog.color).lerp(look ? L(look.haze) : SCENE_ORIGINAL.fog.color, t)
+    scene.fog.density = SCENE_ORIGINAL.fog.density + ((look?.fog ?? SCENE_ORIGINAL.fog.density) - SCENE_ORIGINAL.fog.density) * t
   }
-  if (gl && SCENE_ORIGINAL.exposure != null) gl.toneMappingExposure = look ? look.exposure : SCENE_ORIGINAL.exposure
+  if (gl && SCENE_ORIGINAL.exposure != null) gl.toneMappingExposure = SCENE_ORIGINAL.exposure + ((look?.exposure ?? SCENE_ORIGINAL.exposure) - SCENE_ORIGINAL.exposure) * t
   return look ? look.label : 'ref'
 }

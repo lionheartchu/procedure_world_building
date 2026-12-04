@@ -857,6 +857,13 @@ const SOLID_FRAGMENT = /* glsl */ `
     emit *= 1.0 - under * 0.6;
 
     #ifndef WEATHERING
+    if (uWZd.x > 0.0) {
+      // (docs/91, staged) The global decline: a colony's structure less vital (its glassy light and the light held in
+      // it quieter) and gently weathered, a fine pale dust settled on its upward faces.
+      float settleS = uWZd.x * smoothstep(0.25, 0.95, n.y) * (0.55 + 0.45 * wzNoise(vWorld.xz * 9.0 + vWorld.y * 3.0));
+      lit = mix(lit, wzHueAt(uWZt[5], wzLum(lit) * 1.1, 0.0), 0.35 * settleS);
+      emit *= 1.0 - 0.45 * uWZd.x;
+    }
     if (uHistStage.w > 0.0) {
       // (docs/88, staged) A colony's structure where its life has gone: a silent ruin's material, its own light gone.
       float fadeS = historyFaded(historyAt(vWorld.xz));
@@ -905,6 +912,8 @@ const FILM_FRAGMENT = /* glsl */ `
   // C04's study: x milk (consolidated), y matte (its held light and rim dulled), z its edges softened, w the ground's
   // tone; each from what the contour still holds (LifecycleLayer).
   uniform vec4 uWeather;
+  // (docs/91) A living resident's share of the staged global decline (LifecycleLayer: 0 once it has ended).
+  uniform float uDeclineR;
   uniform vec3 uWeatherTint;
   uniform vec3 uGroundTint;
   // C04 (docs/80), three approaches on one contour: x its nacre (a pearly sheen in growth bands), y its lace (the
@@ -2186,6 +2195,25 @@ const FILM_FRAGMENT = /* glsl */ `
       lit = mix(lit, wzHueAt(hueF, wzLum(lit), 0.0), uWZo.x * 0.8) * mix(1.0, uWZq.x, uWZo.x);
       lit += uWZf[4] * pow(max(dot(reflect(-v, n), uLightDir), 0.0), 12.0) * 0.08 * uWZo.x;
     }
+    #ifdef WEATHERING
+    if (uDeclineR > 0.0) {
+      // (docs/91, staged) A living resident under the global decline: weakened, not dying. Its held light and glow
+      // lower, its body a little thinner; its colour, the light at its edges and folds and its fullness kept, never
+      // milky or frosted (an ended contour's).
+      layered *= 1.0 - 0.35 * uDeclineR;
+      emit *= 1.0 - 0.4 * uDeclineR;
+      alpha *= 1.0 - 0.12 * uDeclineR;
+    }
+    #else
+    if (uWZd.x > 0.0) {
+      // (docs/91, staged) A colony's own membranes under the global decline: their held light and glow quieter,
+      // thinner (fragile), so clearer rather than milky; their edges and folds keep their light.
+      layered *= 1.0 - 0.35 * uWZd.x;
+      emit *= 1.0 - 0.4 * uWZd.x;
+      lit *= 1.0 - 0.15 * uWZd.x;
+      alpha *= 1.0 - 0.3 * uWZd.x * (1.0 - smoothstep(0.4, 0.9, fres));
+    }
+    #endif
     if (uHistStage.y + uHistStage.w > 0.0) {
       vec3 hh = historyAt(vWorld.xz);
       #ifdef WEATHERING
@@ -2392,6 +2420,7 @@ export function createFormMaterial({ kind, tint = PALETTE.paleLavender, gain = 1
     extra.uWd = { value: new THREE.Vector4() }
     extra.uWq = { value: new THREE.Vector4() }
     extra.uWm = { value: new THREE.Vector4() }
+    extra.uDeclineR = { value: 0 }
   }
   // The Habitat's M3N: `notice`, the frost's colour (a resident noticing
   // the visitor, lib/notice.js), films only.
@@ -2629,6 +2658,8 @@ const HALO_FRAGMENT = /* glsl */ `
       col *= 1.0 - fogFactor;
     #endif
 
+    // (docs/91, staged) The global decline: its light quieter.
+    col *= 1.0 - 0.4 * uWZd.x;
     if (uHistStage.w > 0.0) {
       // (docs/88, staged) Its light, where the colony's life has gone, faded and halved.
       float fadeH = historyFaded(historyAt(vWorld.xz));
@@ -2877,6 +2908,12 @@ const TISSUE_FRAGMENT = /* glsl */ `
     // across the view.)
     if (uGraze.y > 0.0) alpha *= smoothstep(uGraze.x, uGraze.y, v.y);
 
+    if (uWZd.x > 0.0) {
+      // (docs/91, staged) The global decline: the ground tissue's light quieter, the tissue a little thinner.
+      emit *= 1.0 - 0.45 * uWZd.x;
+      lit *= 1.0 - 0.1 * uWZd.x;
+      alpha *= 1.0 - 0.12 * uWZd.x;
+    }
     if (uHistStage.w > 0.0) {
       // (docs/88, staged) A colony's ground tissue where its life has gone: a silent ruin's, its veins' light gone.
       float fadeT = historyFaded(historyAt(vWorld.xz));

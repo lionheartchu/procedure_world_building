@@ -1419,6 +1419,27 @@ Performance, reproducibility and simulation integrity are considered throughout.
       above, its largest membrane bright; Fading Opal close to Study 89 at visitor height.
     - **Evidence:** `images/c06r-study90-reference.jpg`, `c06j`–`c06q`.
     - **Next:** Study 91 (Residual Afterglow) followed; these directions are not carried further for now.
+  - *2026-12-04: C06, Residual Afterglow, global ecological decline (doc 91): exploratory checkpoint, the preferred
+    Afterglow visual direction.* Your review: a promising direction (its twilight atmosphere, nuanced colour
+    relationships, the native Habitat preserved); no further major colour pass now. Its single staged decline across
+    the global and individual layers is not approved live behaviour. Not integrated into the live ecology; the Global
+    Vitality Index and live mapping not started.
+    - **Method:** one staged value (`?world=AG&decline=0..1`, `lib/worldLook.js` + `lib/worldZone.js`), staged for a
+      visual study, not simulated: a twilight sky and lower warm light held to the ground that faces it (cool sky light
+      elsewhere); deep indigo basins and water, lilac land, peach crests, pale weathered deposits, fine dust; structures
+      and formations less vital, thinner, dusted; living residents' light lower and their drawing quieter (softer
+      tension, shallower and slower breath, slower answer to the air, a little more bow); ended contours (113 checked)
+      and the farewell untouched; the simulation unchanged.
+    - **Weak (honest):** at visitor height the near ground stays fairly even lilac and the warmth sits mostly in the sky
+      and membranes; colony 4's architecture a little milky against the twilight ground; the residents' weakening
+      subtle in stills (legible in motion; one awake resident at 6 h); strong held light where structure films overlap;
+      dust visible only within a few metres.
+    - **Evidence:** `images/c06s`–`c06y` (visitor, half stage, elevated, close); media
+      `ahab12-afterglow_experience_colony12-residents-twilight_realtime.mp4` and its labelled side-by-side compare.
+    - **Found in capture:** the AirWisps vanish from frames drawn with no time advanced; the clips keep the render loop's
+      own frame (a capture fix, not a Habitat change).
+    - **Next:** Study 92 (collective vitality and emergent ecological seasonality) investigates the actual ecology
+      before any live mapping; the refinement notes in doc 91 are deferred.
 - [ ] **C07 — Long-term spatial evolution.** Continues C02 (doc 75): the Habitat's spatial character over many
   generations, once C04 and C05 keep life and history going. Needs multi-day runs (drift, contour retirement).
 - [ ] **C08 — Historical visitor experience.** How a visitor reads a place's past in ordinary exploration, at walking

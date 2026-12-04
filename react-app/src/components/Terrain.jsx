@@ -467,10 +467,18 @@ function createTerrainMaterial({ far = false } = {}) {
           vec3 residue = mix(dormant, uSedimentTint * 0.85, recordMix);
           // (docs/90) The ground's colour distributed by its own fields: height over the water, slope, sediment, flow.
           if (uWZ.x > 0.0) residue = wzGround(residue, vWorldPos.xz, vHeight - uWaterLevel, 1.0 - clamp(ns.y, 0.0, 1.0), sed);
-          lit = residue * (ambient + uLightColor * wrap * 0.7);
+          // (docs/91: twilight, its low light held to the ground that faces it, the rest left to the sky's cool light.)
+          float wrapL = uWZq.w > 0.0 ? mix(wrap, 1.6 * wrap * wrap * wrap, uWZq.w) : wrap;
+          lit = residue * (ambient + uLightColor * wrapL * 0.7);
           // (docs/90: in a dark world, a faint rim of light on the ground's relief, in its crests' colour: form recovered
           // without raising the exposure.)
           if (uWZq.y > 0.0) lit += uWZt[3] * rim * 0.25 * uWZq.y;
+          // (docs/91, staged) Fine dust settled under the global decline: sparse dark specks, more where matter has
+          // accumulated; none on steep faces or under the water.
+          if (uWZd.w > 0.0) {
+            float dustG = wzDust(vWorldPos.xz, sed) * uWZd.w * smoothstep(-0.01, 0.04, vHeight - uWaterLevel) * (1.0 - smoothstep(0.35, 0.7, 1.0 - clamp(ns.y, 0.0, 1.0)));
+            lit = mix(lit, lit * vec3(0.5, 0.42, 0.5), 0.75 * dustG);
+          }
 
           // The glow belongs to the deposit rather than being laid over it:
           // it takes the surface's own shading (smooth normal, so it follows
