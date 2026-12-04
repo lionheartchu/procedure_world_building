@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { WZ_GLSL, attachWorldZone } from './worldZone'
 
 /**
  * C05's shared history field (docs/86, its technical foundation; docs/87, how it is read): around up to sixteen
@@ -98,10 +99,12 @@ export function attachHistory(material) {
   material.uniforms.uHistMode = HISTORY.mode
   material.uniforms.uHistAmp = HISTORY.amp
   material.uniforms.uHistStage = HISTORY.stage
-  return material
+  // (docs/90: the world's colour distribution, shared the same way.)
+  return attachWorldZone(material)
 }
 
 export const HISTORY_GLSL = /* glsl */ `
+  ${WZ_GLSL}
   uniform vec4 uHistC[16];
   uniform vec3 uHistW[16];
   uniform vec4 uHistMode;

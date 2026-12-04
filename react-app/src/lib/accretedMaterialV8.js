@@ -359,6 +359,13 @@ export function createGlassMaterial(floor = 0.11, look = [0.8, 0.8, 0.6, 0.12], 
           tint = mix(tint, historyDesat(tint, 0.75) * vec3(1.03, 1.02, 1.08) + vec3(0.02, 0.02, 0.03), 0.85 * ageG);
           tint = mix(tint, tint + (tint - vec3(dot(tint, LUM))) * 0.6, youngG);
         }
+        if (uWZo.y > 0.0) {
+          // (docs/90) Zones through a body (its slow fields), its aged bodies clouded.
+          vec3 zg = mix(uWZg[0], uWZg[1], smoothstep(0.3, 0.7, f1));
+          zg = mix(zg, uWZg[2], smoothstep(0.4, 0.8, f2) * 0.8);
+          zg = mix(zg, uWZg[3], smoothstep(0.55, 0.95, mature) * 0.5);
+          tint = mix(tint, wzHueAt(zg, wzLum(tint), 0.25), uWZo.y);
+        }
         // (docs/88, staged) Abandoned, every body; renewed, its old bodies: frosted, cloudy, mineral, a pale crust in slow
         // patches over it, its colour faded (its thick parts keep their deeper colour, below) and its own light gone.
         // A renewed place's young bodies: clearer and richer in their own colour, as clear crystal in a frosted crust.

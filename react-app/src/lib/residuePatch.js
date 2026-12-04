@@ -272,6 +272,13 @@ const FRAGMENT = /* glsl */ `
           silverH = mix(silverH, vec3(0.42, 0.42, 0.5), fd);
           finishH = mix(finishH, max(finish, pow(amount, 1.3) * 0.95 * (0.6 + 0.4 * share)), fd);
         }
+        if (uWZo.z > 0.0) {
+          // (docs/90) Mineral layers in the deposit's satin.
+          float fz = wzFlow(vWorld.xz * 1.7 + 4.0);
+          vec3 zr = mix(uWZr[0], uWZr[1], smoothstep(0.35, 0.65, fz));
+          zr = mix(zr, uWZr[2], smoothstep(0.6, 0.85, wzFlow(vWorld.xz * 3.1 + 9.0)) * 0.7);
+          silverH = mix(silverH, zr, uWZo.z);
+        }
         vec3 s = silverH * clamp(finishH * fade, 0.0, 1.0);
         // (docs/82) One slow pearl lift of this satin where a resident's matter settles: within the matter already
         // here (by its amount), turning a little with the view; nothing is added to the ground.

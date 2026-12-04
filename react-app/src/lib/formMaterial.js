@@ -2170,6 +2170,22 @@ const FILM_FRAGMENT = /* glsl */ `
       lit = mix(lit, vec3(dot(lit, W3h)) + (lit - vec3(dot(lit, W3h))) * 1.4, young);
       alpha *= 1.0 - 0.12 * young;
     }
+    if (uWZo.x > 0.0) {
+      // (docs/90) A membrane's colour by its optics: a clear interior with zones across it, its folds and thick paths
+      // absorbing deeper (curvature, grazing), its thin edges their own light, and a restrained warm reflection where
+      // the light catches it. Its luminance kept.
+      float curvF = clamp(length(fwidth(n)) * 6.0, 0.0, 1.0);
+      float zoneF = wzFlow(vWorld.xz * 0.9 + vUv * 2.0);
+      vec3 hueF = mix(uWZf[1], uWZf[3], smoothstep(0.45, 0.75, zoneF));
+      hueF = mix(hueF, uWZf[2], clamp(curvF + 0.5 * fres * fres, 0.0, 1.0) * 0.8);
+      float lumL = wzLum(layered);
+      vec3 layF = mix(wzHueAt(hueF, lumL, 0.0), wzHueAt(uWZf[0], lumL, 0.0), smoothstep(0.35, 0.9, fres));
+      layered = mix(layered, layF, uWZo.x) * mix(1.0, uWZq.x, uWZo.x);
+      // (A clearer body: its interior's light lower than its edges', so its colour gathers at its edges and folds.)
+      layered *= mix(1.0, mix(uWZq.z, 1.0, clamp(smoothstep(0.3, 0.9, fres) + curvF, 0.0, 1.0)), uWZo.x);
+      lit = mix(lit, wzHueAt(hueF, wzLum(lit), 0.0), uWZo.x * 0.8) * mix(1.0, uWZq.x, uWZo.x);
+      lit += uWZf[4] * pow(max(dot(reflect(-v, n), uLightDir), 0.0), 12.0) * 0.08 * uWZo.x;
+    }
     if (uHistStage.y + uHistStage.w > 0.0) {
       vec3 hh = historyAt(vWorld.xz);
       #ifdef WEATHERING

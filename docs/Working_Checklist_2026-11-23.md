@@ -1408,6 +1408,17 @@ Performance, reproducibility and simulation integrity are considered throughout.
     - **Evidence:** `images/c06a-study89-reference.jpg`, `c06b`–`c06e` (the four), `c06f`–`c06i` (B and A, from above and
       close).
     - **Next:** Study 90 (colour distribution, not dominant hues).
+  - *2026-12-03: C06-A, Study 90, chromatic complexity (doc 90): exploratory checkpoint.* Study 89 committed first as a
+    checkpoint (`3625733`); this study uncommitted; the private reference pack is not committed.
+    - **Method:** a switchable colour distribution (`lib/worldZone.js`) read from each element's own fields: ground
+      (height over the water, slope, sediment, warped flow; relief kept; a rim light in a dark world), water (depth,
+      flow), membranes (clear interior, zones, folds and thick paths, edges, a warm reflection, clearer bodies), glass
+      (zones, aged clouding), deposits (mineral layers); `?world=FO|AA|CE`.
+    - **Directions:** Fading Opal, Astral Abyss (strongest new world), Chromatic Estuary (richest chromatic system).
+    - **Weak (honest):** Astral Abyss's cyan edges near the limit of glow; Chromatic Estuary's estuary reads mostly from
+      above, its largest membrane bright; Fading Opal close to Study 89 at visitor height.
+    - **Evidence:** `images/c06r-study90-reference.jpg`, `c06j`–`c06q`.
+    - **Next:** Study 91 (Residual Afterglow) followed; these directions are not carried further for now.
 - [ ] **C07 — Long-term spatial evolution.** Continues C02 (doc 75): the Habitat's spatial character over many
   generations, once C04 and C05 keep life and history going. Needs multi-day runs (drift, contour retirement).
 - [ ] **C08 — Historical visitor experience.** How a visitor reads a place's past in ordinary exploration, at walking

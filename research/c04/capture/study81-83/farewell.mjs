@@ -172,7 +172,12 @@ if (MODE === 'c89') {
   const LOOKS = (process.env.LOOKS ?? 'ref,A,B,C,D').split(',')
   for (const [vn, cam] of Object.entries(CAMS)) {
     await setCam(cam)
-    for (const ln of LOOKS) { await ev(`(window.__worldLook.apply('${ln}'), true)`); await ev('window.__frames(4)'); await grab(`c89_${vn}_${ln}`) }
+    for (const ln of LOOKS) {
+      // (A diagnostic name, e.g. FOf0 / FOg0: the look with its membranes' or its glass's distribution off.)
+      const m = /^(.*)(f0|g0)$/.exec(ln)
+      await ev(`(window.__worldLook.apply('${m ? m[1] : ln}'), ${m ? `window.__worldZone.uWZo.value.${m[2] === 'f0' ? 'x' : 'y'} = 0,` : ''} true)`)
+      await ev('window.__frames(4)'); await grab(`c89_${vn}_${ln}`)
+    }
   }
   await ev(`(window.__worldLook.apply('ref'), true)`)
 }

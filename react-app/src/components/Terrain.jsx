@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react'
+import { WZ_GLSL, attachWorldZone } from '../lib/worldZone'
 import { HISTORY_GLSL, attachHistory } from '../lib/historyField'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
@@ -464,7 +465,12 @@ function createTerrainMaterial({ far = false } = {}) {
           // pale mix washed every shore, where the record lies widely.)
           if (uRecordGain > 0.0) recordMix = clamp(recordMix * (1.0 + uRecordGain), 0.0, 0.85);
           vec3 residue = mix(dormant, uSedimentTint * 0.85, recordMix);
+          // (docs/90) The ground's colour distributed by its own fields: height over the water, slope, sediment, flow.
+          if (uWZ.x > 0.0) residue = wzGround(residue, vWorldPos.xz, vHeight - uWaterLevel, 1.0 - clamp(ns.y, 0.0, 1.0), sed);
           lit = residue * (ambient + uLightColor * wrap * 0.7);
+          // (docs/90: in a dark world, a faint rim of light on the ground's relief, in its crests' colour: form recovered
+          // without raising the exposure.)
+          if (uWZq.y > 0.0) lit += uWZt[3] * rim * 0.25 * uWZq.y;
 
           // The glow belongs to the deposit rather than being laid over it:
           // it takes the surface's own shading (smooth normal, so it follows
@@ -744,7 +750,7 @@ function createWaterMaterial({ far = false, cue = null, exact = false, clear = f
   // with a fine ripple near the eye (uClear).
   if (exact) defines.EXACT = ''
   if (clear) defines.CLEAR = ''
-  return new THREE.ShaderMaterial({
+  return attachWorldZone(new THREE.ShaderMaterial({
     defines,
     fog: true,
     transparent: true,
@@ -820,6 +826,7 @@ function createWaterMaterial({ far = false, cue = null, exact = false, clear = f
       }
     `,
     fragmentShader: /* glsl */ `
+      ${WZ_GLSL}
       uniform sampler2D uSim;
       uniform float uFieldSize;
       uniform float uElevation;
@@ -956,6 +963,8 @@ function createWaterMaterial({ far = false, cue = null, exact = false, clear = f
         sky *= uReflect;
 
         vec3 body = mix(uShallow, uDeepWater, deep);
+        // (docs/90: the water's colour by its depth and flow.)
+        if (uWZo.w > 0.0) body = wzWater(body, p, deep);
         // Underwater visibility: a clearer, more violet body (below, a
         // thinner veil). What makes it read as a surface — the sky it
         // reflects, its glint — stays as it is.
@@ -1016,7 +1025,7 @@ function createWaterMaterial({ far = false, cue = null, exact = false, clear = f
         #include <fog_fragment>
       }
     `,
-  })
+  }))
 }
 
 /**
@@ -1036,7 +1045,7 @@ function createWaterMaterial({ far = false, cue = null, exact = false, clear = f
  * Dormant/Membrane breathing — so it never parts from its bed.
  */
 function createStreamWaterMaterial() {
-  return new THREE.ShaderMaterial({
+  return attachWorldZone(new THREE.ShaderMaterial({
     fog: true,
     transparent: true,
     depthWrite: false,
@@ -1114,6 +1123,7 @@ function createStreamWaterMaterial() {
       }
     `,
     fragmentShader: /* glsl */ `
+      ${WZ_GLSL}
       uniform float uTime;
       uniform float uUnderwater;
       uniform vec3 uVeilLift;
@@ -1160,6 +1170,8 @@ function createStreamWaterMaterial() {
         vec3 r = reflect(-viewDir, nrm);
         vec3 sky = mix(uHorizon, uZenith, smoothstep(-0.02, 0.5, r.y));
         vec3 body = uUnderwater > 0.0 ? mix(uShallow, uVeilLift, uUnderwater * 0.35) : uShallow;
+        // (docs/90: a stream's water as the water's shallows.)
+        if (uWZo.w > 0.0) body = wzWater(body, vWorldPos.xz, 0.15);
         vec3 col = mix(body, sky, 0.3 + 0.6 * fres);
         // Movement across the whole width: soft broad bands of reflected
         // light where the ripples tilt toward the sky, drifting downstream;
@@ -1184,7 +1196,7 @@ function createStreamWaterMaterial() {
         #include <fog_fragment>
       }
     `,
-  })
+  }))
 }
 
 /**

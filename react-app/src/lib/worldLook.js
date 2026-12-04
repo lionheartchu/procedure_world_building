@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { setWorldZone } from './worldZone'
 
 /**
  * Study 89 (docs/89, C06-A): four art directions for the whole world, an experimental look (`?world=A|B|C|D`; `ref`
@@ -142,6 +143,106 @@ export const WORLD_LOOKS = {
     residue: { deep: [0.9, 0.86, 0.98], silver: [0.2, 0.18, 0.3] },
     vein: { set: { uPearl: '#A8B0D8', uLav: '#4E4C90', uBlue: '#1C2050', uSmoky: '#2E2C5E', uCore: '#8EA8DC', uSky: '#36346C' }, ramp: ['#14123A', '#2E2C5E', '#A8B0D8'] },
   },
+  // ---- docs/90: colour distributed by material, depth and condition, not a dominant hue ----
+  // Fading Opal: deep slate-blue and violet foundations beneath dusty lilac and rose; pale weathered mineral deposits
+  // in nacre layers (rose, lilac, mineral green, pearl); cool translucent membrane interiors with faded warm edges;
+  // formations clear, aged and clouded; a rose horizon over cool water, a cool grey haze.
+  FO: {
+    label: 'Fading Opal',
+    background: '#B4A8C0', haze: '#A2A6B6', fog: 0.022, exposure: 0.92,
+    lights: { ambient: ['#8A86AC', 1.1], key: ['#F2DCCC', 1.5], fill: ['#3A4066', 0.5] },
+    sky: { set: { uHorizon: '#DDB6C0', uMid: '#7E7CA6', uZenith: '#343A60', uGlow: '#F2D2C8' }, glowGain: 0.6 },
+    water: { set: { uShallow: '#3E4A70', uDeepWater: '#1E2440', uHorizon: '#D8B8C0', uZenith: '#343A60', uGlint: '#F6E0D8' }, ramp: ['#1E2440', '#3E4A70', '#D8B8C0'] },
+    terrain: {
+      set: { uDeepBasin: '#262B48', uSubmerged: '#343A5E', uWetMargin: '#464A6C', uFlats: '#646384', uMidLavender: '#8C88AA', uCrest: '#D8CCD4', uSkyAmbient: '#8A86AC', uGroundAmbient: '#2E3250', uLightColor: '#F2DCCC', uSedimentTint: '#DCD2CC', uShadowHue: '#2C3258', uHaze: '#A2A6B6', uMint: '#D6C8C2' },
+      ramp: ['#262B48', '#646384', '#8C88AA', '#D8CCD4'],
+    },
+    form: { set: { uDeep: '#46486E', uMid: '#9A94B8', uPale: '#D6D0DE', uBright: '#EEE8EC', uRim: '#E8CCC4', uMint: '#D6C2CC', uLightColor: '#F2E2D8', uSkyAmbient: '#7E7AA2', uGroundAmbient: '#2A2C48' }, ramp: ['#46486E', '#9A94B8', '#D6D0DE', '#EEE8EC'] },
+    tissue: { set: { uMid: '#7E7A9E', uBright: '#DCD2DC', uSediment: '#DCD2CC', uLightColor: '#C2B4C4', uSkyAmbient: '#66648A', uGroundAmbient: '#2A2C48' }, ramp: ['#343A5E', '#7E7A9E', '#B8AEC4', '#DCD2DC'] },
+    glass: { set: { uIce: '#C4CCDC', uPeri: '#9A98C0', uOpal: '#C8B8CC', uPearl: '#E8E2DE', uRose: '#D8B4BE', uChamp: '#E6D4C4', uCrust: '#6E6A88', uDeep: '#3E4468', uHorizon: '#E2BFC4', uZenith: '#3A4066', uLightColor: '#F2DCCC', uSky: '#8A86AC', uGround: '#2E3250' }, ramp: ['#3E4468', '#9A98C0', '#E8E2DE'] },
+    skin: { set: { uPearl: '#E2DAD4', uLav: '#A49CB8', uGrey: '#9890A8', uMist: '#A8AEB6', uLilac: '#C2B6CC', uEdge: '#5E5A7E', uChamp: '#E4D6C8', uLightColor: '#F2DCCC', uSky: '#8A86AC', uGround: '#2E3250' }, ramp: ['#3A4066', '#9890A8', '#E2DAD4'] },
+    crystal: { set: { uDeep: '#8E86AE', uPale: '#E6DEE2', uChamp: '#E6D6C6' }, ramp: ['#3A4066', '#8E86AE', '#E6DEE2'] },
+    residue: { deep: [0.92, 0.9, 0.96], silver: [0.34, 0.32, 0.36] },
+    vein: { set: { uPearl: '#E6DCDA', uLav: '#9C96BC', uBlue: '#3E4A70', uSmoky: '#6A6688', uCore: '#D8C4C8', uSky: '#D8B8C0' }, ramp: ['#2E3456', '#6A6688', '#E6DCDA'] },
+    zone: {
+      on: [0.8, 0.18, 0.8, 0.5],
+      filmLight: 0.75,
+      interior: 0.75,
+      ground: ['#2A3050', '#58608E', '#9A86A8', '#CBBCC8', '#3C4470', '#C8C2D0'],
+      water: ['#44506E', '#1C2240', '#6A6E8C'],
+      film: ['#DCC0BC', '#A4B2CC', '#4E4C7A', '#B8A6C4', '#E8C8B0'],
+      glass: ['#C0A6BA', '#9C98C4', '#9CB4A6', '#D0CCCC'],
+      deposit: [[0.38, 0.3, 0.36], [0.3, 0.32, 0.4], [0.28, 0.36, 0.32]],
+      optics: [0.7, 0.7, 0.7, 0.6],
+    },
+  },
+  // Astral Abyss: a dark world, deep ocean and night sky at once: indigo and near-black water, deep teal concentrations
+  // in the ground's shadows and blue-violet on its steep faces; mostly transparent bodies, sparse icy cyan at their thin
+  // edges, lilac and violet in their folds, a little rose; formations dark opal (teal, blue-violet, violet in depth).
+  AA: {
+    label: 'Astral Abyss',
+    background: '#0E1428', haze: '#1A2440', fog: 0.032, exposure: 1.0,
+    lights: { ambient: ['#1E2A48', 1.1], key: ['#A8C4D8', 1.5], fill: ['#241E48', 0.5] },
+    sky: { set: { uHorizon: '#2A3A58', uMid: '#141C38', uZenith: '#070A1A', uGlow: '#5E8CA8' }, glowGain: 0.5 },
+    water: { set: { uShallow: '#0E2234', uDeepWater: '#040A16', uHorizon: '#2A3A58', uZenith: '#070A1A', uGlint: '#9EC8E0' }, ramp: ['#040A16', '#0E2234', '#2A3A58'] },
+    terrain: {
+      set: { uDeepBasin: '#080C1C', uSubmerged: '#0E1630', uWetMargin: '#142440', uFlats: '#1C2C48', uMidLavender: '#283A5A', uCrest: '#5A7494', uSkyAmbient: '#1E2A48', uGroundAmbient: '#0A0E20', uLightColor: '#A8C4D8', uSedimentTint: '#46647E', uShadowHue: '#121A3A', uHaze: '#1A2440', uMint: '#7CC4D8' },
+      ramp: ['#080C1C', '#1C2C48', '#283A5A', '#5A7494'],
+    },
+    form: { set: { uDeep: '#141C3C', uMid: '#34426E', uPale: '#5A6E9A', uBright: '#8EA4C8', uRim: '#9CD4E6', uMint: '#C4A6D2', uLightColor: '#A4BCD4', uSkyAmbient: '#1E2A48', uGroundAmbient: '#0A0E22' }, ramp: ['#141C3C', '#34426E', '#5A6E9A', '#8EA4C8'] },
+    tissue: { set: { uMid: '#1E2C4C', uBright: '#4E6488', uSediment: '#3C5E74', uLightColor: '#5A7494', uSkyAmbient: '#141E38', uGroundAmbient: '#080C1C' }, ramp: ['#0C1228', '#1E2C4C', '#34486C', '#4E6488'] },
+    glass: { set: { uIce: '#7ABACC', uPeri: '#5A64A8', uOpal: '#7C70B8', uPearl: '#9CA8C8', uRose: '#B48AB0', uChamp: '#B8A8C0', uCrust: '#1A2440', uDeep: '#10183C', uHorizon: '#2A3A58', uZenith: '#070A1A', uLightColor: '#A8C4D8', uSky: '#1E2A48', uGround: '#0A0E20' }, ramp: ['#10183C', '#5A64A8', '#9CA8C8'] },
+    skin: { set: { uPearl: '#5E7494', uLav: '#2E3460', uGrey: '#262C50', uMist: '#2E4A62', uLilac: '#44406E', uEdge: '#101634', uChamp: '#6E6488', uLightColor: '#A8C4D8', uSky: '#1E2A48', uGround: '#0A0E20' }, ramp: ['#101634', '#262C50', '#5E7494'] },
+    crystal: { set: { uDeep: '#2E4E8E', uPale: '#8EB8D8', uChamp: '#9C88B8' }, ramp: ['#101634', '#2E4E8E', '#8EB8D8'] },
+    residue: { deep: [0.86, 0.9, 0.98], silver: [0.1, 0.18, 0.24] },
+    vein: { set: { uPearl: '#6C88A8', uLav: '#3A3A78', uBlue: '#0E2234', uSmoky: '#1E2A48', uCore: '#7CC4D8', uSky: '#2A3A58' }, ramp: ['#0A1024', '#1E2A48', '#6C88A8'] },
+    motes: '#9CC4DC',
+    zone: {
+      on: [1.0, 0.12, 0.6, 0.6],
+      filmLight: 0.75,
+      interior: 0.4,
+      groundRim: 1.6,
+      ground: ['#0E2436', '#182244', '#1C4858', '#4E7090', '#3A3270', '#3A6478'],
+      water: ['#0E2A3A', '#050A18', '#1E3E54'],
+      film: ['#8ED4E6', '#24305A', '#3E7E92', '#7A5AA0', '#C898BC'],
+      glass: ['#1E5A6A', '#3A3A88', '#6A4E98', '#2A3458'],
+      deposit: [[0.08, 0.2, 0.24], [0.14, 0.12, 0.26], [0.2, 0.16, 0.24]],
+      optics: [0.85, 0.8, 0.8, 0.8],
+    },
+  },
+  // Chromatic Estuary: Glacial Reverie's deep teal water and lavender land as the starting relationship, more hues
+  // belonging to different materials and conditions: turquoise mineral shallows and channels, lavender and rose-lilac
+  // land meeting along flowing boundaries, pale mineral cyan in its sediment, fluorite zoning (teal, violet, rose-lilac,
+  // clear) through its formations, clear cool membranes with selective warm reflections, pearl crests.
+  CE: {
+    label: 'Chromatic Estuary',
+    background: '#CCD6DE', haze: '#B4C4CC', fog: 0.018, exposure: 0.95,
+    lights: { ambient: ['#8AA4C0', 1.1], key: ['#FFF2EA', 1.5], fill: ['#3E5A78', 0.5] },
+    sky: { set: { uHorizon: '#E2DCDC', uMid: '#9AB0C8', uZenith: '#4A6488', uGlow: '#F0D8D4' }, glowGain: 0.5 },
+    water: { set: { uShallow: '#3E8A98', uDeepWater: '#1A3A52', uHorizon: '#D8DCE0', uZenith: '#4A6488', uGlint: '#FFEDE6' }, ramp: ['#1A3A52', '#3E8A98', '#D8DCE0'] },
+    terrain: {
+      set: { uDeepBasin: '#1E3048', uSubmerged: '#2A4A62', uWetMargin: '#3E6E80', uFlats: '#8A84B8', uMidLavender: '#A29DC7', uCrest: '#E0D4DA', uSkyAmbient: '#8AA4C0', uGroundAmbient: '#283C56', uLightColor: '#FFF2EA', uSedimentTint: '#C8C4DC', uShadowHue: '#2C3E66', uHaze: '#B4C4CC', uMint: '#9CD4D0' },
+      ramp: ['#1E3048', '#8A84B8', '#A29DC7', '#E0D4DA'],
+    },
+    form: { set: { uDeep: '#3C5478', uMid: '#8EA8C8', uPale: '#CFDCE8', uBright: '#F2F4F6', uRim: '#EEC8C4', uMint: '#9CD4D0', uLightColor: '#F6F0EC', uSkyAmbient: '#7E98B8', uGroundAmbient: '#26384E' }, ramp: ['#3C5478', '#8EA8C8', '#CFDCE8', '#F2F4F6'] },
+    tissue: { set: { uMid: '#7E8CB8', uBright: '#D8E2EC', uSediment: '#A8D0D0', uLightColor: '#B4C4DC', uSkyAmbient: '#5E7896', uGroundAmbient: '#22344C' }, ramp: ['#2A4060', '#7E8CB8', '#B0BCD8', '#D8E2EC'] },
+    glass: { set: { uIce: '#9CD4DA', uPeri: '#8C8CD0', uOpal: '#B8A8D8', uPearl: '#E6E2E6', uRose: '#DEB2C2', uChamp: '#EED8C8', uCrust: '#4A5A80', uDeep: '#2E4C78', uHorizon: '#E2DCDC', uZenith: '#4A6488', uLightColor: '#FFF2EA', uSky: '#8AA4C0', uGround: '#283C56' }, ramp: ['#2E4C78', '#8C8CD0', '#E6E2E6'] },
+    skin: { set: { uPearl: '#E2E6EA', uLav: '#9C98C4', uGrey: '#8E9CB4', uMist: '#8EBCC0', uLilac: '#B8A8CC', uEdge: '#4A6A84', uChamp: '#E8D8CC', uLightColor: '#FFF2EA', uSky: '#8AA4C0', uGround: '#283C56' }, ramp: ['#3E5A78', '#8E9CB4', '#E2E6EA'] },
+    crystal: { set: { uDeep: '#6C78C0', uPale: '#D8EEF0', uChamp: '#EED8CC' }, ramp: ['#3E5A78', '#6C78C0', '#D8EEF0'] },
+    residue: { deep: [0.9, 0.96, 0.98], silver: [0.36, 0.38, 0.42] },
+    vein: { set: { uPearl: '#E2EEF0', uLav: '#9C9CCC', uBlue: '#3E8A98', uSmoky: '#5A7890', uCore: '#AEE0E0', uSky: '#D8DCE0' }, ramp: ['#2A4A62', '#5A7890', '#E2EEF0'] },
+    zone: {
+      on: [0.85, 0.22, 0.55, 0.35],
+      filmLight: 0.75,
+      interior: 0.75,
+      ground: ['#3C7C90', '#8480C8', '#BC8EC2', '#E0D6E6', '#5262A8', '#A8C8D4'],
+      water: ['#4E98A4', '#1C3C56', '#9CCCCC'],
+      film: ['#F2C6BA', '#A8C4D8', '#7468BA', '#62A6B2', '#F6D2C2'],
+      glass: ['#4E9CAA', '#7462C4', '#C8A0C4', '#E2DEE4'],
+      deposit: [[0.28, 0.42, 0.44], [0.42, 0.34, 0.42], [0.38, 0.36, 0.46]],
+      optics: [0.8, 0.85, 0.8, 0.8],
+    },
+  },
 }
 
 function kindOf(m) {
@@ -261,6 +362,15 @@ export function applyWorldLook(scene, gl, name) {
     }
   })
   lookGround(look)
+  // (docs/90) How its colour is distributed (none for docs/89's looks), and its suspended motes.
+  setWorldZone(look?.zone ?? null)
+  scene.traverse((o) => {
+    if (!o.isPoints || !o.material?.color?.isColor) return
+    const m = o.material
+    const orig = remember(m, 'color', m.color)
+    if (look?.motes) m.color.set(look.motes)
+    else m.color.copy(orig)
+  })
   // The scene's lights, its background, fog and exposure.
   if (SCENE_ORIGINAL.lights.length === 0) for (const l of lights) SCENE_ORIGINAL.lights.push({ l, color: l.color.clone(), intensity: l.intensity })
   const dirs = lights.filter((l) => l.isDirectionalLight).sort((a, b) => b.intensity - a.intensity)
