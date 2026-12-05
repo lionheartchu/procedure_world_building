@@ -40,12 +40,15 @@ const t0 = Date.now()
 const ROUTE = process.env.ROUTE ?? 'ahab12'
 const TGT = process.env.TGT ?? '12:2'
 await send('Page.navigate', { url: `${BASE}/habitat/ahab12?at=${AT}&weatherLook=${TGT}&weatherStyle=${STYLE}${process.env.EXTRA ?? ''}` })
-for (let i = 0; i < 600; i++) {
-  if (await ev('!!window.__frozen && window.__presence && window.__presence.phase === "inside"').catch(() => false)) break
+// (Up to 15 minutes: a fast-forward past about 10 h takes longer than 5.)
+let ready = false
+for (let i = 0; i < 1800; i++) {
+  if (await ev('!!window.__frozen && window.__presence && window.__presence.phase === "inside"').catch(() => false)) { ready = true; break }
   // (Progress while loading, so a stall shows itself.)
   if (i % 40 === 39) console.error(JSON.stringify({ loading: (Date.now() - t0) / 1000, state: await ev('(window.__habitat ? "habitat" : "no habitat") + " " + (window.__presence ? window.__presence.phase : "-")').catch((e) => String(e).slice(0, 80)) }))
   await sleep(500)
 }
+if (!ready) { console.error('the page never arrived'); closeChrome(); process.exit(4) }
 await ev(`(() => { const H = window.__habitat
   window.__lives = H.lifecycles
   window.__target = () => { const [c, i] = '${TGT}'.split(':').map(Number); const l = window.__lives.find((x) => x.colony.index === c); return { l, r: l ? l.residents.find((r) => r.id === i) : null } }
@@ -558,7 +561,7 @@ if (MODE === 'c93') {
         const label = typeof v === 'string' ? v : v.label
         if (v === 'native') await ev('(window.__collective.stage(null), window.__collective.show(false), true)')
         else if (v === 'live') await ev('(window.__collective.stage(null), window.__collective.show(true), true)')
-        else await ev(`(window.__collective.stage(${JSON.stringify(v.stage)}, ${JSON.stringify({ near: v.near ?? 0, fresh: v.fresh ?? 0 })}), window.__collective.show(true), true)`)
+        else await ev(`(window.__collective.stage(${JSON.stringify(v.stage)}, ${JSON.stringify({ near: v.near ?? 0, renew: v.renew ?? 0 })}), window.__collective.show(true), true)`)
         await ev('window.__frames(4)')
         await grab(`c93_${e.name}_${vn}_${label}`, 0.95)
         out[e.name].shots.push(`${vn}_${label}`)
@@ -572,6 +575,71 @@ if (MODE === 'c93') {
 if (MODE === 'evalq') {
   // A diagnostic: each expression in EXPR (a JSON list), evaluated in the page after load, logged.
   for (const x of JSON.parse(process.env.EXPR)) log({ x: x.slice(0, 60), v: await ev(x) })
+}
+if (MODE === 'c93breath') {
+  // docs/93: does the breath show? A fixed camera on colony COL (close), each variant's N frames DT s of drawing time
+  // apart (the world paused), so only drawn motion differs: native (sway only), staged states.
+  const COL = +process.env.COL, N = +(process.env.N ?? 12), DT = +(process.env.DT ?? 3)
+  const c = await ev(`(() => { const l = window.__lives.find((x) => x.colony.index === ${COL}); const ys = l.residents.map((r) => r.desc.p[1]); return { x: l.colony.x, z: l.colony.z, r: l.colony.radius, y: ys.length ? ys.reduce((a, b) => a + b, 0) / ys.length : 0.2 } })()`)
+  const th = 5.236 + 0.3, D2 = c.r + 1.0
+  await setCam({ p: [c.x + Math.cos(th) * D2, c.y + 0.95, c.z + Math.sin(th) * D2], at: [c.x, c.y + 0.4, c.z] })
+  const VARS = JSON.parse(process.env.VARS ?? '[["native", null, 0], ["active", {"M": 1, "A": 1, "W": 0}, 1], ["resting", {"M": 1, "A": 0.35, "W": 0}, 1], ["abandoned", {"M": 0, "A": 0, "W": 1}, 0]]').map(([n, st, near]) => [n, st ? { [COL]: st } : null, near])
+  for (const [label, st, near] of VARS) {
+    if (st) await ev(`(window.__collective.stage(${JSON.stringify(st)}, { near: ${near}, renew: 0 }), window.__collective.show(true), true)`)
+    else await ev('(window.__collective.stage(null), window.__collective.show(false), true)')
+    for (let k = 0; k < N; k++) { await ev(`(window.__tick(${DT}), true)`); await ev('window.__frames(2)'); await grab(`b_${label}_${String(k).padStart(2, '0')}`, 0.95) }
+  }
+  log({ breath: COL, N, DT })
+}
+if (MODE === 'c94perf') {
+  // docs/94: what the collective body costs. A visitor's walk (PATH: [[x, z, yaw], ...] waypoints, eye 1.25 m over the
+  // ground), FRAMES renders along it, each synchronised (a 1-pixel read) so its time includes the GPU's; then the
+  // render loop's own frame times for as long, the world running. Run once with and once without `collective`.
+  const PATH = JSON.parse(process.env.PATH_JSON), N = +(process.env.FRAMES ?? 240)
+  await ev('window.__frames(30)')
+  const r = await ev(`(() => { const H = window.__habitat, gl = H.gl, ctx = gl.getContext(), px = new Uint8Array(4), P = ${JSON.stringify(PATH)}, N = ${N}
+    const at = (k) => { const f = k / (N - 1) * (P.length - 1), i = Math.min(P.length - 2, Math.floor(f)), u = f - i, a = P[i], b = P[i + 1]; return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u] }
+    const place = (c) => { const w = H.world; const g = w && w.toUV && w.groundY ? Math.max(w.groundY(...w.toUV(c[0], c[1])), w.waterY ?? -1) : 0.25; window.__presence.body.place([c[0], (isFinite(g) ? g : 0.25) + 1.25, c[1]], c[2], -0.08); H.camera.position.set(...window.__presence.body.p); H.camera.quaternion.setFromEuler(new H.camera.rotation.constructor(window.__presence.body.pitch, window.__presence.body.yaw, 0, 'YXZ')); H.camera.updateMatrixWorld() }
+    for (let k = 0; k < 20; k++) { place(at(k % N)); gl.render(H.scene, H.camera); ctx.readPixels(0, 0, 1, 1, ctx.RGBA, ctx.UNSIGNED_BYTE, px) }
+    const t = []
+    for (let k = 0; k < N; k++) { place(at(k)); const t0 = performance.now(); gl.render(H.scene, H.camera); ctx.readPixels(0, 0, 1, 1, ctx.RGBA, ctx.UNSIGNED_BYTE, px); t.push(performance.now() - t0) }
+    let tri = 0, cbVerts = 0; H.scene.traverse((o) => { if (o.isMesh && o.visible && o.geometry?.attributes?.position) { const n = o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count; tri += n / 3; if (o.material?.defines?.COLLECTIVE !== undefined) cbVerts += o.geometry.attributes.position.count } })
+    const s = [...t].sort((a, b) => a - b), q = (x) => s[Math.min(s.length - 1, Math.floor(x * s.length))]
+    return { synced: { mean: t.reduce((a, b) => a + b, 0) / t.length, p50: q(0.5), p90: q(0.9), p99: q(0.99) }, triangles: Math.round(tri), collectiveVertices: cbVerts, calls: H.gl.info.render.calls }
+  })()`)
+  // The render loop's own frames, the world running in real time (its clock restored for this).
+  const loop = await ev(`new Promise((res) => { const H = window.__habitat, c = H.clock, out = []; let last = performance.now(), n = 0; c.getDelta = () => { const d = 1 / 60; c.elapsedTime += d; return d }; const f = () => { const now = performance.now(); out.push(now - last); last = now; if (++n < ${N}) requestAnimationFrame(f); else { const s = out.slice(5).sort((a, b) => a - b); res({ mean: s.reduce((a, b) => a + b, 0) / s.length, p50: s[Math.floor(s.length / 2)], p90: s[Math.floor(s.length * 0.9)] }) } }; requestAnimationFrame(f) })`)
+  log({ perf: process.env.EXTRA ?? '', ...r, loop })
+}
+if (MODE === 'c94lapse') {
+  // docs/94: an accelerated history preview. At MINUTE, colony COL's visitor view (fixed camera, as c93's), FRAMES
+  // frames at 30 fps, the simulation stepped SPF s a frame (SPF × 30 times real time) while the drawing clock runs in real
+  // time (1/30 s a frame), so breath and sway keep their own speed; each frame the render loop's own.
+  const COL = +process.env.COL, MINUTE = +process.env.MINUTE, N = +(process.env.FRAMES ?? 1800), SPF = +(process.env.SPF ?? 4)
+  await stepTo(MINUTE * 60)
+  const c = await ev(`(() => { const l = window.__lives.find((x) => x.colony.index === ${COL}); return { x: l.colony.x, z: l.colony.z, r: l.colony.radius } })()`)
+  const gy = +(process.env.GY ?? 0.23), th = +(process.env.TH ?? 5.236), D = +(process.env.DIST ?? c.r + 3.2)
+  const cam = { p: [c.x + Math.cos(th) * D, gy + 1.25, c.z + Math.sin(th) * D], at: [c.x - Math.cos(th) * 0.6, gy + 0.45, c.z - Math.sin(th) * 0.6] }
+  await setCam(cam)
+  for (let k = 0; k < 30; k++) { await ev('(window.__tick(1 / 30), true)'); await ev('window.__frames(1)') }
+  await ev(`(() => { const gl = window.__habitat.gl; const H = window.__habitat, R = gl.render.bind(gl), cl = H.clock, gd = cl.getDelta.bind(cl)
+    window.__lastDelta = 0; cl.getDelta = () => { const d = gd(); window.__lastDelta = d; return d }
+    window.__capNext = false; window.__capURL = null
+    gl.render = (scene, cm) => { const take = window.__capNext && gl.getRenderTarget() === null && scene === H.scene && window.__lastDelta > 0
+      if (take) { const C = window.__cam; window.__presence.body.place(C.p, C.yaw, C.pitch); H.camera.position.set(...window.__presence.body.p); H.camera.quaternion.setFromEuler(new H.camera.rotation.constructor(window.__presence.body.pitch, window.__presence.body.yaw, 0, 'YXZ')); H.camera.updateMatrixWorld() }
+      R(scene, cm); if (take) { window.__capURL = gl.domElement.toDataURL('image/jpeg', 0.93); window.__capNext = false } }
+    return true })()`)
+  const t0w = await ev('window.__now()')
+  for (let f = 0; f < N; f++) {
+    await ev(`(window.__step(${SPF}), true)`)
+    await ev(`(window.__cam = Object.assign(window.__aim(${JSON.stringify(cam.p)}, ${JSON.stringify(cam.at)}), { fov: 0 }), window.__capURL = null, window.__capNext = true, window.__tick(1 / 30), true)`)
+    let got = null
+    for (let k = 0; k < 20 && !got; k++) { await ev('window.__frames(1)'); got = await ev('window.__capURL') }
+    if (!got) throw new Error('no frame captured at ' + f)
+    writeFileSync(`${OUT}/f_${String(f).padStart(4, '0')}.jpg`, Buffer.from(got.split(',')[1], 'base64'))
+    if (f % 150 === 0) log({ lapse: f, world: await ev('window.__now()'), state: await ev(`window.__collective ? window.__collective.states()[${COL}] : null`) })
+  }
+  log({ lapse: 'done', colony: COL, frames: N, spf: SPF, speed: SPF * 30, world: [t0w, await ev('window.__now()')].map((v) => +v.toFixed(1)) })
 }
 if (MODE === 'c88renewed') {
   // (docs/88) The renewed place framed on its young growth: colony 2 at world 6:20:30, its young resident awake, two

@@ -138,8 +138,8 @@ function Formation({ geometry, formOptions, accumulation, openness, world, look 
   const material = useMemo(
     () =>
       kind === 'tension'
-        ? createFormMaterial({ kind: 'tension', gain: 0.6, body: 0.78, ...formOptions, collective: !!COLLECTIVE_ASKED })
-        : createFormMaterial({ ...RESIDENT_MESHES.find((m) => m.part === 'film'), ...look, ...formOptions, core: hasCore, collective: !!COLLECTIVE_ASKED }),
+        ? createFormMaterial({ kind: 'tension', gain: 0.6, body: 0.78, ...formOptions, collective: COLLECTIVE_ASKED ? 'landmark' : false })
+        : createFormMaterial({ ...RESIDENT_MESHES.find((m) => m.part === 'film'), ...look, ...formOptions, core: hasCore, collective: COLLECTIVE_ASKED ? 'landmark' : false }),
     [formOptions, look, hasCore, kind],
   )
   useEffect(() => () => material.dispose(), [material])

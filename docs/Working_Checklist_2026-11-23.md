@@ -1481,6 +1481,28 @@ Performance, reproducibility and simulation integrity are considered throughout.
       motion previews.
     - **Next (needs your decision):** whether dormancy should weaken the body, how far to push the silhouette, whether
       landmarks should respond, and whether to test approach C1 (the body as a store) headlessly.
+  - *2026-12-04: C06, Study 94, the collective body's expressive refinement (doc 94): checkpointed as an exploratory
+    visual prototype; its expressive behaviour is not approved (the movement is visible but hard to read, renewal barely
+    apparent in the membranes).*
+    Representational, on `?collective=live`; the simulation, ledger, W2, farewell, Accreted Habitat, Afterglow and
+    release are unchanged; C1 and C2 kept for the next stage.
+    - **Model:** maintenance (sustained presence; dormant residents count fully), activity (the residents' own terms;
+      the dormant equilibrium reads as resting, close to as placed) and history (weathering only while unmaintained;
+      renewal carried by each pioneer, local, fading after its end).
+    - **Expression:**
+      - posture: structures fold in three ways (upright, softening, folding), only above a fold, outward, unevenly
+        along the rim;
+      - movement: living tissue gathers and unfolds itself (from its foot up, on its own period, resisting the air);
+        remains are moved only by the air (gusts across the colony, flutter);
+      - local renewal; glass remains strengthened;
+      - landmarks long-lived (slower terms, a third of the bending).
+    - **Checked:**
+      - same-camera against Study 93;
+      - unlabelled, close, real-time and accelerated previews;
+      - performance about 0–1 ms a frame (60 fps held);
+      - the scratchpad cleanup list (about 16 GB redundant; nothing deleted);
+      - Spotlight findings without root.
+    - **Next (needs your decision):** whether this is convincing enough to proceed to C1/C2 (functional participation).
 - [ ] **C07 — Long-term spatial evolution.** Continues C02 (doc 75): the Habitat's spatial character over many
   generations, once C04 and C05 keep life and history going. Needs multi-day runs (drift, contour retirement).
 - [ ] **C08 — Historical visitor experience.** How a visitor reads a place's past in ordinary exploration, at walking

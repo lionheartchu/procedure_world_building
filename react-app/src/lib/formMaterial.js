@@ -279,9 +279,12 @@ const VERTEX = /* glsl */ `
   varying float vPhase;
   varying float vAbove;
   #ifdef COLLECTIVE
-  // Study 93 (docs/93): the colony's collective body (lib/collectiveBody.js), this structure's condition.
+  // Studies 93–94 (docs/93, docs/94): the colony's collective body (lib/collectiveBody.js): this structure's condition
+  // (integrity, activity, weathering, renewal), its own hashes, and how gathered it is now.
   ${CB_GLSL}
   varying vec4 vCB;
+  varying vec4 vCBh;
+  varying float vCBg;
   #endif
   #ifdef WARM
   // Study 10's warm accent (approach B): how far along its own surface this
@@ -581,6 +584,16 @@ const VERTEX = /* glsl */ `
     vAbove = p.y - aAnchor.y;
 
     vPhase = aAnchor.x * 0.23 + aAnchor.z * 0.17;
+    #ifdef COLLECTIVE
+    // (docs/94) Its condition, read before the drift: living tissue holds its own shape against the air, weathered
+    // remains are given to it.
+    vec4 cbH = vec4(0.5);
+    vec4 cb = vec4(1.0, 0.5, 0.0, 0.0);
+    vec2 cbAway = vec2(1.0, 0.0);
+    if (uCBo.x > 0.0) cb = cbStructure(aAnchor.xz, cbH, cbAway);
+    float cbPassive = cb.z * (1.0 - cb.y);
+    float cbDrift = uCBo.x > 0.0 ? mix(1.0, 0.55, cb.y) * (1.0 + 0.6 * cbPassive) : 1.0;
+    #endif
     #ifdef WIND
     {
       // A sheet bends from its foot: the displacement grows with the square
@@ -589,35 +602,77 @@ const VERTEX = /* glsl */ `
       p += uWind.xyz * hb * hb;
     }
     #else
+    #ifdef COLLECTIVE
+    p += vec3(0.6, 0.1, 0.45) * sin(uTime * 0.19 + vPhase) * aSway * 0.045 * cbDrift;
+    #else
     p += vec3(0.6, 0.1, 0.45) * sin(uTime * 0.19 + vPhase) * aSway * 0.045;
     #endif
+    #endif
     #ifdef COLLECTIVE
-    vCB = vec4(1.0, 0.0, 0.0, 0.5);
+    vCB = cb;
+    vCBh = cbH;
+    vCBg = 0.0;
     if (uCBo.x > 0.0) {
-      // (docs/93) The colony's collective body, read from where this structure stands (its anchor), so the whole
-      // structure moves as one and its neighbours differently.
-      vec4 cb = cbStructure(aAnchor.xz);
-      vCB = cb;
-      float hb = max(p.y - aAnchor.y, 0.0);
-      // Tension, in proportion to the structure's own height (a landmark settles as a small sheet does): alive, it
-      // stands as placed; as its colony's life thins it slackens, its upper part easing over, each its own way; over
-      // a long absence it settles lower, a remains' posture, never laid flat.
-      float slack = smoothstep(0.85, 0.05, cb.x) * (0.7 + 0.6 * cb.w);
-      float ang = 6.2832 * cb.w;
-      float upper = hb * min(hb, 1.2);
-      p.y -= hb * min(0.08 * slack + 0.12 * cb.y, 0.2) + upper * 0.03 * slack;
-      p.xz += vec2(cos(ang), sin(ang)) * upper * 0.07 * slack;
-      // Breath: a living body fills and eases slowly, each structure with its own period and phase, so none move
-      // together; still where the colony's life has gone. A membrane billows (the air it holds); a strand only
-      // re-tensions (never thickened).
-      float period = 21.0 + 15.0 * cb.w;
-      float breath = sin(6.2832 * uTime / period + 6.2832 * fract(cb.w * 7.31));
-      float alive = smoothstep(0.3, 0.9, cb.x) * (1.0 - 0.8 * cb.y);
-      #ifdef CB_FILM
-      p += nrm * breath * 0.045 * alive * smoothstep(0.0, 0.35, hb) * (0.35 + 0.65 * aEdge);
+      // (docs/93–94) The colony's collective body, read where this structure stands (its anchor), so a whole structure
+      // moves as one and its neighbours differently. Everything is in proportion to the structure itself: rel is how
+      // far up its own height a vertex is (aSway: 0 at its foot, 1 at its top).
+      float rel = sqrt(max(aSway, 0.0));
+      vec3 o = p - aAnchor;
+      float ang = 6.2832 * cbH.z;
+      // (Away from its colony's centre, each its own way: a loosening body opens outward, its parts not across one
+      // another.)
+      vec2 dir = normalize(normalize(cbAway + 1e-4) * 0.85 + 0.5 * vec2(cos(ang), sin(ang)));
+      #ifdef CB_LANDMARK
+      // (A landmark is long-lived: its silhouette and place kept, it answers less and more slowly.)
+      float formK = 0.3;
+      float moveK = 0.6;
       #else
-      p.y += hb * 0.018 * breath * alive;
+      float formK = 1.0;
+      float moveK = 1.0;
       #endif
+      // Decline, each its own way (by its hash): some stand on as upright remains, some soften from low on, some fold
+      // over from higher up. Only its height bends over (into reach, its length kept), so what spreads low stays where
+      // it lies and nothing passes below its foot; and the whole settles a little.
+      float D = (1.0 - cb.x) * formK;
+      float cls = cbH.y;
+      float maxA = cls < 0.3 ? 0.12 : (cls < 0.7 ? 0.55 : 0.95);
+      float hfr = cls < 0.3 ? 0.5 : (cls < 0.7 ? 0.15 + 0.2 * cbH.w : 0.35 + 0.25 * cbH.w);
+      // (Most toward its top, as a softening sheet droops; unevenly along its width, its rim wavering as a wilting
+      // leaf's does, so it never leans as one flat pane.)
+      float lat = dot(o.xz, vec2(-dir.y, dir.x));
+      float uneven = 0.75 + 0.5 * (0.5 + 0.5 * sin(lat * 4.3 + 6.2832 * cbH.w));
+      float curl = D * maxA * pow(smoothstep(hfr, 1.0, rel), 1.3) * uneven;
+      // Active: it gathers (draws itself up and a little in, its held air fuller) and unfolds again, from its foot up,
+      // on its own period: quicker and deeper awake, slower and shallower resting (as the residents breathe).
+      float A = cb.y;
+      float per = mix(42.0, 20.0, A) * (0.85 + 0.3 * cbH.w) / mix(1.0, 0.75, 1.0 - moveK);
+      float ph = fract(uTime / per + 3.7 * cbH.z - 0.05 * rel);
+      float gat = smoothstep(0.0, 0.42, ph) * (1.0 - smoothstep(0.55, 1.0, ph));
+      float amp = smoothstep(0.1, 0.85, A) * (1.0 - 0.7 * cb.z * (1.0 - cb.w)) * moveK;
+      vCBg = gat * amp;
+      curl -= 0.06 * gat * amp * rel;
+      vec3 ax = vec3(dir.y, 0.0, -dir.x);
+      float cs = cos(curl);
+      float sn = sin(curl);
+      // (Only the length above its fold bends, about the fold: what stands below it stands on.)
+      float up = max(o.y, 0.0);
+      float above = max(up - up * hfr / max(rel, hfr), 0.0);
+      o.xz += dir * above * sn;
+      o.y -= above * (1.0 - cs);
+      nrm = nrm * cs + cross(ax, nrm) * sn + ax * dot(ax, nrm) * (1.0 - cs);
+      o.y -= 0.06 * D * max(o.y, 0.0);
+      o.xz *= 1.0 - 0.035 * gat * amp * (1.0 - 0.5 * aEdge);
+      p = aAnchor + o;
+      #ifdef CB_FILM
+      p += nrm * (gat - 0.35) * 0.06 * amp * smoothstep(0.1, 0.5, rel) * (0.35 + 0.65 * aEdge);
+      #endif
+      // Passive: weathered remains are moved only by the air, a gust crossing the colony (neighbours in turn, along
+      // its way) and their loosened edges fluttering.
+      vec3 wd = vec3(0.79, 0.13, 0.59);
+      float gust = sin(dot(aAnchor.xz, wd.xz) * 0.9 - uTime * 0.5) * (0.6 + 0.4 * sin(uTime * 0.11 + aAnchor.x * 0.05));
+      float flut = sin(uTime * 1.9 + dot(p.xz, vec2(3.1, 2.3)) + 6.0 * cbH.w) * (1.0 - aEdge);
+      // (Given to the air, not dancing in it: a loose sheet yields and flutters, no more than living tissue moves.)
+      p += wd * (gust * 0.03 + flut * 0.008) * cbPassive * moveK * aSway;
     }
     #endif
 
@@ -816,6 +871,8 @@ const SOLID_FRAGMENT = /* glsl */ `
   #ifdef COLLECTIVE
   uniform vec4 uCBo;
   varying vec4 vCB;
+  varying vec4 vCBh;
+  varying float vCBg;
   #endif
   uniform float uPores;
   uniform float uFibre;
@@ -897,11 +954,11 @@ const SOLID_FRAGMENT = /* glsl */ `
 
     #if defined(COLLECTIVE) && !defined(WEATHERING)
     if (uCBo.x > 0.0) {
-      // (docs/93) A strand of the collective body: alive, its glassy light; its colony's life thinning, quieter; long
-      // abandoned, frosted: its own colour a little lighter, its glassy rim softened (never whitened, never grey).
-      // Each part weathers at its own pace.
-      float frs = smoothstep(0.05, 0.8, clamp(vCB.y * (0.75 + 0.5 * vCB.w), 0.0, 1.0));
-      emit *= (0.65 + 0.4 * vCB.x) * (1.0 - 0.45 * frs);
+      // (docs/93–94) A strand of the collective body: active, its glassy light; resting, quieter; long abandoned,
+      // frosted: its own colour a little lighter, its glassy rim softened (never whitened, never grey); near a renewing
+      // newborn, its glass given back first.
+      float frs = smoothstep(0.05, 0.8, vCB.z * (1.0 - 0.7 * vCB.w));
+      emit *= (0.9 + 0.35 * (vCB.y - 0.4)) * (1.0 - 0.45 * frs);
       vec3 W3s = vec3(0.299, 0.587, 0.114);
       lit = mix(lit, vec3(dot(lit, W3s)) * vec3(0.98, 0.97, 1.04), 0.25 * frs) * (1.0 + 0.2 * frs);
     }
@@ -952,6 +1009,8 @@ const FILM_FRAGMENT = /* glsl */ `
   #ifdef COLLECTIVE
   uniform vec4 uCBo;
   varying vec4 vCB;
+  varying vec4 vCBh;
+  varying float vCBg;
   #endif
   uniform float uOpenness;
   #ifdef CLEARANCE
@@ -2270,40 +2329,41 @@ const FILM_FRAGMENT = /* glsl */ `
     #endif
     #if defined(COLLECTIVE) && !defined(WEATHERING)
     if (uCBo.x > 0.0) {
-      // (docs/93) The collective body in a membrane. Living: as drawn, its held light full. Its colony's life thinning:
-      // quieter and clearer. Long abandoned (C04's docs/84 optics, muted): its own light given over to its optics,
-      // clear face-on, denser along long paths (its folds and turns) and a muted cool violet there; the pale sky in its
-      // curves and a clear, delicate edge, as a glass's (reflected, never glowing, and never darker than what lies
-      // behind it); its held light gone to a cool pearl; its free edge worn back, unevenly, to a clean lip. Near a
-      // newborn: its held light back first.
-      float cv = vCB.x;
-      float rn = vCB.z;
-      // (Each part of a body weathers at its own pace: some more exposed than others, by its own hash.)
-      float cw = clamp(vCB.y * (0.75 + 0.5 * vCB.w), 0.0, 1.0);
-      float frC = smoothstep(0.05, 0.75, cw);
+      // (docs/93–94) The collective body in a membrane. Active: its own light full, a little fuller as it gathers (light
+      // held inside it, internally at work). Resting: quieter and steady, its form intact. Long abandoned (C04's docs/84
+      // optics, muted: glass remains): its own light given over to reflection, clear face-on, denser along long paths
+      // (its folds and turns) and a muted cool violet there, the pale sky in its curves and a clear, delicate edge
+      // (never glowing, never darker than what lies behind it), its held light gone to a cool pearl; its free edge worn
+      // back, unevenly, to a clean lip. Near a renewing newborn its optics and its light come back first; its worn
+      // edge stays, inherited.
+      float A = vCB.y;
+      float rn = vCB.w;
+      float Wi = vCB.z;
+      float Wo = Wi * (1.0 - 0.7 * rn);
+      float frC = smoothstep(0.05, 0.75, Wo);
       vec3 W3c = vec3(0.299, 0.587, 0.114);
       float ndvC = clamp(facing, 0.0, 1.0);
       // (Its path through it: longer where it turns from the eye, its folds and edges.)
       float denseC = smoothstep(0.012, 0.05, 0.016 / max(0.2, ndvC));
-      // (A colony's sustained life: its held light a little fuller than as drawn, as drawn at about 0.8.)
-      vec3 livingC = layered * (0.4 + 0.75 * cv) * (1.0 + 0.4 * rn);
+      // (Resting, the equilibrium's usual activity of about 0.4, close to as placed; active fuller; quiet quieter.)
+      vec3 livingC = layered * (0.92 + 0.45 * (A - 0.4)) * (1.0 + 0.12 * vCBg);
       vec3 pearlC = vec3(0.93, 0.93, 1.0) / dot(vec3(0.93, 0.93, 1.0), W3c) * dot(layered, W3c) * 0.4;
       float FqC = 0.03 + 0.32 * pow(1.0 - ndvC, 4.0);
       vec3 envC = mix(vec3(0.672, 0.723, 0.905), uSkyAmbient, 0.4);
       float edgeC = 1.0 - smoothstep(0.0, 0.1, vEdge);
-      // Its free edge worn back, unevenly (a slow cellular field over its own surface), to a clean lip: bounded, so
-      // the sheet keeps its body.
-      float erC = smoothstep(0.2, 0.95, cw);
+      float erC = smoothstep(0.2, 0.95, Wi);
       float lipC = 0.0;
       if (erC > 0.0) {
-        float weC = worley(vec2(vUv.x, vUv.y * 0.62) * 1.8 + 3.7 + 5.3 * vCB.w).x;
-        float eC = vEdge + 0.26 * (weC - 0.4) - 0.28 * erC;
-        alpha *= smoothstep(-0.03, 0.03, eC);
-        lipC = (1.0 - smoothstep(0.0, 0.07, eC)) * step(0.0, eC) * erC;
+        float weC = worley(vec2(vUv.x, vUv.y * 0.62) * 1.8 + 3.7 + 5.3 * vCBh.x).x;
+        float eC = vEdge + 0.2 * (weC - 0.4) - 0.28 * erC;
+        // (Its lip as wide as the screen needs, so a far sheet's worn edge is soft, never serrated.)
+        float aaC = max(0.03, 1.5 * fwidth(eC));
+        alpha *= smoothstep(-aaC, aaC, eC);
+        lipC = (1.0 - smoothstep(0.0, max(0.07, 2.0 * aaC), eC)) * step(0.0, eC) * erC;
       }
       layered = mix(livingC, pearlC + envC * (FqC * 0.6 + 0.08 * edgeC + 0.12 * lipC), frC);
-      emit *= (0.55 + 0.5 * cv) * (1.0 - 0.45 * frC);
-      alpha *= (0.82 + 0.2 * cv) * mix(1.0, 0.5 + 0.75 * denseC, frC);
+      emit *= (0.9 + 0.35 * (A - 0.4)) * (1.0 - 0.45 * frC);
+      alpha *= (0.97 + 0.12 * (A - 0.4)) * mix(1.0, 0.5 + 0.75 * denseC, frC);
       float lC = dot(lit, W3c);
       vec3 coolC = vec3(0.70, 0.66, 0.95) / dot(vec3(0.70, 0.66, 0.95), W3c);
       lit = mix(lit, coolC * lC * (0.95 + 0.25 * denseC), frC * (0.15 + 0.3 * denseC));
@@ -2505,6 +2565,8 @@ export function createFormMaterial({ kind, tint = PALETTE.paleLavender, gain = 1
   // Study 93 (docs/93): `collective`, the colony's own architecture taking its collective body's condition.
   if (collective) defines.COLLECTIVE = ''
   if (collective && film) defines.CB_FILM = ''
+  // (docs/94: a landmark, long-lived: slower, its silhouette kept.)
+  if (collective === 'landmark') defines.CB_LANDMARK = ''
   if (weathering) {
     defines.WEATHERING = ''
     extra.uWeather = { value: new THREE.Vector4() }
