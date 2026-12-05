@@ -208,3 +208,13 @@ The questions and candidate first steps are in the
 The presentation notes are in
 [`docs/presentation/`](docs/presentation/README.md).
 
+
+## December 2026: a design principle
+
+*Added 2026-12-05 at the author's direction (Study 98C).*
+
+**Ecological rules can be complex; visual expression can be simple.**
+- The native Habitat's appeal is its restraint: large, nearly empty space, a few very beautiful curved surfaces, and the
+  layering that transparent tissue makes at different distances. Keep that aesthetic order.
+- When a change must be more visible, make one form clearer. Do not add geometry, folds, layers or optical detail.
+- Aesthetic and visual quality comes before geometric logic.

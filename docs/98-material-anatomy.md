@@ -192,3 +192,81 @@ more complex material, not as accumulated matter. Study 98B asks for four things
   - four isolated tests, about 15 s each;
   - two video renders of 1,080 frames, about 275 s each.
 - **Wall clock:** about 40 minutes.
+
+## Study 98C: sculptural clarity and dissolution (2026-12-05; checkpointed as the preferred exploratory aesthetic direction, not an approved implementation)
+
+**Review of Study 98B.** The dissolution and recession are worth keeping. The morphology became too complicated: five
+pleated patches and a hood crowded the Habitat, and its structures were hard to tell apart.
+
+**Principle,** now in `PROJECT_DIRECTION.md`: ecological rules can be complex; visual expression can be simple.
+
+### One organ (`?anatomy=c`)
+
+- **A single spathe of the arch's own film** grows from its foot beside the emergence site.
+  - It is 3 m long and 1.2 m wide, and rises about 1.8 m.
+  - It arches sideways into the old arch's opening, so it stands against the sky with clear space around it.
+- **One intentional fold.**
+  - Its blade is cupped along its length, its two margins rolled, and turned toward the view.
+  - This film shows where it grazes the eye, not where it faces it. The arch itself reads by its rounded edges.
+  - A smooth leaf seen face-on or edge-on all but vanished in the previews.
+- **Growth.**
+  - It unfurls: longer, then wider, then cupped and rolled.
+  - It gains body up to the arch's own fuller thickness: 0.26 at its foot to 0.2 at its tip, within the arch's own
+    0.03–0.31.
+  - It uses the arch's material as it is: no added edge light or emission, and no body beyond the arch's own range.
+- **Dissolution.**
+  - It bows, thins as a whole, and dissolves from its tip toward its root along a soft front, with no cut edge.
+  - What remains is a small remnant at its root, beside the site: the matter returns toward the ground where the
+    newcomer forms.
+- **Removed:** the hood and the patches.
+
+### Camera, chosen from still previews
+
+Thirteen candidates, each cheap at an early world time:
+- three-quarter views, raised and low;
+- rear and side views;
+- high overviews;
+- low front views.
+
+Most put the organ in front of the arch's busy lower body, or edge-on. The chosen view is low, in front of the arch's
+foot, looking slightly up. From there the arch's opening is clean sky and the organ arches across it.
+
+### The video
+
+`docs/presentation/previews/s98c_technical_colony9-single-organ-growth-dissolution_staged-36s.mp4` (clean, no labels).
+
+| s | | world |
+|---|---|---|
+| 0–3 | the arch as it is | 6:30, held |
+| 3–13 | the organ grows | held |
+| 13–16.5 | accumulated | held |
+| 16.5–26 | it dissolves toward its root | simulated, 6:30:20–6:31:17 (the seed is laid at 6:31) |
+| 26–36 | the newcomer forms at its root | simulated, 6:31:17–6:35:00 |
+
+- **Staged:** the organ, its growth and dissolution, and their pace.
+- **Real:** the world, the seed's time and place, and the newcomer. C2's store is one number; no spatial distribution
+  of matter is simulated.
+- **Ambient motion:** half speed until 16 s, then real speed, because the newcomer's own rise follows the drawing clock.
+
+![The 98C video at 2, 8, 14, 20, 26 and 36 s](images/c06-s98c-sequence.jpg)
+
+### Assessment
+
+**Strengths:**
+- **One form, legible without labels.** It grows, holds and dissolves, with open sky around it.
+- **It belongs to the arch.** It is the same film, the same language of curved bands, and grows from the arch's own
+  foot.
+- **Dissolution is graceful.** It shortens and thins toward the site, with no fragments, particles or haze.
+
+**Weaknesses:**
+- **A second arch.** It reads as another band like the arch's: coherent, but not yet clearly an organ of a different
+  kind.
+- **A small newcomer.** It is still small and close to the native remains it replaces, and it appears late in the clip.
+- **One view.** The organ only reads well from this low view. From higher or farther it is faint; this film is subtle
+  by nature.
+- **Not checked at visitor height.**
+
+**Process:**
+- **Captures:** one still run at 6:30–6:35 (four candidates, about 220 s), seven quick tests at an early world time
+  (about 15 s each), and one video render (1,080 frames, about 245 s).
+- **Wall clock:** about 20 minutes, after 98B's checkpoint.

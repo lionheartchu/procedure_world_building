@@ -1580,6 +1580,14 @@ Performance, reproducibility and simulation integrity are considered throughout.
       - growth and loss read in motion, and the spatial relationship is continuous;
       - the base is still smoky where folds overlap;
       - the hood is faint beyond about 3 m.
+  - *2026-12-05: C06, Study 98C, sculptural clarity and dissolution (doc 98, part C). Checkpointed as the preferred
+    exploratory aesthetic direction, not an approved implementation. Reviewed: elegant, spacious and restrained; the
+    open question is what determines its form (Study 99).*
+    - **Principle (now in `PROJECT_DIRECTION.md`):** ecological rules can be complex; visual expression can be simple.
+    - **Form:** one organ. A single spathe of the arch's own film grows into the arch's opening, then bows and dissolves
+      toward its root, where the newcomer forms. No hood.
+    - **Camera:** chosen from still previews.
+    - **Video:** one clean 36 s video in `docs/presentation/previews/`.
 - [ ] **C07 — Long-term spatial evolution.** Continues C02 (doc 75): the Habitat's spatial character over many
   generations, once C04 and C05 keep life and history going. Needs multi-day runs (drift, contour retirement).
 - [ ] **C08 — Historical visitor experience.** How a visitor reads a place's past in ordinary exploration, at walking

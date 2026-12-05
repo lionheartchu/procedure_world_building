@@ -76,6 +76,17 @@ const ease = (x) => {
 }
 const smooth = (a, b, x) => ease((x - a) / (b - a))
 
+// Study 98C (docs/98, part C): one organ, restrained. A single large leaf of the arch's own film grows from its foot beside
+// the emergence site, out into open air (clear of the arch), and arches over the site: it unfurls, opens and cups as it
+// fills (gaining body up to the arch's typical, not more). Giving, it bows forward until its tip lies on the ground at
+// the site, thins as a whole, and dissolves from the tip toward its root on a soft front (no cut edge), leaving a small
+// remnant. One fold (its cupping), no pleats, no added light: the arch's own material, as it is.
+// (At the arch's own scale: 3 m long, 1.2 m wide, rising about 1.8 m. A spathe: cupped, one edge rolled over, its body
+// the arch's own at its fuller (0.26 at its foot, 0.2 at its tip; the arch's runs 0.03 .. 0.31), thinning as it gives.)
+// (It grows sideways from the camera's frame, `turn`, into the arch's opening, its blade turned toward the view, its two
+// margins rolled: this film shows where it grazes the eye, not where it faces it.)
+const ORGAN = { length: 3.0, width: 0.6, cup: 0.2, roll: 0.2, twist: 1.0, yaw: 0.2, turn: -1.35, nu: 56, nv: 150, remnant: 0.18 }
+
 export function installAnatomy(version = '1') {
   let pre = null
   let meshes = []
@@ -495,7 +506,226 @@ export function installAnatomy(version = '1') {
     meshes = []
   }
 
+  // (98C) The organ's frame: rooted on the arch at its point nearest the site, growing out toward the open ground on the
+  // site's side (from the arch's centre through the site), turned a little; inward lie the colony's other films.
+  function prepareC() {
+    if (!pre && !prepare()) return null
+    if (pre.c) return pre.c
+    const P = pre.attrs.position.arr
+    const [sx, sz] = ANATOMY.site
+    const r = pre.near
+    let ox = sx - pre.cx
+    let oz = sz - pre.cz
+    const ol = Math.hypot(ox, oz) || 1
+    ox /= ol
+    oz /= ol
+    const [cy, sy] = [Math.cos(ORGAN.yaw), Math.sin(ORGAN.yaw)]
+    const f = [ox * cy - oz * sy, 0, oz * cy + ox * sy]
+    const side = [-f[2], 0, f[0]]
+    // (The organ's own way, turned from the cameras' frame.)
+    const [ct, st2] = [Math.cos(ORGAN.turn), Math.sin(ORGAN.turn)]
+    const fo = [f[0] * ct - f[2] * st2, 0, f[2] * ct + f[0] * st2]
+    const so = [-fo[2], 0, fo[0]]
+    const root = [P[3 * r] + ox * 0.03, P[3 * r + 1], P[3 * r + 2] + oz * 0.03]
+    pre.c = { root, f, side, fo, so, anchor: root }
+    return pre.c
+  }
+
+  // A geometry from per-vertex attributes, kept where s > 0, cut smoothly at s = 0 (every attribute interpolated).
+  function clipBuild(attrs, n, index, s) {
+    const ei = []
+    const ej = []
+    const et = []
+    const map = new Map()
+    const out = []
+    const cut = (i, j) => {
+      const key = i < j ? i * n + j : j * n + i
+      let e = map.get(key)
+      if (e === undefined) {
+        e = n + ei.length
+        ei.push(i)
+        ej.push(j)
+        et.push(s[i] / (s[i] - s[j]))
+        map.set(key, e)
+      }
+      return e
+    }
+    const V = [0, 0, 0]
+    const K = [false, false, false]
+    const poly = []
+    for (let t = 0; t < index.length; t += 3) {
+      for (let q = 0; q < 3; q++) {
+        V[q] = index[t + q]
+        K[q] = s[V[q]] > 0
+      }
+      if (K[0] && K[1] && K[2]) {
+        out.push(V[0], V[1], V[2])
+        continue
+      }
+      if (!K[0] && !K[1] && !K[2]) continue
+      poly.length = 0
+      for (let q = 0; q < 3; q++) {
+        const rr = (q + 1) % 3
+        if (K[q]) poly.push(V[q])
+        if (K[q] !== K[rr]) poly.push(cut(V[q], V[rr]))
+      }
+      for (let q = 1; q + 1 < poly.length; q++) out.push(poly[0], poly[q], poly[q + 1])
+    }
+    if (!out.length) return null
+    const geo = new THREE.BufferGeometry()
+    for (const [name, { sz, arr }] of Object.entries(attrs)) {
+      const o = new Float32Array((n + ei.length) * sz)
+      o.set(arr)
+      for (let e = 0; e < ei.length; e++)
+        for (let c = 0; c < sz; c++) o[(n + e) * sz + c] = arr[ei[e] * sz + c] + et[e] * (arr[ej[e] * sz + c] - arr[ei[e] * sz + c])
+      geo.setAttribute(name, new THREE.BufferAttribute(o, sz))
+    }
+    geo.setIndex(out)
+    geo.computeVertexNormals()
+    geo.computeBoundingSphere()
+    return geo
+  }
+
+  function organ(st) {
+    const C = prepareC()
+    const g = st.grow ?? 0
+    const gv = st.give ?? 0
+    const { root, fo: f, so: side } = C
+    const NU = ORGAN.nu
+    const NV = ORGAN.nv
+    const n = (NU + 1) * (NV + 1)
+    // The ground under the site (the newcomer's foot, once it stands there).
+    const l9 = window.__lives?.find((x) => x.colony.index === 9)
+    const [sx, sz] = ANATOMY.site
+    const nc = l9?.residents.find((r) => r.stage !== 'ended' && Math.hypot(r.desc.p[0] - sx, r.desc.p[2] - sz) < 0.6)
+    if (nc && pre.siteY == null) pre.siteY = nc.desc.p[1]
+    const ground = pre.siteY ?? 0.41
+    // Growth: it unfurls (longer, then wider, then cupped) and gains body as it fills; giving, it bows and thins.
+    const L = ORGAN.length * (0.1 + 0.9 * ease(g / 0.9))
+    const W = ORGAN.width * ease((g - 0.08) / 0.7)
+    const cupK = ORGAN.cup * ease((g - 0.3) / 0.7)
+    const th0 = 1.5
+    const th1 = 1.3 - 1.65 * ease((g - 0.1) / 0.9)
+    const bow = ease(gv / 0.75)
+    const fill = ease(g) * (1 - 0.6 * ease(gv))
+    const front = 1 - (1 - ORGAN.remnant) * ease((gv - 0.12) / 0.88)
+    // Its spine, from the root: steep, arching out, its tip bowing to the ground as it gives.
+    const spine = []
+    const tang = []
+    let [x, y, z] = root
+    for (let j = 0; j <= NV; j++) {
+      const v = j / NV
+      const th = th0 + (th1 - th0) * Math.pow(v, 1.1) - bow * 0.7 * Math.pow(v, 1.3)
+      const t = [Math.cos(th) * f[0], Math.sin(th), Math.cos(th) * f[2]]
+      spine.push([x, Math.max(y, ground + 0.03), z])
+      tang.push(t)
+      x += t[0] * (L / NV)
+      y += t[1] * (L / NV)
+      z += t[2] * (L / NV)
+    }
+    const pos = new Float32Array(3 * n)
+    const uv = new Float32Array(2 * n)
+    const look = new Float32Array(4 * n)
+    const edge = new Float32Array(n)
+    const sway = new Float32Array(n)
+    const anchor = new Float32Array(3 * n)
+    const s = new Float32Array(n)
+    for (let j = 0; j <= NV; j++) {
+      const v = j / NV
+      const w = W * (0.12 + 0.88 * Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(v, 0.75))), 0.85))
+      const t = tang[j]
+      // (Across it: horizontal, square to its spine, turning a little along its length.)
+      const tw = ORGAN.twist * Math.pow(v, 1.2)
+      let [ax, ay, az] = [side[0], 0, side[2]]
+      const nx0 = t[1] * az - t[2] * ay
+      const ny0 = t[2] * ax - t[0] * az
+      const nz0 = t[0] * ay - t[1] * ax
+      ;[ax, ay, az] = [ax * Math.cos(tw) + nx0 * Math.sin(tw), ay * Math.cos(tw) + ny0 * Math.sin(tw), az * Math.cos(tw) + nz0 * Math.sin(tw)]
+      const nx = t[1] * az - t[2] * ay
+      const ny = t[2] * ax - t[0] * az
+      const nz = t[0] * ay - t[1] * ax
+      for (let i = 0; i <= NU; i++) {
+        const u = (i / NU) * 2 - 1
+        const k = j * (NU + 1) + i
+        // (Its one fold: cupped along its length, its edges raised from its midline.)
+        const roll = ORGAN.roll * ease((g - 0.35) / 0.65) * Math.pow(smooth(0.55, 1, Math.abs(u)), 2)
+        const cupO = cupK * (u * u - 0.35) * (w / Math.max(ORGAN.width, 1e-3)) + roll * (w / Math.max(ORGAN.width, 1e-3))
+        const p = spine[j]
+        pos[3 * k] = p[0] + ax * u * w + nx * cupO
+        pos[3 * k + 1] = Math.max(p[1] + ay * u * w + ny * cupO, ground + 0.01)
+        pos[3 * k + 2] = p[2] + az * u * w + nz * cupO
+        uv[2 * k] = u * w
+        uv[2 * k + 1] = v * L
+        // Dissolving from its tip toward its root, on a soft front; thinning near it, and as a whole as it gives.
+        const sv = front - v + 0.09 * (fbm(u * 1.3 + 7.1, v * 2.2 + 1.3) - 0.5)
+        s[k] = j === 0 ? Math.max(sv, 1e-3) : sv
+        look[4 * k] = 0.5
+        const body = (0.05 + (0.21 - 0.06 * v) * fill)
+        look[4 * k + 2] = body * (0.25 + 0.75 * smooth(0, 0.28, sv))
+        // (Its outline is a film edge, the arch's own light; its dissolving front is not.)
+        edge[k] = Math.min(1, Math.min(w * (1 - Math.abs(u)), (1 - v) * L) / 0.07)
+        sway[k] = 0.05 * v * v
+        anchor[3 * k] = root[0]
+        anchor[3 * k + 1] = root[1]
+        anchor[3 * k + 2] = root[2]
+      }
+    }
+    const index = []
+    for (let j = 0; j < NV; j++)
+      for (let i = 0; i < NU; i++) {
+        const a = j * (NU + 1) + i
+        const b = a + 1
+        const c = a + NU + 1
+        const d = c + 1
+        index.push(a, c, b, b, c, d)
+      }
+    const attrs = {
+      position: { sz: 3, arr: pos },
+      normal: { sz: 3, arr: new Float32Array(3 * n) },
+      uv: { sz: 2, arr: uv },
+      aAnchor: { sz: 3, arr: anchor },
+      aBirth: { sz: 2, arr: new Float32Array(2 * n) },
+      aLook: { sz: 4, arr: look },
+      aEdge: { sz: 1, arr: edge },
+      aSway: { sz: 1, arr: sway },
+      aCore: { sz: 1, arr: new Float32Array(n) },
+      aRim: { sz: 1, arr: new Float32Array(n).fill(0.5) },
+      aPath: { sz: 4, arr: new Float32Array(4 * n) },
+      aPathB: { sz: 2, arr: new Float32Array(2 * n) },
+    }
+    return clipBuild(attrs, n, index, s)
+  }
+
+  function stageC(st) {
+    if (!prepareC()) return { error: 'no structure' }
+    clear()
+    if ((st.grow ?? 0) > 0) {
+      const geo = organ(st)
+      if (geo) {
+        // (Diagnostic, st.dbg & 4: the geometry as a red wireframe.)
+        const mesh = new THREE.Mesh(geo, (st.dbg ?? 0) & 4 ? new THREE.MeshBasicMaterial({ color: 0xff3030, wireframe: true }) : pre.src.material)
+        mesh.userData.anatomy = true
+        mesh.renderOrder = pre.src.renderOrder
+        pre.src.parent.add(mesh)
+        meshes.push(mesh)
+      }
+    }
+    const bb = meshes[0] ? (() => {
+      const ix = meshes[0].geometry.index.array
+      const q = meshes[0].geometry.attributes.position.array
+      const lo = [1e9, 1e9, 1e9]
+      const hi = [-1e9, -1e9, -1e9]
+      for (let k = 0; k < ix.length; k++) for (let c = 0; c < 3; c++) {
+        lo[c] = Math.min(lo[c], q[3 * ix[k] + c])
+        hi[c] = Math.max(hi[c], q[3 * ix[k] + c])
+      }
+      return [...lo, ...hi].map((v) => +v.toFixed(2))
+    })() : null
+    return { organ: meshes.length, root: pre.c.root.map((v) => +v.toFixed(2)), ground: pre.siteY ?? null, bounds: bb, tris: meshes[0] ? meshes[0].geometry.index.count / 3 : 0 }
+  }
+
   function stage(st = {}) {
+    if (version === 'c') return stageC(st)
     if (version === 'b') return stageB(st)
     if (!pre && !prepare()) return { error: 'no structure' }
     clear()
@@ -541,6 +771,25 @@ export function installAnatomy(version = '1') {
       // (98B) The film: as the mid view (from the arch's centre through the emergence site), closer and lower, so the
       // newcomer and the arch's growth near it fill the frame below the arch's crown.
       film: { p: from(2.9, 0.95, 0.3), at: at(0.7) },
+      // (98C) Candidates around the organ: elevated three-quarter views from either side, a low side view against the sky,
+      // and a higher front overview.
+      ...(() => {
+        const C = prepareC()
+        const M = [C.root[0] + C.f[0] * 0.8, C.root[1] + 0.85, C.root[2] + C.f[2] * 0.8]
+        const dir = (a, b) => {
+          const v = [a * C.f[0] + b * C.side[0], 0, a * C.f[2] + b * C.side[2]]
+          const l = Math.hypot(v[0], v[2]) || 1
+          return [v[0] / l, 0, v[2] / l]
+        }
+        const cam = (d, dist, up, atUp = 0) => ({ p: [M[0] + d[0] * dist, M[1] + up, M[2] + d[2] * dist], at: [M[0], M[1] + atUp, M[2]] })
+        return {
+          k1: cam(dir(0.75, 0.65), 4.3, 1.15, -0.1),
+          k2: cam(dir(0.75, -0.65), 4.3, 1.15, -0.1),
+          k5: cam(dir(0.5, -0.87), 4.1, 0.95, -0.1),
+          k10: cam(dir(1, -0.35), 3.6, -0.45, 0.3),
+          k11: cam(dir(0.8, 0.6), 3.8, -0.3, 0.25),
+        }
+      })(),
       // (Framed on the newcomer: the emergence site, the arch's foot behind it.)
       site: { p: [sx + (dx * Math.cos(0.5) - dz * Math.sin(0.5)) * 1.5, gy + 0.55, sz + (dz * Math.cos(0.5) + dx * Math.sin(0.5)) * 1.5], at: [sx - dx * 0.3, gy + 0.3, sz - dz * 0.3] },
     }
