@@ -120,7 +120,8 @@ const buildS = (Date.now() - tBuild) / 1000
 let c1 = null
 let c2 = null
 const { DORMANCY } = await import(SRC + '/lib/lifecycle.js')
-const place = (l) => {
+// (`mode` 'cheapest', Study 97: the place needing the least matter to complete a newborn's share.)
+const place = (l, mode = 'ratio') => {
     const R = l.renew
     const site = l.sites[0]
     const c = site.colony
@@ -140,7 +141,7 @@ const place = (l) => {
         if (bloomFits(d, l.protocol) < 0.2) continue
         const need = LIFECYCLE.bodyPerHeight * Math.max(0.6, H * (0.48 + (0.2 - 0.48) * Math.min(1, rc / c.radius)))
         const m = l.rawWithin(x, z, R.reach)
-        const score = m / (R.share * need) - 0.05 * rc
+        const score = mode === 'cheapest' ? -Math.max(0, R.share * need - m) - 0.001 * rc : m / (R.share * need) - 0.05 * rc
         if (!best || score > best.score) best = { x, z, need, m, score }
       }
     return best

@@ -663,6 +663,11 @@ const VERTEX = /* glsl */ `
       o.y -= 0.06 * D * max(o.y, 0.0);
       o.xz *= 1.0 - 0.035 * gat * amp * (1.0 - 0.5 * aEdge);
       p = aAnchor + o;
+      // (Study 97, provisional: a tissue holding matter it gathered (C2) is full: each sheet bellies out from its
+      // colony, across itself, most at mid-height and less at its rims, as a membrane holding air; as the tissue gives
+      // the matter away it slackens again. Nothing without C2.)
+      float bel = cbFill * formK * 0.12 * (up / max(rel, 0.2)) * sin(3.1416 * clamp(rel, 0.0, 1.0)) * (1.0 - 0.5 * aEdge);
+      p += nrm * dot(nrm, vec3(dir.x, 0.0, dir.y)) * bel;
       #ifdef CB_FILM
       p += nrm * (gat - 0.35) * 0.06 * amp * smoothstep(0.1, 0.5, rel) * (0.35 + 0.65 * aEdge);
       #endif

@@ -16,7 +16,29 @@ beyond every colony and away from any resident, held it, and gave it back only t
   pioneers rose there.
 - **Every pioneer still lived alone, for about 25 minutes, as before.** No pair formed.
 - **Colony 5 stayed empty.** Its tissue had almost nothing to gather.
-- **The established colonies were not affected.**
+- **The six core colonies were not affected.** Two colonies outside the core changed in the corrected run (below).
+
+### Which run each finding comes from (added in Study 97)
+
+- **The corrected 12 h run (`c2_reach3_s0`), the only run in which the tissue seeded:**
+  - the revival of colonies 7, 9 and 11, and what each gathered and gave (the table and figure);
+  - the pioneers' lives (median 26 minutes), none overlapping a second.
+  - Two changes this study missed until Study 97:
+    - colony 6, continuously re-occupied by single lives in the baseline (98% of 3–12 h), was occupied 48%;
+    - colony 0 rose from 14% to 74%, with 205 minutes of two or more living.
+
+    Neither is its own tissue's doing (colony 0's gathered 0.007); the cause is not established.
+  - Over 3–12 h, the six core colonies (1, 3, 4, 8, 10, 12) stayed fully occupied. Against the baseline:
+    - living 20.5 against 19.1;
+    - births 16.6 against 16.1 an hour.
+- **The bug-affected 24 h run (`c2_reach_s0`): gathering and lone support only, no seeding happened.**
+  - the pool beyond reach falling 43%;
+  - 1.3 held idle at the end;
+  - core colonies occupied throughout;
+  - births 15.8 against 14.3 an hour;
+  - living 18.5 against 18.2.
+
+  The second 16 h run (`c2_reach2_s0`) had the same bug and is not used.
 
 ## The mechanism (`c2reach.mjs`)
 
@@ -66,7 +88,8 @@ corrected run.
 - **No pioneer overlapped a second.** The only time colony 9 held two living was 2:00–3:00, before it emptied.
 - **The tissue spends its gathered matter starting lives, not carrying them:** colony 9 gave 0.136 to seeding and
   0.031 to support.
-- **The established colonies were not harmed** (24 h run). Core colonies stayed occupied throughout, births rose from
+- **The established colonies were not harmed** (24 h run, gathering and lone support only; in the corrected run colony
+  6 lost occupancy, see "Which run each finding comes from"). Core colonies stayed occupied throughout, births rose from
   14.3 to 15.8 an hour, and the living were unchanged (18.5 against 18.2).
 
 ![Colony 9: what its tissue gathered, held and gave; its residents](images/c06-s96-colony9.png)

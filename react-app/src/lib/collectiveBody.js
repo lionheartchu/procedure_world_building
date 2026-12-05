@@ -100,10 +100,13 @@ export const CB_GLSL = /* glsl */ `
   // One structure's condition, from where it stands (its anchor): x integrity (1 as placed .. 0 its most declined),
   // y activity, z weathering, w renewal; h its own hashes (its exposure, its way of declining, its direction, its pace);
   // away: from its colony's centre to it.
+  // (Study 97) The matter its colony's tissue holds under C2, as a share of a fill, read by cbStructure; 0 without C2.
+  float cbFill = 0.0;
   vec4 cbStructure(vec2 anchor, out vec4 h, out vec2 away) {
     vec2 l;
     vec2 c;
     vec4 s = cbColony(anchor, l, c);
+    cbFill = s.w;
     away = anchor - c;
     #ifdef CB_LANDMARK
     s.x = l.x;
@@ -117,6 +120,10 @@ export const CB_GLSL = /* glsl */ `
     float W = clamp(s.z * (0.7 + 0.6 * h.x) * (1.0 - 0.45 * local), 0.0, 1.0);
     // (Its integrity: maintenance holds it, weathering undoes it, a renewing newborn re-tensions what is near it.)
     float decline = clamp(0.8 * W + 0.25 * (1.0 - s.x), 0.0, 1.0) * (1.0 - 0.85 * n.z);
+    // (Study 97, provisional: s.w is the matter the colony's tissue holds under C2, as a share of a fill; the remains
+    // regain tension and some body as matter gathers in them, and lose it again as they give it away. 0 without C2.)
+    decline *= 1.0 - 0.6 * s.w;
+    W *= 1.0 - 0.4 * s.w;
     // (Its activity: the colony's, the inhabitants near it, and a renewing newborn's.)
     float A = clamp(0.7 * s.y + 0.5 * n.y + 0.45 * n.z, 0.0, 1.0);
     return vec4(1.0 - decline, A, W, n.z);
@@ -125,6 +132,8 @@ export const CB_GLSL = /* glsl */ `
 
 /* --- the condition, observed as the simulation steps ------------------------------------------------------------ */
 
+// (Study 97) The C2 store at which a tissue reads as filled: about what an abandoned colony's tissue gathers (doc 96).
+const C2_FULL = 0.12
 const RATES = {
   every: 2,
   maintain: 2400,
@@ -262,7 +271,8 @@ export function updateCollective(lives) {
     const st = STAGED?.[k]
     const s = st ? { M: st.M, A: st.A, W: st.W, ML: st.ML ?? st.M, WL: st.WL ?? st.W, renew: STAGE_OPTS.renew } : (state.get(k) ?? { M: 1, A: 0.5, W: 0, ML: 1, WL: 0, renew: 0 })
     COLLECTIVE.uCBc.value[i].set(c.x, c.z, c.radius + 1.2, 1)
-    COLLECTIVE.uCBs.value[i].set(s.M, s.A, s.W, s.renew)
+    // (Study 97: w, the C2 tissue's fill when C2 runs; else 0, which the shader reads as nothing.)
+    COLLECTIVE.uCBs.value[i].set(s.M, s.A, s.W, l.c2 ? Math.min(1, l.c2.held / C2_FULL) : 0)
     COLLECTIVE.uCBl.value[i].set(s.ML, s.WL, 0, 0)
     i++
   }

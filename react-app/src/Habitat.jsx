@@ -48,6 +48,7 @@ import WorldLook from './components/WorldLook'
 import { registerWorldGround } from './lib/worldLook'
 import CollectiveDriver from './components/CollectiveDriver'
 import { enableCollective } from './lib/collectiveBody'
+import { attachC2 } from './lib/c2page'
 import './App.css'
 import './Habitat.css'
 
@@ -1111,6 +1112,9 @@ const WORLD_STAGE = QUERY.has('decline') ? Math.min(1, Math.max(0, Number(QUERY.
 // asked.
 const COLLECTIVE_ASKED = QUERY.get('collective')
 if (COLLECTIVE_ASKED) enableCollective()
+// docs/97 (C06, Study 97, research only): `?reach=nurse|reach3` runs C2, the collective body as a reach
+// (lib/c2page.js), live in this world, from arrival on. Off unless asked.
+const REACH_ASKED = QUERY.get('reach')
 // (Accreted Habitat review, docs/66: `?speed=` runs the simulation that many times faster after arrival; shown in a
 // corner with the simulation's time, as is `?at=` when given. Off unless asked.)
 const SPEED = Math.max(0, Number(QUERY.get('speed')) || 0)
@@ -1188,6 +1192,8 @@ function buildLifecycles({ H, world, scatter, history, field, streamLook, compos
   if (commons) prerunTogether(lives, composed.patches.map((p) => p.age ?? 0))
   // C03 (`renew`, docs/77): renewal, and contour weathering, from arrival on; the world before arrival is as without it.
   if (H.renew) for (const l of lives) l.renewFrom(H.renew)
+  // (docs/97: C2 from arrival on, before any `?at=` stepping, as the headless runner attaches it.)
+  if (REACH_ASKED) attachC2(lives, world, REACH_ASKED)
   // `?at=`: on past arrival, the same world steps the visitor would have waited through.
   if (ahead > 0) {
     if (commons) for (let k = Math.round(ahead / LIFECYCLE.step); k > 0; k--) for (const l of lives) l.stepOnce()

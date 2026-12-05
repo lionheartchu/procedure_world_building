@@ -9,6 +9,10 @@
 //         `target` × a newborn's share, it lays the shortfall there (keeping `reserve` for the pioneer);
 //   lone  a lone pioneer (born while its colony had no one living), standing or dormant, is given its upkeep at its
 //         foot (Study 95's one working lever), until another resident forms or the store is spent.
+// Study 97 (`hold`, `seed.choose: 'cheapest'`): fewer, better-supported attempts. The tissue keeps gathering while its band
+// still yields (its store grew by at least `hold.grow` over the last `hold.stall` s) unless full; then it seeds the place
+// that needs the least matter to complete a newborn's share (not the best ratio, which favours central places with large
+// needs), only to that share, and gives all the rest to the lone pioneer as its upkeep. Defaults: as Study 96.
 // Provisional assumptions (a proof of concept, not a finished mechanism): every colony's tissue gathers, an abandoned
 // colony's remains included; a band cell belongs to the nearest colony's tissue; gathered matter is held without loss.
 // Nothing is made or lost: what the tissue gathers leaves the ground (each lifecycle's residue, by its sources in
@@ -19,7 +23,8 @@ export const C2_DEFAULTS = {
   tau: 10800,
   every: 5,
   cap: 0.5,
-  seed: { target: 1.15, reserve: 0.15, rate: 0.002, radius: 1.0 },
+  seed: { target: 1.15, reserve: 0.15, rate: 0.002, radius: 1.0, choose: 'ratio' },
+  hold: null,
   lone: { cover: 1.0, radius: 0.7 },
 }
 export const STORE_ID = 'store'
@@ -142,15 +147,24 @@ export function installC2(config, { Lifecycle, DORMANCY, RENEW, LIFECYCLE, place
       }
     S.prevLiving = L.length
     if (S.held <= 1e-9) return
+    // (Study 97) The store's recent growth: is the band still yielding?
+    S.hist.push([l.t, S.in])
+    while (S.hist.length > 2 && l.t - S.hist[1][0] >= (C.hold?.stall ?? 0)) S.hist.shift()
+    const yielding = C.hold && S.held < S.cap - 1e-6 && (l.t - S.hist[0][0] < C.hold.stall * 0.9 || S.in - S.hist[0][1] >= C.hold.grow)
     if (L.length === 0) {
-      if (!S.seedAt || l.t - S.seedAt.t > 600) S.seedAt = { t: l.t, p: place(l) }
+      if (yielding && !S.seeding) return
+      if (!S.seedAt || l.t - S.seedAt.t > 600) S.seedAt = { t: l.t, p: place(l, C.seed.choose) }
       const p = S.seedAt.p
       if (p) {
         // (C03's own establishment rule, the lifecycle's: `l.renew`.)
         const short = C.seed.target * l.renew.share * p.need - l.rawWithin(p.x, p.z, l.renew.reach)
-        if (short > 0 && S.held > C.seed.reserve) deposit(l, p.x, p.z, C.seed.radius, Math.min(short, S.held - C.seed.reserve, C.seed.rate * dt), 'seed')
+        if (short > 0 && S.held > C.seed.reserve) {
+          S.seeding = true
+          deposit(l, p.x, p.z, C.seed.radius, Math.min(short, S.held - C.seed.reserve, C.seed.rate * dt), 'seed')
+        }
       }
     } else if (L.length === 1) {
+      S.seeding = false
       const r = L[0]
       if ((r.stage === 'holding' || r.stage === 'dormant') && S.pioneers.has(r.id)) deposit(l, r.desc.p[0], r.desc.p[2], C.lone.radius, C.lone.cover * upkeepOf(r) * dt, 'lone')
     }
@@ -172,7 +186,7 @@ export function installC2(config, { Lifecycle, DORMANCY, RENEW, LIFECYCLE, place
     attach() {
       for (const l of lives) {
         const L = living(l)
-        l.c2 = { held: 0, cap: C.cap, in: 0, out: 0, next: 0, last: l.t, seen: new Set(L.map((r) => r.id)), pioneers: new Set(), prevLiving: L.length, seedAt: null, minute: { in: 0, out: {} } }
+        l.c2 = { held: 0, cap: C.cap, in: 0, out: 0, next: 0, last: l.t, seen: new Set(L.map((r) => r.id)), pioneers: new Set(), prevLiving: L.length, seedAt: null, minute: { in: 0, out: {} }, hist: [], seeding: false }
       }
     },
     /** Each colony's store and band now, and what moved this minute (then reset). */

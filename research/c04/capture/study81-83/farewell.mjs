@@ -618,7 +618,7 @@ if (MODE === 'c94lapse') {
   const COL = +process.env.COL, MINUTE = +process.env.MINUTE, N = +(process.env.FRAMES ?? 1800), SPF = +(process.env.SPF ?? 4)
   await stepTo(MINUTE * 60)
   const c = await ev(`(() => { const l = window.__lives.find((x) => x.colony.index === ${COL}); return { x: l.colony.x, z: l.colony.z, r: l.colony.radius } })()`)
-  const gy = +(process.env.GY ?? 0.23), th = +(process.env.TH ?? 5.236), D = +(process.env.DIST ?? c.r + 3.2)
+  const gy = process.env.GY === 'auto' ? await ev(`(() => { const y = window.__lives.find((x) => x.colony.index === ${COL}).residents.map((r) => r.desc.p[1]); return y.reduce((a, b) => a + b, 0) / Math.max(1, y.length) })()`) : +(process.env.GY ?? 0.23), th = +(process.env.TH ?? 5.236), D = +(process.env.DIST ?? c.r + 3.2)
   const cam = { p: [c.x + Math.cos(th) * D, gy + 1.25, c.z + Math.sin(th) * D], at: [c.x - Math.cos(th) * 0.6, gy + 0.45, c.z - Math.sin(th) * 0.6] }
   await setCam(cam)
   for (let k = 0; k < 30; k++) { await ev('(window.__tick(1 / 30), true)'); await ev('window.__frames(1)') }

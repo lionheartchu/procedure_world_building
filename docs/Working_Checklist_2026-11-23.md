@@ -1530,6 +1530,31 @@ Performance, reproducibility and simulation integrity are considered throughout.
     - **Found and fixed:** a rule-reading bug that also silenced Study 95's seed release (doc 95 corrected).
     - **Next (needs your decision):** fewer, stronger attempts (hold enough to also carry a pioneer); a Habitat
       visualization of gathering and giving; validation on more seeds.
+    - *(Study 97: the corrected run also moved colonies 0 and 6, see doc 96's "Which run each finding comes from".)*
+  - *2026-12-05: C06, Study 97, nurturing tissue: from emergence to coexistence (doc 97). Checkpointed as an
+    exploratory functional and visual prototype. Its visual language is not approved (Study 98).* One targeted adjustment (seed 0, 12 h) and a live visual proof of concept (`?reach=nurse`).
+    - **Adjustment:** fewer, better-supported attempts:
+      - hold while the band yields;
+      - seed the place that lacks least, only to a newborn's share;
+      - give the rest as the pioneer's upkeep.
+    - **Results:**
+      - the tissue gathers enough to start a life (0.12–0.15 held), about a third of what carrying a pioneer to a
+        second birth needs (about 0.3);
+      - supported pioneers lived about 31 minutes against 26;
+      - no coexistence at the revived places; attempts were later and fewer.
+      - Coexistence appeared only at colony 0 (in both corrected C2 runs, not the tissue's own giving).
+    - **Visual:** C2 runs live in the page, exact to the headless run. Under a provisional interpretation, the store
+      fills the colony's remains (taut, bellied like a membrane holding air), and they slacken as the store is given.
+    - **Next (needs your decision):**
+      - accept successive emergence at abandoned places, or give the tissue a renewable source;
+      - review the visual.
+    - **Open, for future investigation (not pursued in Study 98):** under C2, in both corrected runs:
+      - colony 0 rose from 14% to 74% occupied, with 205 minutes of two or more living, although its own tissue gave
+        almost nothing;
+      - colony 6 fell from 98% to 48–58%.
+
+      The cause is unknown. One suspect: the establishment check counts matter up to 1.6 m from a rim place, inside
+      the tissue's gathering band. Resolve this before any adoption of C2.
 - [ ] **C07 — Long-term spatial evolution.** Continues C02 (doc 75): the Habitat's spatial character over many
   generations, once C04 and C05 keep life and history going. Needs multi-day runs (drift, contour retirement).
 - [ ] **C08 — Historical visitor experience.** How a visitor reads a place's past in ordinary exploration, at walking
