@@ -1568,6 +1568,18 @@ Performance, reproducibility and simulation integrity are considered throughout.
     - **Finding:** Study 97's foreground "rod" also appears without the collective body. It is probably native drawing
       of the pioneer's shed (unverified).
     - **Next (needs your decision):** whether the direction holds; if so, one pass on the nursery relationship.
+  - *2026-12-05: C06, Study 98B, growth and giving (doc 98, part B). Checkpointed as an exploratory prototype, not an
+    approved visual direction. Reviewed: the dissolution is worth keeping, but the forms are too complicated
+    (Study 98C).*
+    - **Video:** one continuous 36 s video, clean and labelled, in `docs/presentation/previews/`.
+    - **Construction:**
+      - growth: lobed, pleated patches grow from five places at the arch's foot;
+      - giving: they recede, and the patch nearest the newcomer folds over it as a hood;
+      - the newcomer: simulated, forming during giving.
+    - **Results:**
+      - growth and loss read in motion, and the spatial relationship is continuous;
+      - the base is still smoky where folds overlap;
+      - the hood is faint beyond about 3 m.
 - [ ] **C07 — Long-term spatial evolution.** Continues C02 (doc 75): the Habitat's spatial character over many
   generations, once C04 and C05 keep life and history going. Needs multi-day runs (drift, contour retirement).
 - [ ] **C08 — Historical visitor experience.** How a visitor reads a place's past in ordinary exploration, at walking

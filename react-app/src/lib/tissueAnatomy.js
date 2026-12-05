@@ -53,7 +53,30 @@ export const ANATOMY = {
   band: 0.08,
 }
 
-export function installAnatomy() {
+// Study 98B (docs/98, part B): growth from a few places along the arch's foot, in tissue of its own morphology (lobed,
+// pleated patches whose rims lift from the sheet as they mature), and giving toward the newcomer (the others recede and
+// flatten; the patch nearest the emergence site peels from the arch and folds over it as a hood).
+const GROW = {
+  places: 5,
+  apart: 0.85,
+  // each patch's full reach (m) and when it begins, as the tissue fills (0..1): nearest the site is the second to begin
+  reach: [1.3, 1.7, 1.5, 1.4, 1.2],
+  onset: [0.12, 0.0, 0.28, 0.42, 0.56],
+  lift: 0.2,
+  pleats: 9,
+  pleat: 0.075,
+  // the nursery: a dome of this radius from the nursery's place over the newcomer (0.6 m tall), open at the front
+  hood: 0.75,
+  hoodPleat: 0.15,
+}
+const clamp01 = (x) => Math.min(1, Math.max(0, x))
+const ease = (x) => {
+  const t = clamp01(x)
+  return t * t * (3 - 2 * t)
+}
+const smooth = (a, b, x) => ease((x - a) / (b - a))
+
+export function installAnatomy(version = '1') {
   let pre = null
   let meshes = []
 
@@ -119,8 +142,8 @@ export function installAnatomy() {
   }
 
   // A lamina: the structure's triangles where s > 0, clipped smoothly at s = 0, displaced by D, edged near s = 0.
-  function build(s, D, layerShift = 0) {
-    const { n, attrs, index } = pre
+  function build(s, D, layerShift = 0, index = pre.index) {
+    const { n, attrs } = pre
     const ei = []
     const ej = []
     const et = []
@@ -181,7 +204,8 @@ export function installAnatomy() {
       }
       // (Its fronts and openings are film edges: the material's own edge light.)
       if (name === 'aEdge') {
-        for (let i = 0; i < n; i++) o[i] = Math.min(o[i], Math.max(0, Math.min(1, s[i] / ANATOMY.band)))
+        const band = version === 'b' ? 0.13 : ANATOMY.band
+        for (let i = 0; i < n; i++) o[i] = Math.min(o[i], Math.max(0, Math.min(1, s[i] / band)))
         for (let e = 0; e < m; e++) o[n + e] = 0
       }
       // (Plain film: the structure's cores and cell rims stay its own, and each layer's surface pattern is its own.)
@@ -259,6 +283,210 @@ export function installAnatomy() {
     return build(s, D, 7)
   }
 
+  // (98B) The layers' material: the arch's own, its uniforms shared (so they sway and shine with it), but its rooted
+  // fullness (EMBODY) much less: every layer added the arch's milky root again, and overlapping roots read as smoke. Its
+  // folds keep their density: the new tissue's presence is its own pleats, not more opacity.
+  function laminaMaterial() {
+    if (pre.mat) return pre.mat
+    const src = pre.src.material
+    const m = src.clone()
+    m.uniforms = { ...src.uniforms }
+    if (src.uniforms.uEmbody) {
+      const e = src.uniforms.uEmbody.value.clone()
+      e.y *= 0.3
+      e.z *= 0.45
+      e.w *= 0.5
+      m.uniforms.uEmbody = { value: e }
+    }
+    // (Its rims lit as the native petals' are, edgeGlow 0.3 against the arch's 0.12: the new tissue is read by its lobed
+    // outline, as the native films are, not by more body.)
+    if (src.uniforms.uEdgeGlow) m.uniforms.uEdgeGlow = { value: Math.max(0.32, src.uniforms.uEdgeGlow.value) }
+    pre.mat = m
+    return m
+  }
+
+  // (98B) The places growth begins (along the arch's ground contact, nearest the site first) and, per place, each
+  // vertex's distance, its coordinates across (a) and up (b) the sheet there, its front's irregularity, and the
+  // triangles within reach.
+  function prepareB() {
+    if (!pre && !prepare()) return null
+    if (pre.b) return pre.b
+    const { n, h, dS } = pre
+    const P = pre.attrs.position.arr
+    const N = pre.attrs.normal.arr
+    const UV = pre.attrs.uv.arr
+    const cand = []
+    for (let i = 0; i < n; i++) if (h[i] < 0.06) cand.push(i)
+    cand.sort((a, b) => dS[a] - dS[b])
+    const at = []
+    for (const i of cand) {
+      if (at.length >= GROW.places) break
+      if (at.every((j) => Math.hypot(P[3 * i] - P[3 * j], P[3 * i + 1] - P[3 * j + 1], P[3 * i + 2] - P[3 * j + 2]) >= GROW.apart)) at.push(i)
+    }
+    const idx = pre.index
+    const [sx, sz] = ANATOMY.site
+    const patches = at.map((c, j) => {
+      const [cx, cy, cz] = [P[3 * c], P[3 * c + 1], P[3 * c + 2]]
+      const [nx, ny, nz] = [N[3 * c], N[3 * c + 1], N[3 * c + 2]]
+      // (Its frame: across the sheet (t) and along it (b). Where the sheet lies flat on the ground (its normal vertical,
+      // as at the arch's foot here), "up × normal" vanishes: across is then taken square to the way to the site.)
+      let [rx, ry, rz] = [0, 1, 0]
+      if (Math.abs(ny) > 0.9) {
+        const ql = Math.hypot(sx - cx, sz - cz) || 1
+        ;[rx, ry, rz] = [(sx - cx) / ql, 0, (sz - cz) / ql]
+      }
+      let t = [ry * nz - rz * ny, rz * nx - rx * nz, rx * ny - ry * nx]
+      const tl = Math.hypot(...t) || 1
+      t = t.map((v) => v / tl)
+      const b = [ny * t[2] - nz * t[1], nz * t[0] - nx * t[2], nx * t[1] - ny * t[0]]
+      const R = GROW.reach[j]
+      const d = new Float32Array(n).fill(1e9)
+      const a = new Float32Array(n)
+      const up = new Float32Array(n)
+      const lobe = new Float32Array(n)
+      for (let i = 0; i < n; i++) {
+        const dx = P[3 * i] - cx
+        const dy = P[3 * i + 1] - cy
+        const dz = P[3 * i + 2] - cz
+        const di = Math.hypot(dx, dy, dz)
+        if (di > R * 1.5) continue
+        d[i] = di
+        a[i] = dx * t[0] + dy * t[1] + dz * t[2]
+        up[i] = dx * b[0] + dy * b[1] + dz * b[2]
+        lobe[i] = fbm(UV[2 * i] * 1.4 + 3.1 * j, UV[2 * i + 1] * 1.4 - 1.7 * j) - 0.5
+      }
+      const tris = []
+      for (let q = 0; q < idx.length; q += 3) if (d[idx[q]] < R * 1.45 || d[idx[q + 1]] < R * 1.45 || d[idx[q + 2]] < R * 1.45) tris.push(idx[q], idx[q + 1], idx[q + 2])
+      return { c, R, d, a, up, lobe, tris: Uint32Array.from(tris), side: j === 0 || j % 2 === 0 ? pre.side : -pre.side }
+    })
+    pre.b = { patches }
+    return pre.b
+  }
+
+  function stageB(st) {
+    const B = prepareB()
+    if (!B) return { error: 'no structure' }
+    clear()
+    const g = st.grow ?? 0
+    const gv = st.give ?? 0
+    const { n } = pre
+    const P = pre.attrs.position.arr
+    const N = pre.attrs.normal.arr
+    const [sx, sz] = ANATOMY.site
+    const mat = laminaMaterial()
+    // (The hood's frame: from the nursery's place on the arch toward the emergence site.)
+    const c0 = B.patches[0].c
+    let ux = sx - P[3 * c0]
+    let uz = sz - P[3 * c0 + 2]
+    const ul = Math.hypot(ux, uz) || 1
+    ux /= ul
+    uz /= ul
+    const [wx, wz] = [-uz, ux]
+    const Cx = P[3 * c0] + ux * GROW.hood
+    const Cz = P[3 * c0 + 2] + uz * GROW.hood
+    // (The dome stands on the ground under the newcomer, its foot once it stands there, kept: the arch's foot lies
+    // lower, and a dome on it was buried.)
+    const l9 = window.__lives?.find((x) => x.colony.index === 9)
+    const nc = l9?.residents.find((r) => r.stage !== 'ended' && Math.hypot(r.desc.p[0] - sx, r.desc.p[2] - sz) < 0.6)
+    if (nc && pre.siteY == null) pre.siteY = nc.desc.p[1]
+    const Cy = pre.siteY ?? Math.max(P[3 * c0 + 1], P[3 * pre.near + 1])
+    B.patches.forEach((pt, j) => {
+      const nurse = j === 0
+      let R = pt.R * ease((g - GROW.onset[j]) / 0.45)
+      let m = ease((g - GROW.onset[j] - 0.08) / 0.5)
+      if (!nurse) {
+        // Giving: the others recede toward where they began, and flatten as they go.
+        const r = ease(gv * 1.35 - 0.08 * j)
+        R *= 1 - r
+        m *= 1 - r
+      }
+      if (R < 0.02) return
+      const s = new Float32Array(n).fill(-1)
+      const D = new Float32Array(3 * n)
+      for (let i = 0; i < n; i++) {
+        if (pt.d[i] > pt.R * 1.5) continue
+        const u = pt.d[i] / R
+        s[i] = R * (1 + 0.5 * pt.lobe[i]) - pt.d[i]
+        // Its own morphology: pleated from where it began, deeper toward its rim, which lifts from the sheet as it matures.
+        const th = Math.atan2(pt.up[i], pt.a[i])
+        const pleat = GROW.pleat * m * smooth(0.15, 1.0, u) * Math.sin(GROW.pleats * th + 1.3 * j)
+        const lift = pt.side * (0.012 + 0.01 * j + GROW.lift * Math.pow(Math.min(u, 1.2), 1.6) * m)
+        D[3 * i] = N[3 * i] * (lift + pleat)
+        D[3 * i + 1] = N[3 * i + 1] * (lift + pleat)
+        D[3 * i + 2] = N[3 * i + 2] * (lift + pleat)
+        if (nurse && gv > 0) {
+          // The nursery: laid over the emergence site as a dome open at the front, by its distance from where it began
+          // (over the top, from its place on the arch to the front) and its side (across), so nothing collapses.
+          const bb = clamp01(pt.d[i] / pt.R)
+          const la = Math.max(-1, Math.min(1, pt.a[i] / Math.max(pt.d[i], 1e-3)))
+          const phi = Math.PI * (1 - 0.86 * bb)
+          const psi = la * 0.42 * Math.PI * smooth(0, 0.35, bb)
+          // (Deeply pleated, as a bell: a smooth dome of this film, face-on, is all but invisible; its folds show it.)
+          const pl = GROW.hoodPleat * smooth(0.12, 0.7, bb) * Math.sin(GROW.pleats * th)
+          const r = GROW.hood + pl
+          const [ex, ey, ez] = [Math.cos(psi) * Math.cos(phi), Math.cos(psi) * Math.sin(phi), Math.sin(psi)]
+          const hx = Cx + r * (ex * ux + ez * wx)
+          const hy = Cy + r * ey
+          const hz = Cz + r * (ex * uz + ez * wz)
+          const w = ease((gv - 0.15 * bb) / 0.75)
+          D[3 * i] += w * (hx - P[3 * i] - D[3 * i])
+          D[3 * i + 1] += w * (hy - P[3 * i + 1] - D[3 * i + 1])
+          D[3 * i + 2] += w * (hz - P[3 * i + 2] - D[3 * i + 2])
+        }
+      }
+      const geo = build(s, D, j + 1, pt.tris)
+      if (!geo) return
+      // (Its own folds shade as folds: normals from its own surface, turned as the arch's are.)
+      geo.computeVertexNormals()
+      const nn = geo.attributes.normal.array
+      let agree = 0
+      for (let i = 0; i < n; i += 7) if (s[i] > 0) agree += nn[3 * i] * N[3 * i] + nn[3 * i + 1] * N[3 * i + 1] + nn[3 * i + 2] * N[3 * i + 2]
+      if (agree < 0) for (let i = 0; i < nn.length; i++) nn[i] = -nn[i]
+      // (The new tissue has at least the arch's typical body (its mean aLook.z is 0.18), not the near-bare film of the
+      // foot it was cut from: grown tissue is not its host's thinnest part.)
+      {
+        const lk = geo.attributes.aLook.array
+        const floor = nurse ? 0.18 : 0.13
+        for (let i = 0; i < lk.length; i += 4) lk[i + 2] = Math.max(lk[i + 2], floor)
+      }
+      // (Diagnostic, st.dbg & 4: the geometry as a red wireframe.)
+      const mesh = new THREE.Mesh(geo, (st.dbg ?? 0) & 4 ? new THREE.MeshBasicMaterial({ color: 0xff3030, wireframe: true }) : mat)
+      mesh.userData.anatomy = true
+      mesh.renderOrder = pre.src.renderOrder
+      pre.src.parent.add(mesh)
+      meshes.push(mesh)
+    })
+    const newcomer = l9?.residents.filter((r) => r.stage !== 'ended' && Math.hypot(r.desc.p[0] - sx, r.desc.p[2] - sz) < 0.6).map((r) => ({ id: r.id, stage: r.stage, h: +(r.desc.height ?? 0).toFixed(2), p: r.desc.p.map((v) => +v.toFixed(2)) }))
+    // (Where each patch is drawn: its drawn triangles' bounds.)
+    const bounds = meshes.map((m) => {
+      const ix = m.geometry.index.array
+      const q = m.geometry.attributes.position.array
+      const lo = [1e9, 1e9, 1e9]
+      const hi = [-1e9, -1e9, -1e9]
+      for (let k = 0; k < ix.length; k++) for (let c = 0; c < 3; c++) {
+        lo[c] = Math.min(lo[c], q[3 * ix[k] + c])
+        hi[c] = Math.max(hi[c], q[3 * ix[k] + c])
+      }
+      return [...lo, ...hi].map((v) => +v.toFixed(2))
+    })
+    // (Diagnostic: the nursery patch's coordinates, across (a / d) and from where it began (d / R).)
+    const p0 = B.patches[0]
+    let laLo = 9
+    let laHi = -9
+    let dHi = 0
+    let kept = 0
+    for (let i = 0; i < n; i++) {
+      if (p0.d[i] > p0.R * (1 + 0.25)) continue
+      kept++
+      const la = p0.a[i] / Math.max(p0.d[i], 1e-3)
+      laLo = Math.min(laLo, la)
+      laHi = Math.max(laHi, la)
+      dHi = Math.max(dHi, p0.d[i])
+    }
+    const nucleusNormal = [N[3 * c0], N[3 * c0 + 1], N[3 * c0 + 2]].map((v) => +v.toFixed(3))
+    return { patches: meshes.length, places: B.patches.map((p) => +pre.dS[p.c].toFixed(2)), newcomer, groundAtSite: Cy, archFootY: +P[3 * c0 + 1].toFixed(2), bounds, nursery: { kept, la: [+laLo.toFixed(3), +laHi.toFixed(3)], dHi: +dHi.toFixed(2), nucleusNormal, u: [+ux.toFixed(3), +uz.toFixed(3)] } }
+  }
+
   function clear() {
     for (const m of meshes) {
       m.parent?.remove(m)
@@ -268,6 +496,7 @@ export function installAnatomy() {
   }
 
   function stage(st = {}) {
+    if (version === 'b') return stageB(st)
     if (!pre && !prepare()) return { error: 'no structure' }
     clear()
     const geos = []
@@ -309,6 +538,9 @@ export function installAnatomy() {
       close: { p: from(2.3, 0.85, 0.35), at: at(0.75) },
       mid: { p: from(3.6, 1.1, 0.3), at: at(0.95) },
       visitor: { p: from(5.2, 1.25, 0.25), at: at(1.0) },
+      // (98B) The film: as the mid view (from the arch's centre through the emergence site), closer and lower, so the
+      // newcomer and the arch's growth near it fill the frame below the arch's crown.
+      film: { p: from(2.9, 0.95, 0.3), at: at(0.7) },
       // (Framed on the newcomer: the emergence site, the arch's foot behind it.)
       site: { p: [sx + (dx * Math.cos(0.5) - dz * Math.sin(0.5)) * 1.5, gy + 0.55, sz + (dz * Math.cos(0.5) + dx * Math.sin(0.5)) * 1.5], at: [sx - dx * 0.3, gy + 0.3, sz - dz * 0.3] },
     }

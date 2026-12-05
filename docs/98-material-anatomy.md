@@ -115,3 +115,80 @@ should wait until the states are approved.
 - **Checks:** build and lint passed, and no shader or console errors appeared in any capture.
 - **Cleanup:** the preview server and headless browsers were stopped and verified gone. The development server was
   left as it was.
+
+## Study 98B: growth and giving (2026-12-05; checkpointed as an exploratory prototype, not an approved visual direction)
+
+**Review of Study 98.** The layers were perceptible and at home in the Habitat, but they read as ghost images or a
+more complex material, not as accumulated matter. Study 98B asks for four things:
+- new tissue more distinct from the sheet it grows on;
+- growth spreading from particular places;
+- giving that visibly relates the arch's loss to the newcomer;
+- one continuous video of the whole process.
+
+### Construction (`?anatomy=b`, the same module)
+
+- **Growth from places.** Five places along the arch's foot, nearest the emergence site (0.9–1.8 m from it), begin in
+  turn. From each, a patch spreads over the arch to 1.2–1.7 m, its front lobed. Partly accumulated, there are two or
+  three young, flat patches; fully accumulated, five mature ones.
+- **Its own morphology.** Each patch is pleated from where it began, with nine folds deepening toward its rim. Its
+  rim lifts up to 0.2 m from the arch as it matures. Its normals are its own, so the folds shade as folds.
+- **Milk and bands.**
+  - Lobed fronts replace the horizontal bands.
+  - The layers' rooted milkiness is cut to 30% and their folded fullness to 45%.
+  - Their rims are lit as the native petals' are (edge light 0.32, against the arch's 0.1).
+  - They have at least the arch's typical body, since they were cut from its near-bare foot.
+- **Giving.** The other patches recede toward where they began, and flatten. The patch nearest the newcomer leaves the
+  arch and folds over the emergence site as a pleated hood: a dome 0.75 m in radius, open at the front. Its parts
+  nearest the arch move first.
+- **The newcomer is the simulation's.** During giving the world steps from 6:30:50 to 6:35. Pioneer #7 forms under
+  the hood: born at 6:31:17, standing by 6:34:30.
+
+**Found on the way, and fixed:**
+- **A buried dome.** The dome first stood on the arch's foot, 0.18 m below the ground at the site.
+- **A collapsed dome.** Where the arch's band lies on the ground its normal is vertical, so the nursery's frame
+  vanished and the dome collapsed to an arc.
+- **A half-risen newcomer.** The newcomer's own rise follows the drawing clock, so at half speed it was still half
+  risen at the end. The clock now returns to real speed when giving begins.
+- **The pale petals at the site.** Before 6:31 they are lifecycle drawing (probably earlier remains), not
+  architecture, and the newcomer replaces them.
+
+### The video
+
+- Clean: `docs/presentation/previews/s98b_technical_colony9-tissue-growth-and-giving_staged-36s.mp4`
+- Labelled: `docs/presentation/previews/s98b_technical_colony9-tissue-growth-and-giving_staged-36s_labelled.mp4`
+- Study 98's clip, now alongside: `docs/presentation/previews/s98_technical_colony9-arch-giving_staged-13s.mp4`
+
+| s | | world |
+|---|---|---|
+| 0–3.5 | depleted | 6:30, held |
+| 3.5–16 | accumulation | held |
+| 16–20 | accumulated | held |
+| 20–30 | giving; the newcomer forms under the hood | simulated, 6:30:50–6:35 |
+| 30–36 | nursery | 6:35–6:35:20 |
+
+- **Camera:** one, fixed, 2.9 m out on the emergence site's side of the arch (Study 98's mid direction), eye 0.95 m.
+- **Ambient motion:** sway and breathing run at half speed until 19 s, reaching real speed by 21 s.
+
+![The video at 2, 10, 18, 24, 28 and 36 s](images/c06-s98b-sequence.jpg)
+
+### Assessment
+
+**Strengths:**
+- **Growth reads in motion.** Lobed, lit fronts appear at the foot and spread up the band. Full accumulation is
+  visibly more tissue, folded, not a copy of the sheet.
+- **Giving reads as loss.** The patches draw back to where they began, and the arch returns to one sheet.
+- **The relationship is spatial and continuous.** The same tissue leaves the arch and stands over the newcomer.
+
+**Weaknesses:**
+- **Smoke at the fullest base.** Where the folds overlap, the base still forms smoky whorls.
+- **A faint hood.** It is a translucent veil: it reads at 3 m, probably only faintly at visitor height (not checked
+  in this version). Its pleated crest can look jelly-like.
+- **A small newcomer.** It still resembles its predecessor's remains, and is marked mainly by the hood.
+- **Narrow scope.** One camera and one structure.
+
+**Process:**
+- **Captures:**
+  - three still tests, about 210 s each;
+  - four isolated tests, about 15 s each;
+  - two video renders of 1,080 frames, about 275 s each.
+- **Wall clock:** about 40 minutes.

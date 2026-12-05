@@ -1117,8 +1117,8 @@ if (COLLECTIVE_ASKED) enableCollective()
 // (lib/c2page.js), live in this world, from arrival on. Off unless asked.
 const REACH_ASKED = QUERY.get('reach')
 // docs/98 (C06, Study 98, research only): `?anatomy=1` stages a material anatomy for colony 9's great arch
-// (lib/tissueAnatomy.js, window.__anatomy). Nothing unless asked.
-if (QUERY.get('anatomy')) installAnatomy()
+// (lib/tissueAnatomy.js, window.__anatomy); `?anatomy=b`, Study 98B's growth and giving. Nothing unless asked.
+if (QUERY.get('anatomy')) installAnatomy(QUERY.get('anatomy'))
 // (Accreted Habitat review, docs/66: `?speed=` runs the simulation that many times faster after arrival; shown in a
 // corner with the simulation's time, as is `?at=` when given. Off unless asked.)
 const SPEED = Math.max(0, Number(QUERY.get('speed')) || 0)

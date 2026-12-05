@@ -631,7 +631,14 @@ if (MODE === 'c98') {
 if (MODE === 'c98motion') {
   // docs/98: a staged transition at a readable pace. One camera (VIEW), the simulation held at MINUTE, the drawing clock
   // in real time (1/30 s a frame); KEYS (JSON): [{ f, state }], the state interpolated linearly between keys.
-  const KEYS = JSON.parse(process.env.KEYS), N = KEYS[KEYS.length - 1].f + 1, VIEW = process.env.VIEW ?? 'mid'
+  // (98B) A key's `world` (s): the simulation stepped to it, linearly between keys that give one; TICK: the drawing clock's
+  // step a frame (1/60: the ambient motion at half speed).
+  const KEYS = JSON.parse(process.env.KEYS), N = KEYS[KEYS.length - 1].f + 1, VIEW = process.env.VIEW ?? 'mid', TICK = +(process.env.TICK ?? 1 / 30)
+  const WK = KEYS.filter((k) => k.world != null)
+  // (A key's `tick`: the drawing clock's step a frame there, linearly between keys that give one.)
+  const TK = KEYS.filter((k) => k.tick != null)
+  const tickAt = (f) => { if (!TK.length) return TICK; if (f <= TK[0].f) return TK[0].tick; for (let k = 0; k + 1 < TK.length; k++) if (f <= TK[k + 1].f) return TK[k].tick + ((f - TK[k].f) / Math.max(1, TK[k + 1].f - TK[k].f)) * (TK[k + 1].tick - TK[k].tick); return TK[TK.length - 1].tick }
+  const worldAt = (f) => { if (!WK.length) return null; if (f <= WK[0].f) return WK[0].world; for (let k = 0; k + 1 < WK.length; k++) if (f <= WK[k + 1].f) return WK[k].world + ((f - WK[k].f) / Math.max(1, WK[k + 1].f - WK[k].f)) * (WK[k + 1].world - WK[k].world); return WK[WK.length - 1].world }
   const at = (f) => { let k = 0; while (k < KEYS.length - 2 && KEYS[k + 1].f <= f) k++; const a = KEYS[k], b = KEYS[k + 1]; const t = Math.min(1, Math.max(0, (f - a.f) / Math.max(1, b.f - a.f))); const u = t * t * (3 - 2 * t); const o = {}; for (const key of new Set([...Object.keys(a.state), ...Object.keys(b.state)])) o[key] = (a.state[key] ?? 0) + u * ((b.state[key] ?? 0) - (a.state[key] ?? 0)); return o }
   await stepTo(+process.env.MINUTE * 60)
   await ev(`(window.__anatomy.stage(${JSON.stringify(at(0))}), true)`)
@@ -646,13 +653,15 @@ if (MODE === 'c98motion') {
       R(scene, cm); if (take) { window.__capURL = gl.domElement.toDataURL('image/jpeg', 0.93); window.__capNext = false } }
     return true })()`)
   for (let f = 0; f < N; f++) {
+    const tw = worldAt(f)
+    if (tw != null) { const now = await ev('window.__now()'); if (tw - now > 0.01) await ev(`(window.__step(${(tw - now).toFixed(3)}), true)`) }
     await ev(`(window.__anatomy.stage(${JSON.stringify(at(f))}), true)`)
-    await ev(`(window.__cam = Object.assign(window.__aim(${JSON.stringify(cam.p)}, ${JSON.stringify(cam.at)}), { fov: 0 }), window.__capURL = null, window.__capNext = true, window.__tick(1 / 30), true)`)
+    await ev(`(window.__cam = Object.assign(window.__aim(${JSON.stringify(cam.p)}, ${JSON.stringify(cam.at)}), { fov: 0 }), window.__capURL = null, window.__capNext = true, window.__tick(${tickAt(f).toFixed(5)}), true)`)
     let got = null
     for (let k = 0; k < 20 && !got; k++) { await ev('window.__frames(1)'); got = await ev('window.__capURL') }
     if (!got) throw new Error('no frame captured at ' + f)
     writeFileSync(`${OUT}/f_${String(f).padStart(4, '0')}.jpg`, Buffer.from(got.split(',')[1], 'base64'))
-    if (f % 120 === 0) log({ motion: f, state: at(f) })
+    if (f % 120 === 0) log({ motion: f, state: at(f), world: await ev('window.__now()') })
   }
   log({ motion: 'done', frames: N, view: VIEW, minute: +process.env.MINUTE })
 }
