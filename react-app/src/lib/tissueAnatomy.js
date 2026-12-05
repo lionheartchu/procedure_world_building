@@ -120,6 +120,45 @@ const CLAY = new THREE.ShaderMaterial({
     }`,
 })
 
+// Study 100 (docs/100): a morphological library of continuous temporary tissue, `?anatomy=L` (isolated studies, clay).
+// Three families, each one continuous surface shaped by large-scale differential growth (Study 28K: a source, an age
+// gradient, folds only from growth; after foliose lichens, kelp blades, Venus' girdle and Floraform, restrained to a
+// few broad waves): an excess of length along a margin (e) becomes n broad waves of amplitude (ℓ / πn)·√e.
+//   extension  from a line on its parent's surface, continuing it, then peeling away from it;
+//   mantle     over the ground from an attached core, its lobes free and lifting unequally;
+//   ribbon     a band along a curve between two anchors, twisting and varying in width.
+// Growth runs from what is attached outward; dissolution takes the youngest first (free margins; the ribbon's apex).
+const GHOST = new THREE.ShaderMaterial({
+  side: THREE.DoubleSide,
+  transparent: true,
+  depthWrite: false,
+  vertexShader: `varying vec3 vN; varying vec3 vW;
+    void main() { vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+  fragmentShader: `varying vec3 vN; varying vec3 vW;
+    void main() {
+      vec3 n = normalize(vN); vec3 v = normalize(cameraPosition - vW);
+      float rim = pow(1.0 - abs(dot(n, v)), 2.0);
+      gl_FragColor = vec4(vec3(0.62, 0.6, 0.7), 0.06 + 0.22 * rim);
+    }`,
+})
+export const LIBRARY = {
+  extension: [
+    { name: 'broad lip', att: 1.6, len: 1.3, peel: 1.1, n: 2, e: 0.18, hug: 0.3, skew: 0.4 },
+    { name: 'long flange', att: 2.2, len: 1.0, peel: 0.7, n: 3, e: 0.22, hug: 0.5, skew: 0.0 },
+    { name: 'separating lobe', att: 1.2, len: 1.8, peel: 1.5, n: 1.5, e: 0.1, hug: 0.15, skew: 0.8 },
+  ],
+  mantle: [
+    { name: 'one lifted side', R: 1.6, lobes: [[3, 0.18, 0.4], [2, 0.1, 1.7]], att: 0.45, H: 0.5, lift: 0.0, n: 3, e: 0.12, asym: 0.2 },
+    { name: 'two raised lobes', R: 2.0, lobes: [[5, 0.14, 2.2], [3, 0.12, 0.9]], att: 0.3, H: 0.7, lift: 2.3, n: 4, e: 0.08, asym: 0.0 },
+    { name: 'rolling saddle', R: 1.3, lobes: [[2, 0.12, 0.3]], att: 0.55, H: 0.35, lift: 1.1, n: 2, e: 0.15, asym: 0.5 },
+  ],
+  ribbon: [
+    { name: 'high loop, half twist', len: 2.6, H: 1.6, side: 0.6, k: 1, twist: Math.PI, w: [0.12, 0.38, 0.06] },
+    { name: 'low S, full twist', len: 3.2, H: 0.7, side: 1.0, k: 1, twist: 2 * Math.PI, w: [0.18, 0.18, 0.04] },
+    { name: 'from the arch, flaring', len: 2.2, H: 0.6, side: 0.5, k: 0.5, twist: 1.5 * Math.PI, w: [0.08, 0.5, 0.0], fromArch: true },
+  ],
+}
+
 export function installAnatomy(version = '1') {
   let pre = null
   let meshes = []
@@ -535,7 +574,9 @@ export function installAnatomy(version = '1') {
   function clear() {
     for (const m of meshes) {
       m.parent?.remove(m)
-      m.traverse?.((o) => o.geometry?.dispose())
+      m.traverse?.((o) => {
+        if (!o.userData.shared) o.geometry?.dispose()
+      })
     }
     meshes = []
   }
@@ -543,6 +584,21 @@ export function installAnatomy(version = '1') {
   // (99B) Everything but the generated tissue hidden; a neutral ground colour; no fog.
   function isolate(on = true) {
     const scene = window.__habitat.scene
+    // (Enforced just before every render: the frame loop restores the fog, the sky and some meshes between frames.)
+    if (on) {
+      const bg = new THREE.Color(0xdedbe4)
+      scene.onBeforeRender = () => {
+        if (!diag.iso) return
+        scene.background = bg
+        scene.fog = null
+        scene.traverse((o) => {
+          if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && !o.userData.anatomy && o.visible) {
+            diag.saved?.vis.push([o, true])
+            o.visible = false
+          }
+        })
+      }
+    } else scene.onBeforeRender = () => {}
     if (on && !diag.saved) {
       diag.saved = { bg: scene.background, fog: scene.fog, vis: [] }
       scene.traverse((o) => {
@@ -969,7 +1025,262 @@ export function installAnatomy(version = '1') {
     return { organ: meshes.length, form: pre.g ? { L: +pre.g.L.toFixed(2), W: +pre.g.W.toFixed(2), head: pre.g.head.map((v) => +v.toFixed(2)) } : null }
   }
 
+  // (100) The library's frame: the ground, the way out (from the arch's centre through the site), the attachment beside
+  // the site, and the arch's surface beside it 0.7–1.0 m up (where an extension leaves it).
+  function libFrame() {
+    if (!prepareC()) return null
+    if (pre.L) return pre.L
+    const P = pre.attrs.position.arr
+    const [sx, sz] = ANATOMY.site
+    const ground = 0.41
+    let [ox, oz] = [sx - pre.cx, sz - pre.cz]
+    const ol = Math.hypot(ox, oz) || 1
+    ox /= ol
+    oz /= ol
+    let a2 = -1
+    let best = 1e9
+    for (let i = 0; i < pre.n; i++) {
+      const y = P[3 * i + 1] - ground
+      if (y < 0.7 || y > 1.0) continue
+      const d = Math.hypot(P[3 * i] - sx, P[3 * i + 2] - sz)
+      if (d < best) {
+        best = d
+        a2 = i
+      }
+    }
+    pre.L = { ground, o: [ox, oz], A: [P[3 * pre.near], P[3 * pre.near + 1], P[3 * pre.near + 2]], a2 }
+    return pre.L
+  }
+
+  // A sheet from a grid of positions (rows j along, columns i across), kept where s > 0, in the film layout.
+  function gridSheet(NU, NV, pos, s, anchor) {
+    const n = (NU + 1) * (NV + 1)
+    const uv = new Float32Array(2 * n)
+    const look = new Float32Array(4 * n)
+    const edge = new Float32Array(n).fill(1)
+    const sway = new Float32Array(n)
+    const anc = new Float32Array(3 * n)
+    for (let j = 0; j <= NV; j++)
+      for (let i = 0; i <= NU; i++) {
+        const k = j * (NU + 1) + i
+        uv[2 * k] = i / NU
+        uv[2 * k + 1] = j / NV
+        look[4 * k] = 0.5
+        look[4 * k + 2] = 0.18
+        sway[k] = 0.02
+        anc.set(anchor, 3 * k)
+      }
+    const index = []
+    for (let j = 0; j < NV; j++)
+      for (let i = 0; i < NU; i++) {
+        const a = j * (NU + 1) + i
+        index.push(a, a + NU + 1, a + 1, a + 1, a + NU + 1, a + NU + 2)
+      }
+    return clipBuild({
+      position: { sz: 3, arr: pos }, normal: { sz: 3, arr: new Float32Array(3 * n) }, uv: { sz: 2, arr: uv },
+      aAnchor: { sz: 3, arr: anc }, aBirth: { sz: 2, arr: new Float32Array(2 * n) }, aLook: { sz: 4, arr: look },
+      aEdge: { sz: 1, arr: edge }, aSway: { sz: 1, arr: sway }, aCore: { sz: 1, arr: new Float32Array(n) },
+      aRim: { sz: 1, arr: new Float32Array(n).fill(0.5) }, aPath: { sz: 4, arr: new Float32Array(4 * n) }, aPathB: { sz: 2, arr: new Float32Array(2 * n) },
+    }, n, index, s)
+  }
+  const waveAmp = (len, n, e) => (len / (Math.PI * n)) * Math.sqrt(Math.max(0, e))
+
+  // Surface extension: from a line on the arch's surface (beside the site, 0.7–1.0 m up), continuing the surface up and
+  // out, then peeling away from it (rotating from the surface toward its normal); its free margin longer than its
+  // attachment, so it waves broadly. It is reabsorbed as it gives: its margin recedes and it lies back onto the arch.
+  function extension(V, g, gv) {
+    const F = libFrame()
+    const P = pre.attrs.position.arr
+    const N = pre.attrs.normal.arr
+    const c = F.a2
+    let n0 = [N[3 * c], N[3 * c + 1], N[3 * c + 2]]
+    if (n0[0] * F.o[0] + n0[2] * F.o[1] < 0) n0 = n0.map((x) => -x)
+    let T = [-n0[2], 0, n0[0]]
+    const tl = Math.hypot(T[0], T[2])
+    T = tl > 0.2 ? [T[0] / tl, 0, T[2] / tl] : [-F.o[1], 0, F.o[0]]
+    // (Its attachment: a straight line across the arch's surface there, in one frame (the surface's own direction and
+    // normal at its middle); projecting every point onto the arch's cellular shell carried its facets into the tissue.)
+    const K = 41
+    let U0 = [T[1] * n0[2] - T[2] * n0[1], T[2] * n0[0] - T[0] * n0[2], T[0] * n0[1] - T[1] * n0[0]]
+    const u0l = Math.hypot(...U0) || 1
+    U0 = U0.map((x) => x / u0l)
+    if (U0[1] + 0.5 * (U0[0] * F.o[0] + U0[2] * F.o[1]) < 0) U0 = U0.map((x) => -x)
+    const pts = []
+    const nrm = []
+    for (let k = 0; k < K; k++) {
+      const q = (k / (K - 1) - 0.5) * V.att
+      // (The line bows a little with the surface: its ends set back, as a margin attached across a curved body.)
+      const back = -0.12 * q * q
+      pts.push([P[3 * c] + T[0] * q + n0[0] * (0.02 + back), P[3 * c + 1] + n0[1] * (0.02 + back), P[3 * c + 2] + T[2] * q + n0[2] * (0.02 + back)])
+      nrm.push([...n0])
+    }
+    const NV = 60
+    const NU = K - 1
+    const pos = new Float32Array(3 * (NU + 1) * (NV + 1))
+    const s = new Float32Array((NU + 1) * (NV + 1))
+    const amp = waveAmp(V.att, V.n, V.e) * ease((g - 0.35) / 0.65)
+    const keep = 1 - 0.85 * ease(gv / 0.85)
+    for (let i = 0; i <= NU; i++) {
+      const sa = i / NU
+      const nn = nrm[i]
+      const nl = Math.hypot(...nn) || 1
+      const Nn = nn.map((x) => x / nl)
+      const U = U0
+      // (As a lichen's margin: it first runs on along its parent's surface (`hug`), then only its free part lifts, more
+      // toward one end; its outline longest toward that end too (`skew`).)
+      const Lm = V.len * Math.pow(Math.sin(Math.PI * Math.pow(sa, 1 + V.skew)), 0.7) * ease(g / 0.9)
+      const endLift = 0.55 + 0.45 * Math.sin(Math.PI * sa + V.skew * 1.2)
+      let p = [...pts[i]]
+      for (let j = 0; j <= NV; j++) {
+        const t = j / NV
+        const a = V.peel * endLift * Math.pow(smooth(V.hug, 1, t), 1.3) * ease((g - 0.15) / 0.85) * (1 - 0.7 * ease(gv))
+        const D = U.map((x, d) => x * Math.cos(a) + Nn[d] * Math.sin(a))
+        const Nd = Nn.map((x, d) => x * Math.cos(a) - U[d] * Math.sin(a))
+        const w = amp * t * t * Math.sin(2 * Math.PI * V.n * sa + 0.7)
+        const k = j * (NU + 1) + i
+        pos[3 * k] = p[0] + Nd[0] * w + Nn[0] * 0.01
+        pos[3 * k + 1] = Math.max(F.ground + 0.01, p[1] + Nd[1] * w)
+        pos[3 * k + 2] = p[2] + Nd[2] * w + Nn[2] * 0.01
+        s[k] = j === 0 ? 1e-3 : keep - t + 0.04 * (fbm(sa * 3.1, t * 2.3) - 0.5)
+        p = p.map((x, d) => x + D[d] * (Lm / NV))
+      }
+    }
+    return gridSheet(NU, NV, pos, s, pts[NU >> 1])
+  }
+
+  // Ground mantle: from an attached core on the ground beside the arch's foot, a continuous body of a few broad lobes;
+  // some lobes lift free, the others stay down; its margin grows longer than its body, so it waves broadly. Giving, its
+  // free margins recede toward the core and lower.
+  function mantle(V, g, gv) {
+    const F = libFrame()
+    const C0 = [F.A[0] + F.o[0] * 0.75, F.ground, F.A[2] + F.o[1] * 0.75]
+    const NR = 40
+    const NT = 120
+    const pos = new Float32Array(3 * (NT + 1) * (NR + 1))
+    const s = new Float32Array((NT + 1) * (NR + 1))
+    const th0 = Math.atan2(F.o[1], F.o[0])
+    const keep = 1 - (1 - V.att * 0.8) * ease(gv / 0.85)
+    for (let j = 0; j <= NR; j++) {
+      const r = j / NR
+      for (let i = 0; i <= NT; i++) {
+        const th = (i / NT) * 2 * Math.PI
+        let R = V.R * (1 + V.lobes.reduce((acc, [k, a, ph]) => acc + a * Math.cos(k * th + ph), 0)) * (1 + V.asym * Math.cos(th - th0))
+        R *= ease(g / 0.8)
+        const core = V.att * (1 + 0.25 * Math.cos(2 * th + 1.1))
+        const free = smooth(core, 1, r)
+        const lift = Math.pow(clamp01(0.5 + 0.5 * Math.cos(th - th0 - V.lift) + 0.25 * Math.cos(2 * th + 0.4)), 1.3)
+        const wave = waveAmp(2 * Math.PI * r * R, V.n, V.e * free * free) * Math.sin(V.n * th + 0.9)
+        const h = V.H * lift * Math.pow(free, 1.7) * ease((g - 0.4) / 0.6) * (1 - ease(gv)) + 0.5 * wave * ease((g - 0.5) / 0.5)
+        const k = i * (NR + 1) + j
+        pos[3 * k] = C0[0] + Math.cos(th) * r * R
+        pos[3 * k + 1] = F.ground + 0.015 + Math.max(0, h)
+        pos[3 * k + 2] = C0[2] + Math.sin(th) * r * R
+        s[k] = keep - r + 0.03 * (fbm(Math.cos(th) * 2 + 3, Math.sin(th) * 2 + r) - 0.5)
+      }
+    }
+    return gridSheet(NR, NT, pos, s, C0)
+  }
+
+  // Ribbon: a band along a smooth curve between two anchors (on the ground, or one on the arch's surface), rising, swaying
+  // sideways and twisting along its length, its width varying. It grows from its first anchor along its length; it
+  // gives from its apex outward, receding to its two anchors.
+  function ribbon(V, g, gv) {
+    const F = libFrame()
+    const P = pre.attrs.position.arr
+    const fw = [F.o[0], 0, F.o[1]]
+    const sd = [-F.o[1], 0, F.o[0]]
+    const start = V.fromArch ? [P[3 * F.a2], P[3 * F.a2 + 1], P[3 * F.a2 + 2]] : [F.A[0] + fw[0] * 0.2, F.ground + 0.01, F.A[2] + fw[2] * 0.2]
+    const NV = 160
+    const NU = 12
+    const curve = []
+    for (let j = 0; j <= NV; j++) {
+      const t = j / NV
+      const lift = V.fromArch ? (start[1] - F.ground) * (1 - t) : 0
+      curve.push([
+        start[0] + fw[0] * V.len * t + sd[0] * V.side * Math.sin(2 * Math.PI * V.k * t),
+        F.ground + 0.01 + lift + V.H * Math.pow(Math.sin(Math.PI * t), 0.8),
+        start[2] + fw[2] * V.len * t + sd[2] * V.side * Math.sin(2 * Math.PI * V.k * t),
+      ])
+    }
+    // Its frame carried along the curve without spin (parallel transport), then turned by its twist.
+    const pos = new Float32Array(3 * (NU + 1) * (NV + 1))
+    const s = new Float32Array((NU + 1) * (NV + 1))
+    let e = null
+    const reach = ease(g / 0.9)
+    const gap = 0.47 * ease(gv / 0.85)
+    for (let j = 0; j <= NV; j++) {
+      const t = j / NV
+      const a = curve[Math.max(0, j - 1)]
+      const b = curve[Math.min(NV, j + 1)]
+      let tg = b.map((x, d) => x - a[d])
+      const tl = Math.hypot(...tg) || 1
+      tg = tg.map((x) => x / tl)
+      // (It starts across the way it goes, level.)
+      if (!e) e = [sd[0], 0, sd[2]]
+      const dp = e[0] * tg[0] + e[1] * tg[1] + e[2] * tg[2]
+      e = e.map((x, d) => x - dp * tg[d])
+      const el = Math.hypot(...e) || 1
+      e = e.map((x) => x / el)
+      const bn = [tg[1] * e[2] - tg[2] * e[1], tg[2] * e[0] - tg[0] * e[2], tg[0] * e[1] - tg[1] * e[0]]
+      const tw = V.twist * t
+      const across = e.map((x, d) => x * Math.cos(tw) + bn[d] * Math.sin(tw))
+      const w = Math.max(0.04, V.w[0] + V.w[1] * Math.pow(Math.sin(Math.PI * t), 0.6) + V.w[2] * Math.sin(3 * Math.PI * t + 0.6))
+      for (let i = 0; i <= NU; i++) {
+        const u = (i / NU) * 2 - 1
+        const k = j * (NU + 1) + i
+        pos[3 * k] = curve[j][0] + across[0] * u * w
+        pos[3 * k + 1] = Math.max(F.ground + 0.01, curve[j][1] + across[1] * u * w)
+        pos[3 * k + 2] = curve[j][2] + across[2] * u * w
+        s[k] = Math.min(reach - t + 0.002, Math.abs(t - 0.5) - gap + 0.015 * (fbm(u * 2, t * 6) - 0.5))
+      }
+    }
+    return gridSheet(NU, NV, pos, s, start)
+  }
+
+  function stageL(st) {
+    const F = libFrame()
+    if (!F) return { error: 'no structure' }
+    clear()
+    const fam = st.family ?? 'mantle'
+    const V = LIBRARY[fam][st.v ?? 0]
+    const g = st.grow ?? 1
+    const gv = st.give ?? 0
+    const geo = g > 0 ? (fam === 'extension' ? extension(V, g, gv) : fam === 'ribbon' ? ribbon(V, g, gv) : mantle(V, g, gv)) : null
+    const scene = window.__habitat.scene
+    if (diag.iso) {
+      // (Kept isolated: the frame loop restores fog and the sky.)
+      scene.background = new THREE.Color(0xdedbe4)
+      scene.fog = null
+      scene.traverse((o) => {
+        if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && !o.userData.anatomy && o.visible) {
+          diag.saved?.vis.push([o, o.visible])
+          o.visible = false
+        }
+      })
+      if (st.ghost !== false) {
+        const gh = new THREE.Mesh(pre.src.geometry, GHOST)
+        gh.userData.anatomy = true
+        gh.userData.shared = true
+        pre.src.parent.add(gh)
+        meshes.push(gh)
+      }
+      const grid = new THREE.GridHelper(10, 10, 0x9a96a8, 0xc2bece)
+      grid.position.set(F.A[0], F.ground, F.A[2])
+      grid.userData.anatomy = true
+      pre.src.parent.add(grid)
+      meshes.push(grid)
+    }
+    if (geo) {
+      const mesh = new THREE.Mesh(geo, diag.iso ? CLAY : pre.src.material)
+      mesh.userData.anatomy = true
+      pre.src.parent.add(mesh)
+      meshes.push(mesh)
+    }
+    return { family: fam, v: st.v ?? 0, name: V.name, tris: geo ? geo.index.count / 3 : 0 }
+  }
+
   function stage(st = {}) {
+    if (version === 'L') return stageL(st)
     if (version === 'g') return stageG(st)
     if (version === 'c') return stageC(st)
     if (version === 'b') return stageB(st)
@@ -1041,6 +1352,16 @@ export function installAnatomy(version = '1') {
             const at = (x, y, z) => [A[0] + x, A[1] + y, A[2] + z]
             return {
               rv: { p: at(1.6, 4.4, 4.6), at: at(-0.5, 0.35, 1.1) },
+              // (100) The library's two views, the same for every form: a raised three-quarter, and a level side.
+              ...(() => {
+                const F = libFrame()
+                const [ox, oz] = F.o
+                const [sx2, sz2] = [-oz, ox]
+                return {
+                  L34: { p: at(ox * 4.4 + sx2 * 3.6, 2.6, oz * 4.4 + sz2 * 3.6), at: at(ox * 1.0, 0.5, oz * 1.0) },
+                  Lside: { p: at(ox * 1.1 - sx2 * 6.4, 0.85, oz * 1.1 - sz2 * 6.4), at: at(ox * 1.1, 0.6, oz * 1.1) },
+                }
+              })(),
               m1: { p: at(3.4, 1.9, 3.2), at: at(-0.6, 0.6, 1.2) },
               m2: { p: at(-4.2, 1.9, 2.6), at: at(-0.4, 0.6, 1.2) },
             }

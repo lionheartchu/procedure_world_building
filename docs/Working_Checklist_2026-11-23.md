@@ -1612,6 +1612,14 @@ Performance, reproducibility and simulation integrity are considered throughout.
       - clean: faint in the arch's own film;
       - tinted: distinguishable throughout;
       - isolated: the growth rule alone.
+  - *2026-12-05: C06, Study 100, morphological library: growing continuous tissues (doc 100). Checkpointed as a
+    preliminary geometry exploration; not visually approved, not to be integrated. Too elementary (Study 101).*
+    - **Families (`?anatomy=L`, clay):**
+      - surface extension: weakest, reads as fins;
+      - ground mantle: strongest, with an isolated animation;
+      - ribbon: elegant, distinct.
+    - **Next (needs your decision):** develop the mantle in the Habitat, or grow the extension from the arch's own
+      mesh.
 - [ ] **C07 — Long-term spatial evolution.** Continues C02 (doc 75): the Habitat's spatial character over many
   generations, once C04 and C05 keep life and history going. Needs multi-day runs (drift, contour retirement).
 - [ ] **C08 — Historical visitor experience.** How a visitor reads a place's past in ordinary exploration, at walking
