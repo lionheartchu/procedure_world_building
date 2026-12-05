@@ -1588,6 +1588,20 @@ Performance, reproducibility and simulation integrity are considered throughout.
       toward its root, where the newcomer forms. No hood.
     - **Camera:** chosen from still previews.
     - **Video:** one clean 36 s video in `docs/presentation/previews/`.
+  - *2026-12-05: C06, Study 99, ecological morphogenesis: a grammar for temporary tissue (doc 99). Checkpointed as an
+    exploratory morphology grammar. Reviewed: the direction is welcome, the low fan is of interest, but the forms are
+    hard to identify (Study 99B).*
+    - **Audit:** 98C's form was authored and posed for its camera.
+    - **Grammar (`?anatomy=g`), after Study 28K's growth grammar.** Inputs:
+      - the attachment on the parent;
+      - the gathered matter's direction, concentration, distance and amount;
+      - the release site.
+    - **Results:**
+      - colony 9's real field produces a rising blade;
+      - a staged dispersed field produces a low fan;
+      - a staged scarce field produces a small blade.
+    - **Motion preview:** attempted, not delivered. The visitor camera, chosen at an early world time, is crowded at
+      6:30.
 - [ ] **C07 — Long-term spatial evolution.** Continues C02 (doc 75): the Habitat's spatial character over many
   generations, once C04 and C05 keep life and history going. Needs multi-day runs (drift, contour retirement).
 - [ ] **C08 — Historical visitor experience.** How a visitor reads a place's past in ordinary exploration, at walking

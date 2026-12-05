@@ -87,6 +87,22 @@ const smooth = (a, b, x) => ease((x - a) / (b - a))
 // margins rolled: this film shows where it grazes the eye, not where it faces it.)
 const ORGAN = { length: 3.0, width: 0.6, cup: 0.2, roll: 0.2, twist: 1.0, yaw: 0.2, turn: -1.35, nu: 56, nv: 150, remnant: 0.18 }
 
+// Study 99 (docs/99): a small grammar for temporary tissue, `?anatomy=g`. One organ, its form set by where it is and
+// what it gathered, by the Habitat's own growth grammar (Study 28K: a source, a direction along a current, an age
+// gradient, folds only from growth):
+//   heading   it leaves its parent square to the parent's surface and turns toward where its matter came from, as
+//             much as that matter was concentrated (κ);
+//   extent    its area is the matter it holds (GRAMMAR.area per unit); concentrated matter draws it out long and narrow
+//             (a rising blade), dispersed matter keeps it short and broad, running low along the ground (a fan);
+//   reach     never further than its source lay;
+//   age       old (dense, anchored) at its attachment, young (thin, wide) at its tip;
+//   fold      one: its margins grow more than its middle, as much as it holds (a cupped, rolled blade);
+//   giving    it turns from its source to where it releases its matter, bows, and dissolves youngest first (from its
+//             tip), its oldest part remaining at its attachment, beside the release site.
+// Inputs per state: grow, give, and the source: dir (deg, from x toward z, at the attachment), kappa (0..1), M (held),
+// D (m, the source's mean distance). Authored: GRAMMAR's constants and profiles. Nothing is simulated here.
+const GRAMMAR = { area: 31, minLen: 0.5, nu: 52, nv: 150, remnant: 0.15 }
+
 export function installAnatomy(version = '1') {
   let pre = null
   let meshes = []
@@ -724,7 +740,153 @@ export function installAnatomy(version = '1') {
     return { organ: meshes.length, root: pre.c.root.map((v) => +v.toFixed(2)), ground: pre.siteY ?? null, bounds: bb, tris: meshes[0] ? meshes[0].geometry.index.count / 3 : 0 }
   }
 
+  // (99) The organ by the grammar.
+  function organG(st) {
+    prepareC()
+    const P = pre.attrs.position.arr
+    const N = pre.attrs.normal.arr
+    const r = pre.near
+    const [sx, sz] = ANATOMY.site
+    const g = st.grow ?? 0
+    const gv = st.give ?? 0
+    const kappa = st.kappa ?? 0.5
+    const M = st.M ?? 0.1
+    const D = st.D ?? 3
+    const unit = (x, z) => {
+      const l = Math.hypot(x, z) || 1
+      return [x / l, z / l]
+    }
+    // Its attachment: the parent's point nearest the release site; out of it, square to the parent's surface (away
+    // from the parent's body).
+    const A = [P[3 * r], P[3 * r + 1], P[3 * r + 2]]
+    let [nx, nz] = unit(N[3 * r], N[3 * r + 2])
+    if (nx * (A[0] - pre.cx) + nz * (A[2] - pre.cz) < 0) [nx, nz] = [-nx, -nz]
+    const src = [Math.cos((st.dir ?? 0) * Math.PI / 180), Math.sin((st.dir ?? 0) * Math.PI / 180)]
+    const rel = unit(sx - A[0], sz - A[2])
+    // Heading: from square to the parent toward the source, by kappa; giving, toward the release site.
+    const head0 = unit(nx * (1 - kappa) + src[0] * kappa, nz * (1 - kappa) + src[1] * kappa)
+    const head1 = unit(head0[0] + (rel[0] - head0[0]) * ease(gv / 0.8), head0[1] + (rel[1] - head0[1]) * ease(gv / 0.8))
+    // Extent: area from the matter held; concentrated is long and narrow, dispersed short and broad; never past its source.
+    const area = GRAMMAR.area * M
+    const elong = 1 + 4 * kappa
+    let L = Math.sqrt(area * elong)
+    L = Math.max(GRAMMAR.minLen, Math.min(L, 0.9 * D))
+    const Wfull = area / L
+    const Lg = L * (0.1 + 0.9 * ease(g / 0.9))
+    const W = (Wfull / 2) * ease((g - 0.08) / 0.7)
+    // Rise: a concentrated source raises a blade; a dispersed one keeps it low, along the ground first (as the
+    // Habitat's frills grow), then lifting a little.
+    const th0 = (0.3 + 1.05 * kappa) * (0.6 + 0.4 * ease(g / 0.6))
+    const th1 = -0.08 - 0.25 * kappa * ease(g)
+    const bow = ease(gv / 0.75)
+    // Its one fold, as much as it holds; its body from old (the attachment) to young (the tip).
+    const fullness = Math.min(1, M / 0.12)
+    const cupK = (0.05 + 0.13 * fullness) * ease((g - 0.3) / 0.7)
+    const rollK = 0.18 * fullness * ease((g - 0.35) / 0.65)
+    const fill = ease(g) * (1 - 0.6 * ease(gv))
+    const front = 1 - (1 - GRAMMAR.remnant) * ease((gv - 0.12) / 0.88)
+    const ground = pre.siteY ?? 0.41
+    const NU = GRAMMAR.nu
+    const NV = GRAMMAR.nv
+    const n = (NU + 1) * (NV + 1)
+    const spine = []
+    const frames = []
+    let [x, y, z] = [A[0] + nx * 0.03, A[1], A[2] + nz * 0.03]
+    for (let j = 0; j <= NV; j++) {
+      const v = j / NV
+      // (It leaves square to its parent and turns toward its heading over its first two-thirds.)
+      const tt = smooth(0, 0.65, v)
+      const h = unit(nx + (head1[0] - nx) * tt, nz + (head1[1] - nz) * tt)
+      const th = th0 + (th1 - th0) * Math.pow(v, 1.1) - bow * 0.6 * Math.pow(v, 1.3)
+      const t = [Math.cos(th) * h[0], Math.sin(th), Math.cos(th) * h[1]]
+      const sd = [-h[1], 0, h[0]]
+      const nrm = [t[1] * sd[2] - t[2] * sd[1], t[2] * sd[0] - t[0] * sd[2], t[0] * sd[1] - t[1] * sd[0]]
+      spine.push([x, Math.max(y, ground + 0.03), z])
+      frames.push({ sd, nrm })
+      x += t[0] * (Lg / NV)
+      y += t[1] * (Lg / NV)
+      z += t[2] * (Lg / NV)
+    }
+    const pos = new Float32Array(3 * n)
+    const uv = new Float32Array(2 * n)
+    const look = new Float32Array(4 * n)
+    const edge = new Float32Array(n)
+    const sway = new Float32Array(n)
+    const anchor = new Float32Array(3 * n)
+    const s = new Float32Array(n)
+    for (let j = 0; j <= NV; j++) {
+      const v = j / NV
+      // Its outline: a blade (widest near its middle) when concentrated, a fan (widest toward its young end) when not.
+      const blade = 0.15 + 0.85 * Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(v, 0.75))), 0.85)
+      const fan = (0.2 + 0.8 * Math.pow(smooth(0, 0.75, v), 0.6)) * (1 - 0.55 * smooth(0.82, 1, v))
+      const w = W * (fan + (blade - fan) * kappa)
+      const { sd, nrm } = frames[j]
+      for (let i = 0; i <= NU; i++) {
+        const u = (i / NU) * 2 - 1
+        const k = j * (NU + 1) + i
+        const off = (cupK * (u * u - 0.35) + rollK * Math.pow(smooth(0.55, 1, Math.abs(u)), 2)) * (w / 0.6)
+        const p = spine[j]
+        pos[3 * k] = p[0] + sd[0] * u * w + nrm[0] * off
+        pos[3 * k + 1] = Math.max(p[1] + nrm[1] * off, ground + 0.01)
+        pos[3 * k + 2] = p[2] + sd[2] * u * w + nrm[2] * off
+        uv[2 * k] = u * w
+        uv[2 * k + 1] = v * Lg
+        const sv = front - v + 0.09 * (fbm(u * 1.3 + 7.1, v * 2.2 + 1.3) - 0.5)
+        s[k] = j === 0 ? Math.max(sv, 1e-3) : sv
+        look[4 * k] = 0.5
+        look[4 * k + 2] = (0.05 + (0.21 - 0.06 * v) * fill) * (0.25 + 0.75 * smooth(0, 0.28, sv))
+        edge[k] = Math.min(1, Math.min(w * (1 - Math.abs(u)), (1 - v) * Lg) / 0.07)
+        sway[k] = 0.05 * v * v
+        anchor[3 * k] = A[0]
+        anchor[3 * k + 1] = A[1]
+        anchor[3 * k + 2] = A[2]
+      }
+    }
+    const index = []
+    for (let j = 0; j < NV; j++)
+      for (let i = 0; i < NU; i++) {
+        const a = j * (NU + 1) + i
+        index.push(a, a + NU + 1, a + 1, a + 1, a + NU + 1, a + NU + 2)
+      }
+    const attrs = {
+      position: { sz: 3, arr: pos },
+      normal: { sz: 3, arr: new Float32Array(3 * n) },
+      uv: { sz: 2, arr: uv },
+      aAnchor: { sz: 3, arr: anchor },
+      aBirth: { sz: 2, arr: new Float32Array(2 * n) },
+      aLook: { sz: 4, arr: look },
+      aEdge: { sz: 1, arr: edge },
+      aSway: { sz: 1, arr: sway },
+      aCore: { sz: 1, arr: new Float32Array(n) },
+      aRim: { sz: 1, arr: new Float32Array(n).fill(0.5) },
+      aPath: { sz: 4, arr: new Float32Array(4 * n) },
+      aPathB: { sz: 2, arr: new Float32Array(2 * n) },
+    }
+    const geo = clipBuild(attrs, n, index, s)
+    // (For the cameras: where its body lies, at full growth.)
+    pre.g = { A, mid: spine[Math.round(NV * 0.45)], head: head0, L, W: Wfull }
+    return geo
+  }
+
+  function stageG(st) {
+    if (!prepareC()) return { error: 'no structure' }
+    clear()
+    // (Its form is worked out even before it grows, so its cameras exist from the start.)
+    const geo = organG({ ...st, grow: Math.max(st.grow ?? 0, 1e-3) })
+    if ((st.grow ?? 0) > 0) {
+      if (geo) {
+        const mesh = new THREE.Mesh(geo, pre.src.material)
+        mesh.userData.anatomy = true
+        mesh.renderOrder = pre.src.renderOrder
+        pre.src.parent.add(mesh)
+        meshes.push(mesh)
+      }
+    }
+    return { organ: meshes.length, form: pre.g ? { L: +pre.g.L.toFixed(2), W: +pre.g.W.toFixed(2), head: pre.g.head.map((v) => +v.toFixed(2)) } : null }
+  }
+
   function stage(st = {}) {
+    if (version === 'g') return stageG(st)
     if (version === 'c') return stageC(st)
     if (version === 'b') return stageB(st)
     if (!pre && !prepare()) return { error: 'no structure' }
@@ -787,6 +949,18 @@ export function installAnatomy(version = '1') {
           k2: cam(dir(0.75, -0.65), 4.3, 1.15, -0.1),
           k5: cam(dir(0.5, -0.87), 4.1, 0.95, -0.1),
           k10: cam(dir(1, -0.35), 3.6, -0.45, 0.3),
+          // (99) Visitor height (eye 1.6 m above the ground), 5 m from where the organ stands, to either side of it.
+          ...(() => {
+            if (!pre.g) return {}
+            const G = pre.g
+            const m = [G.A[0] + G.head[0] * 0.45 * G.L, G.A[2] + G.head[1] * 0.45 * G.L]
+            const gy = pre.siteY ?? 0.41
+            const v = (deg) => {
+              const a = Math.atan2(G.head[1], G.head[0]) + (deg * Math.PI) / 180
+              return { p: [m[0] + Math.cos(a) * 5, gy + 1.6, m[1] + Math.sin(a) * 5], at: [m[0], gy + 0.6, m[1]] }
+            }
+            return { v1: v(75), v2: v(-75) }
+          })(),
           k11: cam(dir(0.8, 0.6), 3.8, -0.3, 0.25),
         }
       })(),

@@ -617,7 +617,9 @@ if (MODE === 'c98') {
   const SH = JSON.parse(readFileSync(process.env.SHOTS, 'utf8'))
   for (const s of SH) {
     await stepTo(s.minute * 60)
-    const info = await ev(`window.__anatomy.stage(${JSON.stringify(s.state)})`)
+    // (The landmarks may still be building: wait for the structure, a few seconds at most.)
+    let info = await ev(`window.__anatomy.stage(${JSON.stringify(s.state)})`)
+    for (let k = 0; k < 40 && info?.error; k++) { await ev('window.__frames(15)'); info = await ev(`window.__anatomy.stage(${JSON.stringify(s.state)})`) }
     const cams = await ev('window.__anatomy.cams()')
     log({ shot: s.name, minute: s.minute, info })
     for (const vn of s.views) {
