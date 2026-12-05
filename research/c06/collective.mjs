@@ -29,7 +29,10 @@ const SAMPLE = +(process.env.SAMPLE ?? 10)
 const POT = +(process.env.POT ?? 10)
 const FLUSH = +(process.env.FLUSH ?? 240)
 const CP = new Set((process.env.CP ?? '0,360,720,1080,1440,2160,2880,4320').split(',').map(Number))
-const TAG = `s92_ahab12_s${SEED}`
+// Study 95 (docs/95): `C1` (JSON, with a `name`) installs C1, the collective body as a store (./c1store.mjs), from
+// arrival on; without it, this is Study 92's run exactly.
+const C1 = process.env.C1 ? JSON.parse(process.env.C1) : null
+const TAG = C1 ? `c1_${C1.name}_s${SEED}` : `s92_ahab12_s${SEED}`
 
 const { SPACES, LOOKS, withLook } = await import(SRC + '/lib/habitat.js')
 const { deriveWorld } = await import(SRC + '/lib/deriveWorld.js')
@@ -111,6 +114,38 @@ function build(asked) {
 const tBuild = Date.now()
 const { lives, world } = build(SP)
 const buildS = (Date.now() - tBuild) / 1000
+// (Study 95) C1 from arrival on: each colony's best establishment place (C03's criterion, as `potential` reads it).
+let c1 = null
+if (C1) {
+  const { DORMANCY } = await import(SRC + '/lib/lifecycle.js')
+  const place = (l) => {
+    const R = l.renew
+    const site = l.sites[0]
+    const c = site.colony
+    const H = site.anchor?.height ?? 2.5
+    const reach = c.radius + LIFECYCLE.margin
+    const d = {}
+    let best = null
+    for (let z = c.z - reach; z <= c.z + reach + 1e-9; z += 0.3)
+      for (let x = c.x - reach; x <= c.x + reach + 1e-9; x += 0.3) {
+        const rc = Math.hypot(x - c.x, z - c.z)
+        if (rc > reach) continue
+        if (l.sites.length > 1 && l.sites.some((o) => o !== site && Math.hypot(x - o.colony.x, z - o.colony.z) < rc)) continue
+        const [u, v] = world.toUV(x, z)
+        if (u < 0.02 || u > 0.98 || v < 0.02 || v > 0.98) continue
+        world.sample(u, v, d)
+        d.trace = l.liveTrace(u, v, d.trace)
+        if (bloomFits(d, l.protocol) < 0.2) continue
+        const need = LIFECYCLE.bodyPerHeight * Math.max(0.6, H * (0.48 + (0.2 - 0.48) * Math.min(1, rc / c.radius)))
+        const m = l.rawWithin(x, z, R.reach)
+        const score = m / (R.share * need) - 0.05 * rc
+        if (!best || score > best.score) best = { x, z, need, m, score }
+      }
+    return best
+  }
+  c1 = (await import('./c1store.mjs')).installC1(C1, { Lifecycle, DORMANCY, RENEW, place })
+  c1.attach(lives)
+}
 const COLS = lives.map((l) => l.colony)
 // Each lifecycle's own clock at arrival (they ran their own ages before it): its events on the common clock.
 const OFF = lives.map((l) => l.t)
@@ -188,7 +223,9 @@ function pools() {
   const contours = contourLabile + contourStable
   const residual = residue.colony + residue.colonyWater + residue.water + residue.open
   const transit = given - received + exported - imported
-  return { bodies, flight, residue, contourLabile, contourStable, lost: out, transit, total: bodies + flight + residual + contours + out + transit }
+  // (Study 95) What the colonies' collective tissue holds (C1); none without it.
+  const store = c1 ? c1.held(lives) : 0
+  return { bodies, flight, residue, contourLabile, contourStable, lost: out, transit, store, total: bodies + flight + residual + contours + out + transit + store }
 }
 const r5 = (v) => +v.toFixed(5)
 
@@ -254,7 +291,7 @@ function potential() {
 // Uptake by where it came from, from each resident's own account (`takenFrom`), as running totals: the residue of a
 // living resident (what the living shed: upkeep, films), of a dead one (its weathered remains, or what it shed while it
 // lived), another colony's ground (exchange), a contour directly, the tissue (a gift).
-const UPTAKE = { living: 0, dead: 0, abroad: 0, contour: 0, gift: 0, other: 0 }
+const UPTAKE = { living: 0, dead: 0, abroad: 0, contour: 0, gift: 0, store: 0, other: 0 }
 const OTHERKEYS = new Set()
 const seen = new Map()
 const stageOf = (l, id) => {
@@ -277,6 +314,7 @@ function tallyUptake() {
         if ((m = /^residue of colony (\d+) #(.+)$/.exec(k))) UPTAKE.abroad += dv
         else if (/^contour of #/.test(k)) UPTAKE.contour += dv
         else if (/^tissue: /.test(k) || /^residue of #support from colony /.test(k)) UPTAKE.gift += dv
+        else if (/^residue of #store$/.test(k)) UPTAKE.store += dv
         else if ((m = /^residue of #(\d+)$/.exec(k))) UPTAKE[stageOf(l, +m[1]) === 'ended' ? 'dead' : 'living'] += dv
         else {
           UPTAKE.other += dv
@@ -321,6 +359,7 @@ function sample() {
 const SAMPLE_COLUMNS = ['t', 'colony', 'id', 'stage', 'fill', 'need', 'calling', 'taken', 'gave', 'supportIn', 'released', 'seedling']
 
 const series = []
+let TOTAL0 = null
 const colony = []
 const potentials = []
 const maps = {}
@@ -328,7 +367,7 @@ const t0 = Date.now()
 let stepMs = 0
 function write(done) {
   const out = {
-    study: 92, TAG, SEED, MIN, done, minutesDone: series.length - 1, renew: RENEW, weather: { ...WEATHER, ...(RENEW.weather === true ? {} : RENEW.weather) }, buildS,
+    study: C1 ? 95 : 92, TAG, SEED, MIN, done, c1: c1 ? c1.config : null, minutesDone: series.length - 1, renew: RENEW, weather: { ...WEATHER, ...(RENEW.weather === true ? {} : RENEW.weather) }, buildS,
     colonies: COLS.map((c) => ({ index: c.index, x: +c.x.toFixed(2), z: +c.z.toFixed(2), radius: +c.radius.toFixed(2) })),
     STAGE, COLUMNS, SAMPLE_COLUMNS, sampleEvery: SAMPLE, arrival, series, colony, potentials, births, changes, events, samples, maps, res, size: world.size,
     cellColony: Array.from(cellColony), wet: Array.from(wet), wallS: (Date.now() - t0) / 1000, stepS: stepMs / 1000,
@@ -355,7 +394,15 @@ for (let minute = 0; minute <= MIN; minute++) {
     weatheredSlow += l.weatheredSlow ?? 0
   }
   const p = pools()
-  series.push({ minute, alive, pools: Object.fromEntries(Object.entries(p).map(([k, v]) => [k, typeof v === 'number' ? r5(v) : Object.fromEntries(Object.entries(v).map(([a, b]) => [a, r5(b)]))])), weathered: r5(weathered), weatheredSlow: r5(weatheredSlow), uptake: Object.fromEntries(Object.entries(UPTAKE).map(([k, v]) => [k, r5(v)])) })
+  // (Study 95) The ledger, every minute: stop at once on an accounting error beyond Float32 drift.
+  if (minute === 0) TOTAL0 = p.total
+  else if (Math.abs(p.total - TOTAL0) > 0.003) {
+    console.error(`${TAG} m${minute}: matter not conserved (${p.total.toFixed(6)} against ${TOTAL0.toFixed(6)}); stopping`)
+    series.push({ minute, alive, pools: p, conservationError: p.total - TOTAL0 })
+    write(false)
+    process.exit(2)
+  }
+  series.push({ minute, alive, ...(c1 ? { c1: c1.minute(lives) } : {}), pools: Object.fromEntries(Object.entries(p).map(([k, v]) => [k, typeof v === 'number' ? r5(v) : Object.fromEntries(Object.entries(v).map(([a, b]) => [a, r5(b)]))])), weathered: r5(weathered), weatheredSlow: r5(weatheredSlow), uptake: Object.fromEntries(Object.entries(UPTAKE).map(([k, v]) => [k, r5(v)])) })
   colony.push(byColony())
   if (minute % POT === 0) potentials.push([minute, potential()])
   if (CP.has(minute)) {

@@ -1503,6 +1503,21 @@ Performance, reproducibility and simulation integrity are considered throughout.
       - the scratchpad cleanup list (about 16 GB redundant; nothing deleted);
       - Spotlight findings without root.
     - **Next (needs your decision):** whether this is convincing enough to proceed to C1/C2 (functional participation).
+  - *2026-12-05: C06, Study 95, functional collective bodies: C1, the body as a store (doc 95). Checkpointed as a
+    negative result; C1 not adopted.* An isolated headless experiment (`C1` in `research/c06/collective.mjs`); the app, ledger, W2,
+    farewell, Accreted Habitat, Afterglow, Study 94 and the release are unchanged. Nothing adopted.
+    - **Method:** ten store variants (upkeep diversion, good-times, trickle, capacity, a conserved arrival endowment, and
+      a "legacy" store held through decline for pioneers), each on seeds 0–2 for 24 h against Study 92's runs. The
+      ledger was checked every minute (largest drift 0.0007).
+    - **Findings:**
+      - stores that give back on demand stay nearly empty: a detour that slightly lowers fill and births;
+      - stores that hold matter (13–22% of the world's) cost 20–40% of the living;
+      - no abandoned or marginal colony recovered: their stores are empty, and pioneers die alone;
+      - one recovery (legacy, seed 0, colony 10: a supported pioneer, then a pair, 3.6 h) came in a core colony the
+        store itself had made fragile;
+      - a founding endowment softens the arrival collapse (a third more living at 4 h) at almost no cost.
+    - **Judgment:** C1 should give way to C2 (reclaiming the about 1.1 of dry matter beyond reach). Keep the release
+      that works (support a lone pioneer until a pair forms) as C2's delivery.
 - [ ] **C07 — Long-term spatial evolution.** Continues C02 (doc 75): the Habitat's spatial character over many
   generations, once C04 and C05 keep life and history going. Needs multi-day runs (drift, contour retirement).
 - [ ] **C08 — Historical visitor experience.** How a visitor reads a place's past in ordinary exploration, at walking
