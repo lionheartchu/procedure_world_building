@@ -144,7 +144,9 @@ Colony 9's episode, from one fixed camera on its east rim. This is an accelerate
   slightly.
 - Fullness shows mostly as the absence of Study 94's folding, so it borrows decline's vocabulary rather than having
   its own.
-- **Artifact:** from 6:50 a pale, rod-like folded sheet of a near structure enters the lower-left foreground.
+- **Artifact:** from 6:50 a pale, rod-like shape enters the lower-left foreground. *(Study 98: it also appears in the
+  native Habitat, without the collective body. It is most likely the native drawing of the pioneer's shed, not a folded
+  sheet; unverified.)*
 
 ## Process
 

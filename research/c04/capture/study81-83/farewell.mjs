@@ -611,6 +611,51 @@ if (MODE === 'c94perf') {
   const loop = await ev(`new Promise((res) => { const H = window.__habitat, c = H.clock, out = []; let last = performance.now(), n = 0; c.getDelta = () => { const d = 1 / 60; c.elapsedTime += d; return d }; const f = () => { const now = performance.now(); out.push(now - last); last = now; if (++n < ${N}) requestAnimationFrame(f); else { const s = out.slice(5).sort((a, b) => a - b); res({ mean: s.reduce((a, b) => a + b, 0) / s.length, p50: s[Math.floor(s.length / 2)], p90: s[Math.floor(s.length * 0.9)] }) } }; requestAnimationFrame(f) })`)
   log({ perf: process.env.EXTRA ?? '', ...r, loop })
 }
+if (MODE === 'c98') {
+  // docs/98: the staged material anatomy (window.__anatomy, `?anatomy=1`), every state at the same cameras. SHOTS (JSON
+  // file): [{ name, minute, state: { acc, give, nurse }, views: ['close', 'mid', 'visitor'] }], in time order.
+  const SH = JSON.parse(readFileSync(process.env.SHOTS, 'utf8'))
+  for (const s of SH) {
+    await stepTo(s.minute * 60)
+    const info = await ev(`window.__anatomy.stage(${JSON.stringify(s.state)})`)
+    const cams = await ev('window.__anatomy.cams()')
+    log({ shot: s.name, minute: s.minute, info })
+    for (const vn of s.views) {
+      await setCam(cams[vn])
+      await ev('window.__frames(6)')
+      await grab(`c98_${s.name}_${vn}`)
+    }
+  }
+  log({ cams: await ev('window.__anatomy.cams()') })
+}
+if (MODE === 'c98motion') {
+  // docs/98: a staged transition at a readable pace. One camera (VIEW), the simulation held at MINUTE, the drawing clock
+  // in real time (1/30 s a frame); KEYS (JSON): [{ f, state }], the state interpolated linearly between keys.
+  const KEYS = JSON.parse(process.env.KEYS), N = KEYS[KEYS.length - 1].f + 1, VIEW = process.env.VIEW ?? 'mid'
+  const at = (f) => { let k = 0; while (k < KEYS.length - 2 && KEYS[k + 1].f <= f) k++; const a = KEYS[k], b = KEYS[k + 1]; const t = Math.min(1, Math.max(0, (f - a.f) / Math.max(1, b.f - a.f))); const u = t * t * (3 - 2 * t); const o = {}; for (const key of new Set([...Object.keys(a.state), ...Object.keys(b.state)])) o[key] = (a.state[key] ?? 0) + u * ((b.state[key] ?? 0) - (a.state[key] ?? 0)); return o }
+  await stepTo(+process.env.MINUTE * 60)
+  await ev(`(window.__anatomy.stage(${JSON.stringify(at(0))}), true)`)
+  const cam = (await ev('window.__anatomy.cams()'))[VIEW]
+  await setCam(cam)
+  for (let k = 0; k < 30; k++) { await ev('(window.__tick(1 / 30), true)'); await ev('window.__frames(1)') }
+  await ev(`(() => { const gl = window.__habitat.gl; const H = window.__habitat, R = gl.render.bind(gl), cl = H.clock, gd = cl.getDelta.bind(cl)
+    window.__lastDelta = 0; cl.getDelta = () => { const d = gd(); window.__lastDelta = d; return d }
+    window.__capNext = false; window.__capURL = null
+    gl.render = (scene, cm) => { const take = window.__capNext && gl.getRenderTarget() === null && scene === H.scene && window.__lastDelta > 0
+      if (take) { const C = window.__cam; window.__presence.body.place(C.p, C.yaw, C.pitch); H.camera.position.set(...window.__presence.body.p); H.camera.quaternion.setFromEuler(new H.camera.rotation.constructor(window.__presence.body.pitch, window.__presence.body.yaw, 0, 'YXZ')); H.camera.updateMatrixWorld() }
+      R(scene, cm); if (take) { window.__capURL = gl.domElement.toDataURL('image/jpeg', 0.93); window.__capNext = false } }
+    return true })()`)
+  for (let f = 0; f < N; f++) {
+    await ev(`(window.__anatomy.stage(${JSON.stringify(at(f))}), true)`)
+    await ev(`(window.__cam = Object.assign(window.__aim(${JSON.stringify(cam.p)}, ${JSON.stringify(cam.at)}), { fov: 0 }), window.__capURL = null, window.__capNext = true, window.__tick(1 / 30), true)`)
+    let got = null
+    for (let k = 0; k < 20 && !got; k++) { await ev('window.__frames(1)'); got = await ev('window.__capURL') }
+    if (!got) throw new Error('no frame captured at ' + f)
+    writeFileSync(`${OUT}/f_${String(f).padStart(4, '0')}.jpg`, Buffer.from(got.split(',')[1], 'base64'))
+    if (f % 120 === 0) log({ motion: f, state: at(f) })
+  }
+  log({ motion: 'done', frames: N, view: VIEW, minute: +process.env.MINUTE })
+}
 if (MODE === 'c94lapse') {
   // docs/94: an accelerated history preview. At MINUTE, colony COL's visitor view (fixed camera, as c93's), FRAMES
   // frames at 30 fps, the simulation stepped SPF s a frame (SPF × 30 times real time) while the drawing clock runs in real

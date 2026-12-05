@@ -49,6 +49,7 @@ import { registerWorldGround } from './lib/worldLook'
 import CollectiveDriver from './components/CollectiveDriver'
 import { enableCollective } from './lib/collectiveBody'
 import { attachC2 } from './lib/c2page'
+import { installAnatomy } from './lib/tissueAnatomy'
 import './App.css'
 import './Habitat.css'
 
@@ -1115,6 +1116,9 @@ if (COLLECTIVE_ASKED) enableCollective()
 // docs/97 (C06, Study 97, research only): `?reach=nurse|reach3` runs C2, the collective body as a reach
 // (lib/c2page.js), live in this world, from arrival on. Off unless asked.
 const REACH_ASKED = QUERY.get('reach')
+// docs/98 (C06, Study 98, research only): `?anatomy=1` stages a material anatomy for colony 9's great arch
+// (lib/tissueAnatomy.js, window.__anatomy). Nothing unless asked.
+if (QUERY.get('anatomy')) installAnatomy()
 // (Accreted Habitat review, docs/66: `?speed=` runs the simulation that many times faster after arrival; shown in a
 // corner with the simulation's time, as is `?at=` when given. Off unless asked.)
 const SPEED = Math.max(0, Number(QUERY.get('speed')) || 0)

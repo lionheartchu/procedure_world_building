@@ -1555,6 +1555,19 @@ Performance, reproducibility and simulation integrity are considered throughout.
 
       The cause is unknown. One suspect: the establishment check counts matter up to 1.6 m from a rim place, inside
       the tissue's gathering band. Resolve this before any adoption of C2.
+  - *2026-12-05: C06, Study 98, material anatomy of living tissue (doc 98). Checkpointed as an exploratory visual
+    prototype, staged. Reviewed: perceptible, but reads as ghost images rather than accumulated matter (Study 98B).*
+    - **Construction:** colony 9's great arch gets layers of its own film (`?anatomy=1`, `lib/tissueAnatomy.js`):
+      - accumulated: layers part from the sheet where matter gathers;
+      - giving: they open, recede and lean toward the emergence site;
+      - nursery: one stays at the foot.
+    - **Results:**
+      - accumulation reads clearly at visitor height and is beautiful on its own; the lowest band is milky;
+      - giving reads as material leaving the body, not yet as giving to the newcomer;
+      - the nursery layer is too small to be seen.
+    - **Finding:** Study 97's foreground "rod" also appears without the collective body. It is probably native drawing
+      of the pioneer's shed (unverified).
+    - **Next (needs your decision):** whether the direction holds; if so, one pass on the nursery relationship.
 - [ ] **C07 — Long-term spatial evolution.** Continues C02 (doc 75): the Habitat's spatial character over many
   generations, once C04 and C05 keep life and history going. Needs multi-day runs (drift, contour retirement).
 - [ ] **C08 — Historical visitor experience.** How a visitor reads a place's past in ordinary exploration, at walking
