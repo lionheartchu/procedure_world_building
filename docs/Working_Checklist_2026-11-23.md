@@ -1456,6 +1456,31 @@ Performance, reproducibility and simulation integrity are considered throughout.
     - **Next (needs your decision):** whether seasons should come from a new, slow source of world-wide variation (a
       design question), how the atmosphere would carry a collective condition the residents cannot, and whether the
       arrival's adjustment should be part of the experience.
+  - *2026-12-04: C06, Study 93, living architecture and collective bodies (doc 93): the initial collective-body
+    prototype, checkpointed. Its direction is approved for further development; the differences were judged still too
+    subtle (Study 94 refines them).* Representational only: the simulation, the ledger, W2, the farewell, the approved
+    release and Study 91's Afterglow are unchanged. No material-cycle mechanism (approach C is a proposal only).
+    - **Audit:** the large membranes are colony architecture placed once from the 40 s sediment history, the residents'
+      own form family frozen; only the Accreted Habitat (read-only from the matter record) and the vein network change
+      with history; residents are ≤ 0.5% of a visitor's view.
+    - **Prototype (B, collective body):** `?collective=live`. A read-only observer of each colony's steps (vitality fast
+      and slow, weathering over hours, renewal after an absence) drives its architecture and landmarks:
+      - posture and breath;
+      - held light;
+      - Study 84's optics, muted, for long absence (glass remains: reflection, a delicate edge, a cool pearl held
+        light, an edge worn back to a clean lip).
+
+      Each structure is its own, by position and by the living near it. Staged endpoints come through
+      `window.__collective.stage`.
+    - **Honest:**
+      - legible in same-camera comparisons and up close;
+      - modest across colonies in stills at visitor height;
+      - a continuous colony keeps a full body even when its residents are all dormant;
+      - colony 5's 12:38 renewal is a brief attempt.
+    - **Evidence:** `images/c06-s93-*` (staged range, histories of colonies 4, 5, 6 and 7, unlabelled comparison);
+      motion previews.
+    - **Next (needs your decision):** whether dormancy should weaken the body, how far to push the silhouette, whether
+      landmarks should respond, and whether to test approach C1 (the body as a store) headlessly.
 - [ ] **C07 — Long-term spatial evolution.** Continues C02 (doc 75): the Habitat's spatial character over many
   generations, once C04 and C05 keep life and history going. Needs multi-day runs (drift, contour retirement).
 - [ ] **C08 — Historical visitor experience.** How a visitor reads a place's past in ordinary exploration, at walking

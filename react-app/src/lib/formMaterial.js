@@ -7,6 +7,7 @@
 import * as THREE from 'three'
 import { PALETTE } from './palette'
 import { HISTORY_GLSL, attachHistory } from './historyField'
+import { CB_GLSL, attachCollective } from './collectiveBody'
 
 const hexUniform = (hex) => ({ value: new THREE.Color(hex) })
 
@@ -277,6 +278,11 @@ const VERTEX = /* glsl */ `
   varying float vEdge;
   varying float vPhase;
   varying float vAbove;
+  #ifdef COLLECTIVE
+  // Study 93 (docs/93): the colony's collective body (lib/collectiveBody.js), this structure's condition.
+  ${CB_GLSL}
+  varying vec4 vCB;
+  #endif
   #ifdef WARM
   // Study 10's warm accent (approach B): how far along its own surface this
   // point lies from its foot, as far as it has grown (the veil's uv.y is the
@@ -585,6 +591,35 @@ const VERTEX = /* glsl */ `
     #else
     p += vec3(0.6, 0.1, 0.45) * sin(uTime * 0.19 + vPhase) * aSway * 0.045;
     #endif
+    #ifdef COLLECTIVE
+    vCB = vec4(1.0, 0.0, 0.0, 0.5);
+    if (uCBo.x > 0.0) {
+      // (docs/93) The colony's collective body, read from where this structure stands (its anchor), so the whole
+      // structure moves as one and its neighbours differently.
+      vec4 cb = cbStructure(aAnchor.xz);
+      vCB = cb;
+      float hb = max(p.y - aAnchor.y, 0.0);
+      // Tension, in proportion to the structure's own height (a landmark settles as a small sheet does): alive, it
+      // stands as placed; as its colony's life thins it slackens, its upper part easing over, each its own way; over
+      // a long absence it settles lower, a remains' posture, never laid flat.
+      float slack = smoothstep(0.85, 0.05, cb.x) * (0.7 + 0.6 * cb.w);
+      float ang = 6.2832 * cb.w;
+      float upper = hb * min(hb, 1.2);
+      p.y -= hb * min(0.08 * slack + 0.12 * cb.y, 0.2) + upper * 0.03 * slack;
+      p.xz += vec2(cos(ang), sin(ang)) * upper * 0.07 * slack;
+      // Breath: a living body fills and eases slowly, each structure with its own period and phase, so none move
+      // together; still where the colony's life has gone. A membrane billows (the air it holds); a strand only
+      // re-tensions (never thickened).
+      float period = 21.0 + 15.0 * cb.w;
+      float breath = sin(6.2832 * uTime / period + 6.2832 * fract(cb.w * 7.31));
+      float alive = smoothstep(0.3, 0.9, cb.x) * (1.0 - 0.8 * cb.y);
+      #ifdef CB_FILM
+      p += nrm * breath * 0.045 * alive * smoothstep(0.0, 0.35, hb) * (0.35 + 0.65 * aEdge);
+      #else
+      p.y += hb * 0.018 * breath * alive;
+      #endif
+    }
+    #endif
 
     #ifdef TRANSMIT
     {
@@ -778,6 +813,10 @@ const SHARED_UNIFORMS = /* glsl */ `
 const SOLID_FRAGMENT = /* glsl */ `
   ${SHARED_UNIFORMS}
   ${HISTORY_GLSL}
+  #ifdef COLLECTIVE
+  uniform vec4 uCBo;
+  varying vec4 vCB;
+  #endif
   uniform float uPores;
   uniform float uFibre;
   uniform float uGrain;
@@ -856,6 +895,17 @@ const SOLID_FRAGMENT = /* glsl */ `
     lit *= 1.0 - under * 0.5;
     emit *= 1.0 - under * 0.6;
 
+    #if defined(COLLECTIVE) && !defined(WEATHERING)
+    if (uCBo.x > 0.0) {
+      // (docs/93) A strand of the collective body: alive, its glassy light; its colony's life thinning, quieter; long
+      // abandoned, frosted: its own colour a little lighter, its glassy rim softened (never whitened, never grey).
+      // Each part weathers at its own pace.
+      float frs = smoothstep(0.05, 0.8, clamp(vCB.y * (0.75 + 0.5 * vCB.w), 0.0, 1.0));
+      emit *= (0.65 + 0.4 * vCB.x) * (1.0 - 0.45 * frs);
+      vec3 W3s = vec3(0.299, 0.587, 0.114);
+      lit = mix(lit, vec3(dot(lit, W3s)) * vec3(0.98, 0.97, 1.04), 0.25 * frs) * (1.0 + 0.2 * frs);
+    }
+    #endif
     #ifndef WEATHERING
     if (uWZd.x > 0.0) {
       // (docs/91, staged) The global decline: a colony's structure less vital (its glassy light and the light held in
@@ -899,6 +949,10 @@ const SOLID_FRAGMENT = /* glsl */ `
 const FILM_FRAGMENT = /* glsl */ `
   ${SHARED_UNIFORMS}
   ${HISTORY_GLSL}
+  #ifdef COLLECTIVE
+  uniform vec4 uCBo;
+  varying vec4 vCB;
+  #endif
   uniform float uOpenness;
   #ifdef CLEARANCE
   // E03: where a Bridgework strand passes through the sheet it opens round it (from x to y units), so the strand
@@ -2214,6 +2268,47 @@ const FILM_FRAGMENT = /* glsl */ `
       alpha *= 1.0 - 0.3 * uWZd.x * (1.0 - smoothstep(0.4, 0.9, fres));
     }
     #endif
+    #if defined(COLLECTIVE) && !defined(WEATHERING)
+    if (uCBo.x > 0.0) {
+      // (docs/93) The collective body in a membrane. Living: as drawn, its held light full. Its colony's life thinning:
+      // quieter and clearer. Long abandoned (C04's docs/84 optics, muted): its own light given over to its optics,
+      // clear face-on, denser along long paths (its folds and turns) and a muted cool violet there; the pale sky in its
+      // curves and a clear, delicate edge, as a glass's (reflected, never glowing, and never darker than what lies
+      // behind it); its held light gone to a cool pearl; its free edge worn back, unevenly, to a clean lip. Near a
+      // newborn: its held light back first.
+      float cv = vCB.x;
+      float rn = vCB.z;
+      // (Each part of a body weathers at its own pace: some more exposed than others, by its own hash.)
+      float cw = clamp(vCB.y * (0.75 + 0.5 * vCB.w), 0.0, 1.0);
+      float frC = smoothstep(0.05, 0.75, cw);
+      vec3 W3c = vec3(0.299, 0.587, 0.114);
+      float ndvC = clamp(facing, 0.0, 1.0);
+      // (Its path through it: longer where it turns from the eye, its folds and edges.)
+      float denseC = smoothstep(0.012, 0.05, 0.016 / max(0.2, ndvC));
+      // (A colony's sustained life: its held light a little fuller than as drawn, as drawn at about 0.8.)
+      vec3 livingC = layered * (0.4 + 0.75 * cv) * (1.0 + 0.4 * rn);
+      vec3 pearlC = vec3(0.93, 0.93, 1.0) / dot(vec3(0.93, 0.93, 1.0), W3c) * dot(layered, W3c) * 0.4;
+      float FqC = 0.03 + 0.32 * pow(1.0 - ndvC, 4.0);
+      vec3 envC = mix(vec3(0.672, 0.723, 0.905), uSkyAmbient, 0.4);
+      float edgeC = 1.0 - smoothstep(0.0, 0.1, vEdge);
+      // Its free edge worn back, unevenly (a slow cellular field over its own surface), to a clean lip: bounded, so
+      // the sheet keeps its body.
+      float erC = smoothstep(0.2, 0.95, cw);
+      float lipC = 0.0;
+      if (erC > 0.0) {
+        float weC = worley(vec2(vUv.x, vUv.y * 0.62) * 1.8 + 3.7 + 5.3 * vCB.w).x;
+        float eC = vEdge + 0.26 * (weC - 0.4) - 0.28 * erC;
+        alpha *= smoothstep(-0.03, 0.03, eC);
+        lipC = (1.0 - smoothstep(0.0, 0.07, eC)) * step(0.0, eC) * erC;
+      }
+      layered = mix(livingC, pearlC + envC * (FqC * 0.6 + 0.08 * edgeC + 0.12 * lipC), frC);
+      emit *= (0.55 + 0.5 * cv) * (1.0 - 0.45 * frC);
+      alpha *= (0.82 + 0.2 * cv) * mix(1.0, 0.5 + 0.75 * denseC, frC);
+      float lC = dot(lit, W3c);
+      vec3 coolC = vec3(0.70, 0.66, 0.95) / dot(vec3(0.70, 0.66, 0.95), W3c);
+      lit = mix(lit, coolC * lC * (0.95 + 0.25 * denseC), frC * (0.15 + 0.3 * denseC));
+    }
+    #endif
     if (uHistStage.y + uHistStage.w > 0.0) {
       vec3 hh = historyAt(vWorld.xz);
       #ifdef WEATHERING
@@ -2275,7 +2370,7 @@ const FILM_FRAGMENT = /* glsl */ `
  *   halo      additive light on the terrain (now only the debug splines:
  *             the colony's light comes from accumulation.js instead)
  */
-export function createFormMaterial({ kind, tint = PALETTE.paleLavender, gain = 1, edgeGlow = 0.12, specular, body = 1, flow = 0, nearFade = null, clearance = null, nearDither = null, encounter = false, filmGain = 1, spots = 1, light = null, wind = false, release = false, stain = false, age = false, posture = false, nearAlpha = null, farQuiet = null, embody = null, live = null, notice = null, living = false, tendril = false, passage = false, holes = false, core = false, dense = false, signal = false, transmit = false, cue = false, structure = null, ack = false, sense = false, circulation = false, weathering = null }) {
+export function createFormMaterial({ kind, tint = PALETTE.paleLavender, gain = 1, edgeGlow = 0.12, specular, body = 1, flow = 0, nearFade = null, clearance = null, nearDither = null, encounter = false, filmGain = 1, spots = 1, light = null, wind = false, release = false, stain = false, age = false, posture = false, nearAlpha = null, farQuiet = null, embody = null, live = null, notice = null, living = false, tendril = false, passage = false, holes = false, core = false, dense = false, signal = false, transmit = false, cue = false, structure = null, ack = false, sense = false, circulation = false, weathering = null, collective = false }) {
   if (kind === 'halo') return createHaloMaterial(tint)
   if (kind === 'tissue') return withLight(createTissueMaterial(tint, { age }), light?.tissue)
   const film = kind === 'film'
@@ -2407,6 +2502,9 @@ export function createFormMaterial({ kind, tint = PALETTE.paleLavender, gain = 1
   }
   // C04's study (docs/79): `weathering`, one contour's material as its matter goes ({ tint, ground }: the milky
   // pearl it turns to, and the ground's tone it ends in). Off everywhere else, and then not compiled.
+  // Study 93 (docs/93): `collective`, the colony's own architecture taking its collective body's condition.
+  if (collective) defines.COLLECTIVE = ''
+  if (collective && film) defines.CB_FILM = ''
   if (weathering) {
     defines.WEATHERING = ''
     extra.uWeather = { value: new THREE.Vector4() }
@@ -2568,6 +2666,7 @@ export function createFormMaterial({ kind, tint = PALETTE.paleLavender, gain = 1
     fragmentShader: film ? FILM_FRAGMENT : SOLID_FRAGMENT,
   })
   attachHistory(material)
+  if (collective) attachCollective(material)
   return withLight(material, light?.[kind])
 }
 

@@ -8,12 +8,19 @@ const BASE = 'http://127.0.0.1:4199', OUT = process.env.OUT, MODE = process.env.
 const W = +(process.env.W ?? 1600), H = +(process.env.H ?? 900), PORT = +(process.env.CDPPORT ?? 9500 + Math.floor(Math.random() * 400))
 const STYLE = process.env.STYLE ?? 'farewell', AT = +(process.env.AT ?? 1836)
 mkdirSync(OUT, { recursive: true })
-const chrome = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', `--remote-debugging-port=${PORT}`, `--user-data-dir=${OUT}/profile-${Date.now()}`, `--window-size=${W},${H}`, '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', '--mute-audio', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', 'about:blank'], { stdio: 'ignore' })
+// (Process hygiene, docs/93: one reusable profile per study folder rather than a new one per run; the browser is closed
+// on errors, on interruption (SIGINT, SIGTERM, SIGHUP) and after MAXS seconds at most, so no run is left rendering.)
+const PROFILE = process.env.PROFILE ?? `${OUT}/../chrome-profile`
+const chrome = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', `--remote-debugging-port=${PORT}`, `--user-data-dir=${PROFILE}`, `--window-size=${W},${H}`, '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', '--mute-audio', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', 'about:blank'], { stdio: 'ignore' })
 // (An orphaned headless browser keeps rendering: close it whatever happens.)
 const closeChrome = () => { try { chrome.kill('SIGKILL') } catch {} }
 process.on('exit', closeChrome)
 process.on('uncaughtException', (e) => { console.error(String(e).slice(0, 400)); closeChrome(); process.exit(1) })
 process.on('unhandledRejection', (e) => { console.error(String(e).slice(0, 400)); closeChrome(); process.exit(1) })
+for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => { console.error('stopped by', sig); closeChrome(); process.exit(130) })
+const MAXS = +(process.env.MAXS ?? 3600)
+setTimeout(() => { console.error(`time limit ${MAXS} s reached`); closeChrome(); process.exit(124) }, MAXS * 1000).unref()
+writeFileSync(`${OUT}/pids.txt`, `node ${process.pid}\nchrome ${chrome.pid}\n`)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 let list = null
 for (let i = 0; i < 80 && !list; i++) { try { list = await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json() } catch { await sleep(250) } }
@@ -21,18 +28,24 @@ const ws = new WebSocket(list.find((t) => t.type === 'page').webSocketDebuggerUr
 await new Promise((r) => ws.addEventListener('open', r))
 let id = 0; const pend = new Map(); const errors = []
 ws.addEventListener('message', (e) => { const m = JSON.parse(e.data); if (m.id && pend.has(m.id)) { pend.get(m.id)(m); pend.delete(m.id) }
+  if (m.method === 'Inspector.targetCrashed') { console.error('renderer crashed'); closeChrome(); process.exit(3) }
   if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description?.slice(0, 200) ?? 'exception')
   if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push(String(m.params.args?.[0]?.value ?? m.params.args?.[0]?.description ?? '').slice(0, 300)) })
 const send = (method, params = {}) => new Promise((r) => { const i = ++id; pend.set(i, r); ws.send(JSON.stringify({ id: i, method, params })) })
 const ev = async (x) => { const r = await send('Runtime.evaluate', { expression: x, awaitPromise: true, returnByValue: true }); if (r.result?.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails).slice(0, 300)); return r.result?.result?.value }
-await send('Page.enable'); await send('Runtime.enable')
+await send('Page.enable'); await send('Runtime.enable'); await send('Inspector.enable')
 await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false })
 await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__freeze = setInterval(() => { const L = window.__habitat && window.__habitat.lifecycles; if (L && L.length) { L.forEach((l) => l.setPaused(true)); window.__frozen = true; clearInterval(window.__freeze) } }, 20)` })
 const t0 = Date.now()
 const ROUTE = process.env.ROUTE ?? 'ahab12'
 const TGT = process.env.TGT ?? '12:2'
 await send('Page.navigate', { url: `${BASE}/habitat/ahab12?at=${AT}&weatherLook=${TGT}&weatherStyle=${STYLE}${process.env.EXTRA ?? ''}` })
-for (let i = 0; i < 600; i++) { if (await ev('!!window.__frozen && window.__presence && window.__presence.phase === "inside"').catch(() => false)) break; await sleep(500) }
+for (let i = 0; i < 600; i++) {
+  if (await ev('!!window.__frozen && window.__presence && window.__presence.phase === "inside"').catch(() => false)) break
+  // (Progress while loading, so a stall shows itself.)
+  if (i % 40 === 39) console.error(JSON.stringify({ loading: (Date.now() - t0) / 1000, state: await ev('(window.__habitat ? "habitat" : "no habitat") + " " + (window.__presence ? window.__presence.phase : "-")').catch((e) => String(e).slice(0, 80)) }))
+  await sleep(500)
+}
 await ev(`(() => { const H = window.__habitat
   window.__lives = H.lifecycles
   window.__target = () => { const [c, i] = '${TGT}'.split(':').map(Number); const l = window.__lives.find((x) => x.colony.index === c); return { l, r: l ? l.residents.find((r) => r.id === i) : null } }
@@ -482,7 +495,8 @@ if (MODE === 'c92clip') {
   const g = await ev(`(() => { const out = []; for (const l of window.__lives) for (const r of l.residents) { if (r.stage === 'ended') continue; const c = r.desc.colony ?? l.colony.index; if (c !== ${COL}) continue; out.push({ p: r.desc.p }) } return out })()`)
   // (CENTRE 'x,z', TH and DIST fix the path, so moments of one colony share it.)
   const fixed = process.env.CENTRE ? process.env.CENTRE.split(',').map(Number) : null
-  const cx = fixed ? fixed[0] : g.reduce((s, r) => s + r.p[0], 0) / g.length, cz = fixed ? fixed[1] : g.reduce((s, r) => s + r.p[2], 0) / g.length, gy = g.reduce((s, r) => s + r.p[1], 0) / Math.max(1, g.length)
+  // (GY: the ground height to look from, for a colony with no living to place it.)
+  const cx = fixed ? fixed[0] : g.reduce((s, r) => s + r.p[0], 0) / g.length, cz = fixed ? fixed[1] : g.reduce((s, r) => s + r.p[2], 0) / g.length, gy = process.env.GY ? +process.env.GY : g.reduce((s, r) => s + r.p[1], 0) / Math.max(1, g.length)
   let sxx = 0, szz = 0, sxz = 0
   for (const r of g) { sxx += (r.p[0] - cx) ** 2; szz += (r.p[2] - cz) ** 2; sxz += (r.p[0] - cx) * (r.p[2] - cz) }
   const th0 = process.env.TH ? +process.env.TH : 0.5 * Math.atan2(2 * sxz, sxx - szz) + Math.PI / 2 + +(process.env.TURN ?? 0)
@@ -516,6 +530,48 @@ if (MODE === 'c92clip') {
     writeFileSync(`${OUT}/f_${String(f).padStart(4, '0')}.jpg`, Buffer.from(got[0].split(',')[1], 'base64'))
   }
   log({ stage: process.env.STAGE, residents: process.env.RESIDENTS ?? 'as look', colony: COL, minute: MINUTE, frames: N, world: [t0w, await ev('window.__now()')].map((v) => +v.toFixed(1)), group: g.length, band: [Math.min(...bands), Math.max(...bands)].map((v) => +v.toFixed(1)) })
+}
+if (MODE === 'c93') {
+  // docs/93: colonies' collective bodies. SHOTS (JSON): [{ name, minute, colony, views: ['visitor', 'elevated', 'close'],
+  // theta?, dist?, variants: ['native', 'live', { stage: { colony: { vf, vs, w, n } } }] }], in time order; the world
+  // stepped between them in lockstep. Cameras from the colony's own centre and reach (an empty colony has no residents
+  // to frame). Each variant: 'native' (the architecture as drawn, the collective body off), 'live' (its recorded
+  // history), or a staged state (named by `label`).
+  const SH = JSON.parse(readFileSync(process.env.SHOTS, 'utf8'))
+  const out = {}
+  for (const e of SH) {
+    await stepTo(e.minute * 60)
+    const c = await ev(`(() => { const l = window.__lives.find((x) => x.colony.index === ${'${COL}'}); const ys = l.residents.map((r) => r.desc.p[1]); return { x: l.colony.x, z: l.colony.z, r: l.colony.radius, y: ys.length ? ys.reduce((a, b) => a + b, 0) / ys.length : 0.2, living: l.residents.filter((r) => r.stage !== 'ended').map((r) => [r.id, r.stage, +(r.body / r.need).toFixed(2)]) } })()`.replaceAll('${COL}', String(e.colony)))
+    // (One camera per colony through time: its ground height fixed at its first shot, so moments compare.)
+    globalThis.__c93y ??= {}
+    c.y = e.gy ?? (globalThis.__c93y[e.colony] ??= c.y)
+    const th = e.theta ?? 5.236, D = e.dist ?? c.r + 3.2, D2 = e.dist2 ?? c.r + 1.0
+    const cams = {
+      visitor: { p: [c.x + Math.cos(th) * D, c.y + 1.25, c.z + Math.sin(th) * D], at: [c.x - Math.cos(th) * 0.6, c.y + 0.45, c.z - Math.sin(th) * 0.6] },
+      close: { p: [c.x + Math.cos(th + 0.3) * D2, c.y + 0.95, c.z + Math.sin(th + 0.3) * D2], at: [c.x, c.y + 0.4, c.z] },
+      elevated: { p: [c.x + Math.cos(th) * (D + 7), c.y + 7.5, c.z + Math.sin(th) * (D + 7)], at: [c.x - Math.cos(th) * 2, c.y, c.z - Math.sin(th) * 2] },
+    }
+    out[e.name] = { minute: e.minute, colony: e.colony, living: c.living, states: await ev('window.__collective ? window.__collective.states() : null'), shots: [] }
+    for (const vn of e.views ?? ['visitor']) {
+      await setCam(cams[vn])
+      for (const v of e.variants ?? ['native', 'live']) {
+        const label = typeof v === 'string' ? v : v.label
+        if (v === 'native') await ev('(window.__collective.stage(null), window.__collective.show(false), true)')
+        else if (v === 'live') await ev('(window.__collective.stage(null), window.__collective.show(true), true)')
+        else await ev(`(window.__collective.stage(${JSON.stringify(v.stage)}, ${JSON.stringify({ near: v.near ?? 0, fresh: v.fresh ?? 0 })}), window.__collective.show(true), true)`)
+        await ev('window.__frames(4)')
+        await grab(`c93_${e.name}_${vn}_${label}`, 0.95)
+        out[e.name].shots.push(`${vn}_${label}`)
+      }
+    }
+    await ev('(window.__collective.stage(null), window.__collective.show(true), true)')
+    log({ shot: e.name, minute: e.minute, colony: e.colony, living: c.living.length, state: out[e.name].states?.[e.colony] })
+  }
+  writeFileSync(`${OUT}/c93_shots.json`, JSON.stringify(out))
+}
+if (MODE === 'evalq') {
+  // A diagnostic: each expression in EXPR (a JSON list), evaluated in the page after load, logged.
+  for (const x of JSON.parse(process.env.EXPR)) log({ x: x.slice(0, 60), v: await ev(x) })
 }
 if (MODE === 'c88renewed') {
   // (docs/88) The renewed place framed on its young growth: colony 2 at world 6:20:30, its young resident awake, two

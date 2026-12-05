@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react'
+import { collectiveOn } from '../lib/collectiveBody'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { buildBlooms, buildScatterGeometry, buildStreamDebug, FormWriter } from '../lib/traceForms'
@@ -169,6 +170,8 @@ export default function ScatterLayers({
           ...(tendrils && m.layer === 'bridgework' && (m.part === 'solid' || (sheath && m.part === 'film')) ? { tendril: tendrilCalm ? 'calm' : true } : null),
           ...(readability?.clear && m.layer === 'bloom' && m.part === 'film' ? { clearance: readability.clear } : null),
           ...(readability?.near && m.layer === 'bridgework' && m.part === 'solid' ? { nearDither: readability.near } : null),
+          // (docs/93, `?collective=`: the colony's own architecture takes its collective body's condition.)
+          ...(collectiveOn() && (m.layer === 'bloom' || m.layer === 'bridgework' || m.layer === 'bead') ? { collective: true } : null),
         })
         if (readability?.graze && m.layer === 'tissue') material.uniforms.uGraze?.value.set(...readability.graze)
         // (A02: the skin's decorative crust, its grains and bright specks: off where the residue alone reads as
