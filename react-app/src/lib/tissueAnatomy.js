@@ -103,9 +103,27 @@ const ORGAN = { length: 3.0, width: 0.6, cup: 0.2, roll: 0.2, twist: 1.0, yaw: 0
 // D (m, the source's mean distance). Authored: GRAMMAR's constants and profiles. Nothing is simulated here.
 const GRAMMAR = { area: 31, minLen: 0.5, nu: 52, nv: 150, remnant: 0.15 }
 
+// (99B, review only) Diagnostics: the generated tissue tinted (`tint`), or alone on a neutral ground in plain clay
+// with its attachment, source and release site marked (`isolate`); its surface exported for plan and side drawings.
+const TINT = new THREE.MeshBasicMaterial({ color: 0xff7f50, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false })
+const CLAY = new THREE.ShaderMaterial({
+  side: THREE.DoubleSide,
+  vertexShader: `varying vec3 vN; varying vec3 vW;
+    void main() { vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+  fragmentShader: `varying vec3 vN; varying vec3 vW;
+    void main() {
+      vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
+      vec3 v = normalize(cameraPosition - vW);
+      float l = 0.4 + 0.6 * max(dot(n, normalize(vec3(0.35, 0.85, 0.4))), 0.0);
+      float rim = pow(1.0 - abs(dot(n, v)), 2.0);
+      gl_FragColor = vec4(vec3(0.74, 0.7, 0.84) * l + vec3(0.2) * rim, 1.0);
+    }`,
+})
+
 export function installAnatomy(version = '1') {
   let pre = null
   let meshes = []
+  const diag = { iso: false, saved: null }
 
   function prepare() {
     const C = ANATOMY
@@ -517,9 +535,52 @@ export function installAnatomy(version = '1') {
   function clear() {
     for (const m of meshes) {
       m.parent?.remove(m)
-      m.geometry.dispose()
+      m.traverse?.((o) => o.geometry?.dispose())
     }
     meshes = []
+  }
+
+  // (99B) Everything but the generated tissue hidden; a neutral ground colour; no fog.
+  function isolate(on = true) {
+    const scene = window.__habitat.scene
+    if (on && !diag.saved) {
+      diag.saved = { bg: scene.background, fog: scene.fog, vis: [] }
+      scene.traverse((o) => {
+        if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && !o.userData.anatomy) {
+          diag.saved.vis.push([o, o.visible])
+          o.visible = false
+        }
+      })
+      scene.background = new THREE.Color(0xdedbe4)
+      scene.fog = null
+    } else if (!on && diag.saved) {
+      for (const [o, v] of diag.saved.vis) o.visible = v
+      scene.background = diag.saved.bg
+      scene.fog = diag.saved.fog
+      diag.saved = null
+    }
+    diag.iso = on
+    return on
+  }
+
+  // (99B) The generated surface (every fourth row and column), its attachment, source and release site, and the arch's
+  // footprint (a sample of its vertices), for drawings.
+  function exportForm() {
+    if (!pre?.g?.grid) return null
+    const { NU, NV, pos } = pre.g.grid
+    const grid = []
+    for (let j = 0; j <= NV; j += 4) {
+      const row = []
+      for (let i = 0; i <= NU; i += 4) {
+        const k = j * (NU + 1) + i
+        row.push([pos[3 * k], pos[3 * k + 1], pos[3 * k + 2]].map((v) => +v.toFixed(3)))
+      }
+      grid.push(row)
+    }
+    const P = pre.attrs.position.arr
+    const arch = []
+    for (let i = 0; i < pre.n; i += 29) arch.push([P[3 * i], P[3 * i + 1], P[3 * i + 2]].map((v) => +v.toFixed(2)))
+    return { A: pre.g.A.map((v) => +v.toFixed(3)), src: pre.g.src, D: pre.g.D, site: ANATOMY.site, head: pre.g.head, L: pre.g.L, W: pre.g.W, grid, arch }
   }
 
   // (98C) The organ's frame: rooted on the arch at its point nearest the site, growing out toward the open ground on the
@@ -863,8 +924,8 @@ export function installAnatomy(version = '1') {
       aPathB: { sz: 2, arr: new Float32Array(2 * n) },
     }
     const geo = clipBuild(attrs, n, index, s)
-    // (For the cameras: where its body lies, at full growth.)
-    pre.g = { A, mid: spine[Math.round(NV * 0.45)], head: head0, L, W: Wfull }
+    // (For the cameras and the drawings: where its body lies, at full growth; its source; its surface.)
+    pre.g = { A, mid: spine[Math.round(NV * 0.45)], head: head0, L, W: Wfull, src, D, grid: { NU, NV, pos } }
     return geo
   }
 
@@ -875,12 +936,35 @@ export function installAnatomy(version = '1') {
     const geo = organG({ ...st, grow: Math.max(st.grow ?? 0, 1e-3) })
     if ((st.grow ?? 0) > 0) {
       if (geo) {
-        const mesh = new THREE.Mesh(geo, pre.src.material)
+        const mesh = new THREE.Mesh(geo, diag.iso ? CLAY : st.tint ? TINT : pre.src.material)
         mesh.userData.anatomy = true
         mesh.renderOrder = pre.src.renderOrder
         pre.src.parent.add(mesh)
         meshes.push(mesh)
       }
+    }
+    // (Isolated: a 1 m grid on the ground, the attachment (a dot), the source (an arrow, its length the source's mean
+    // distance) and the release site (a ring).)
+    if (diag.iso && pre.g) {
+      const G = pre.g
+      const gy = pre.siteY ?? 0.41
+      const add = (o) => {
+        o.userData.anatomy = true
+        o.traverse((c) => (c.userData.anatomy = true))
+        pre.src.parent.add(o)
+        meshes.push(o)
+      }
+      const grid = new THREE.GridHelper(10, 10, 0x9a96a8, 0xc2bece)
+      grid.position.set(G.A[0], gy, G.A[2])
+      add(grid)
+      add(new THREE.ArrowHelper(new THREE.Vector3(G.src[0], 0, G.src[1]), new THREE.Vector3(G.A[0], gy + 0.03, G.A[2]), G.D, 0x6b3fa0, 0.3, 0.16))
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 12), new THREE.MeshBasicMaterial({ color: 0x2a2440 }))
+      dot.position.set(G.A[0], G.A[1], G.A[2])
+      add(dot)
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.02, 8, 40), new THREE.MeshBasicMaterial({ color: 0x1f8a8a }))
+      ring.rotation.x = Math.PI / 2
+      ring.position.set(ANATOMY.site[0], gy + 0.02, ANATOMY.site[1])
+      add(ring)
     }
     return { organ: meshes.length, form: pre.g ? { L: +pre.g.L.toFixed(2), W: +pre.g.W.toFixed(2), head: pre.g.head.map((v) => +v.toFixed(2)) } : null }
   }
@@ -949,6 +1033,18 @@ export function installAnatomy(version = '1') {
           k2: cam(dir(0.75, -0.65), 4.3, 1.15, -0.1),
           k5: cam(dir(0.5, -0.87), 4.1, 0.95, -0.1),
           k10: cam(dir(1, -0.35), 3.6, -0.45, 0.3),
+          // (99B) Fixed to the attachment, the same for every example: a high oblique from the north-east (review, and
+          // the isolated views); two lower obliques (the motion preview's candidates).
+          ...(() => {
+            const P = pre.attrs.position.arr
+            const A = [P[3 * pre.near], P[3 * pre.near + 1], P[3 * pre.near + 2]]
+            const at = (x, y, z) => [A[0] + x, A[1] + y, A[2] + z]
+            return {
+              rv: { p: at(1.6, 4.4, 4.6), at: at(-0.5, 0.35, 1.1) },
+              m1: { p: at(3.4, 1.9, 3.2), at: at(-0.6, 0.6, 1.2) },
+              m2: { p: at(-4.2, 1.9, 2.6), at: at(-0.4, 0.6, 1.2) },
+            }
+          })(),
           // (99) Visitor height (eye 1.6 m above the ground), 5 m from where the organ stands, to either side of it.
           ...(() => {
             if (!pre.g) return {}
@@ -969,5 +1065,5 @@ export function installAnatomy(version = '1') {
     }
   }
 
-  window.__anatomy = { stage, clear, cams, info: () => pre && { side: pre.side, H: pre.H, y0: pre.y0, near: pre.near, c: [pre.cx, pre.cz] } }
+  window.__anatomy = { stage, clear, cams, isolate, exportForm, info: () => pre && { side: pre.side, H: pre.H, y0: pre.y0, near: pre.near, c: [pre.cx, pre.cz] } }
 }

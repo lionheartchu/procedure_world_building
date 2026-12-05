@@ -1602,6 +1602,16 @@ Performance, reproducibility and simulation integrity are considered throughout.
       - a staged scarce field produces a small blade.
     - **Motion preview:** attempted, not delivered. The visitor camera, chosen at an early world time, is crowded at
       6:30.
+  - *2026-12-05: C06, Study 99B, morphology review and spatial clarity (doc 99, part B). Checkpointed as a successful
+    diagnostic study. Reviewed: the forms are too elementary, swept leaves from a single point (Study 100).*
+    - **Diagnostics:** the grammar is unchanged, shown by plan and side views, isolated clay, and the Habitat at 6:30,
+      native, with and tinted.
+    - **Explanation:** spread is ecological, height authored; a split is proposed (spread from distribution, height
+      from the amount held).
+    - **A's motion preview,** in `docs/presentation/previews/`:
+      - clean: faint in the arch's own film;
+      - tinted: distinguishable throughout;
+      - isolated: the growth rule alone.
 - [ ] **C07 — Long-term spatial evolution.** Continues C02 (doc 75): the Habitat's spatial character over many
   generations, once C04 and C05 keep life and history going. Needs multi-day runs (drift, contour retirement).
 - [ ] **C08 — Historical visitor experience.** How a visitor reads a place's past in ordinary exploration, at walking

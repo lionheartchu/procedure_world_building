@@ -617,6 +617,8 @@ if (MODE === 'c98') {
   const SH = JSON.parse(readFileSync(process.env.SHOTS, 'utf8'))
   for (const s of SH) {
     await stepTo(s.minute * 60)
+    // (99B: a shot's `iso`, the generated tissue alone on a neutral ground, or the Habitat again.)
+    if (s.iso != null) await ev(`window.__anatomy.isolate(${!!s.iso})`)
     // (The landmarks may still be building: wait for the structure, a few seconds at most.)
     let info = await ev(`window.__anatomy.stage(${JSON.stringify(s.state)})`)
     for (let k = 0; k < 40 && info?.error; k++) { await ev('window.__frames(15)'); info = await ev(`window.__anatomy.stage(${JSON.stringify(s.state)})`) }
@@ -643,6 +645,9 @@ if (MODE === 'c98motion') {
   const worldAt = (f) => { if (!WK.length) return null; if (f <= WK[0].f) return WK[0].world; for (let k = 0; k + 1 < WK.length; k++) if (f <= WK[k + 1].f) return WK[k].world + ((f - WK[k].f) / Math.max(1, WK[k + 1].f - WK[k].f)) * (WK[k + 1].world - WK[k].world); return WK[WK.length - 1].world }
   const at = (f) => { let k = 0; while (k < KEYS.length - 2 && KEYS[k + 1].f <= f) k++; const a = KEYS[k], b = KEYS[k + 1]; const t = Math.min(1, Math.max(0, (f - a.f) / Math.max(1, b.f - a.f))); const u = t * t * (3 - 2 * t); const o = {}; for (const key of new Set([...Object.keys(a.state), ...Object.keys(b.state)])) o[key] = (a.state[key] ?? 0) + u * ((b.state[key] ?? 0) - (a.state[key] ?? 0)); return o }
   await stepTo(+process.env.MINUTE * 60)
+  // (99B: ISO, the generated tissue alone; waiting for the landmarks first.)
+  for (let k = 0; k < 40; k++) { const r = await ev(`window.__anatomy.stage(${JSON.stringify(at(0))})`); if (!r?.error) break; await ev('window.__frames(15)') }
+  if (process.env.ISO) await ev('window.__anatomy.isolate(true)')
   await ev(`(window.__anatomy.stage(${JSON.stringify(at(0))}), true)`)
   const cam = (await ev('window.__anatomy.cams()'))[VIEW]
   await setCam(cam)

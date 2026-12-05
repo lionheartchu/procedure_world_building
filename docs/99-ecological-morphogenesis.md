@@ -113,3 +113,102 @@ so the organ is lost in the foreground throughout. The clip stays in the scratch
 - **Captures:**
   - two still runs at an early world time, about 16 s each;
   - one motion render, 900 frames, about 250 s (not delivered).
+
+## Study 99B: morphology review and spatial clarity (2026-12-05; checkpointed as a successful diagnostic study)
+
+The direction is welcome, but in Study 99's images the generated tissue was hard to find. This part shows what the
+grammar, unchanged, actually generates.
+
+### The generated forms
+
+**Plan and side, at the same scale.** Exported from the page; the arrows are each source's direction times its
+concentration.
+
+![Plan and side views of A, B and C](images/c06-s99b-plan.png)
+
+- **A, real source.** A 3.3 m blade, rising steeply from the attachment to 1.7 m and arching toward where its matter
+  came from (118°).
+- **B, staged, dispersed.** Its source direction barely counts (κ 0.15). It follows the arch's outward direction as a
+  2.4 × 1.5 m fan, 0–0.5 m high, widest at its far end.
+- **C, staged, scarce.** It leaves along the arch's outward direction and hooks toward its source (20°). It is small:
+  2.2 m long, rising to 0.9 m.
+- **The release site** lies 0.34 m from the attachment, inside A's and C's footprint at their root.
+
+**Isolated: clay on a neutral ground** (review only). A 1 m grid, the attachment (dot), the source (arrow) and the
+release site (ring); a high oblique and a lower view (m2), the same cameras for all three.
+
+![The generated tissue alone](images/c06-s99b-isolated.jpg)
+
+**In the Habitat at 6:30: native, with the tissue, and tinted** (the tint is a review aid only). Same camera, same
+world state.
+
+![Native, with, tinted](images/c06-s99b-compare.jpg)
+
+**Why it was hard to see:** from this high view the arch's own film is all but invisible, and the tint is what shows
+the forms. In lower views, against the dark distant band, A reads as a translucent arc.
+
+### The ecological relationships
+
+**What is ecological reasoning,** an analogy rather than a simulation:
+- **Concentrated matter:** the source is one place worth reaching toward. Extending toward it shortens the way from
+  where the matter lay to where it is held, so the organ's length points to its source.
+- **Dispersed matter:** there is no single place. A broad surface near the attachment covers more of the ground
+  around it: spread, not reach.
+- **What this sets:** heading, elongation and outline (blade or fan). They are the plan form, set by the matter's
+  distribution.
+
+**What is authored:**
+- **The height.** Concentrated forms rise steeply, up to 77° at the root; dispersed ones stay low. Nothing in the
+  ecology asks for that. The residue lies on the ground, so reaching toward it argues for extending low, along the
+  ground, not rising. The rise was chosen because a rising blade reads as reaching, and the rising 98C spathe was
+  liked.
+- **The constants:** area per unit of matter, the profiles, the single fold, the remnant.
+
+**Height and spread could have separate functions** (a proposal, not implemented):
+- **Spread** (plan: direction, length, breadth) follows where the matter lay. Concentrated makes a long, narrow runner
+  toward it; dispersed makes a broad fan.
+- **Height** (rise, fullness) follows how much it holds. A full organ stands; an emptying one lowers. This is the
+  Habitat's existing body language: release bows, dormancy folds lower, only ending lies down. Giving already lowers
+  the organ as it empties.
+- **What this would give:** colony 9's real case (concentrated, much matter) stays a rising blade. A concentrated
+  source with little matter becomes a low runner, and a dispersed one with much matter a broad, standing fan: four
+  members of one family instead of two.
+
+### Motion preview (example A)
+
+The camera was chosen from stills at the episode's own time, 6:30. From the west-north-west, about 2.3 m above the
+ground, A rises against the dark distant band, above the release site.
+
+The clips are in `docs/presentation/previews/`:
+- **`s99b_technical_colony9-grammar-A-habitat_staged-30s.mp4`** (clean): A grows, holds, turns and dissolves, and the
+  newcomer forms. The world is held at 6:30, then simulated 6:30:20–6:34:30. The organ and its pace are staged.
+  Ambient motion runs at half speed until 14 s.
+  - **Not distinguishable throughout.** In the arch's own film the organ is faint. It reads where it arcs against the
+    dark band, not near its root.
+- **`s99b_technical_colony9-grammar-A-habitat-tinted_staged-30s.mp4`** (review aid): the same sequence with the
+  generated tissue tinted, so it is distinguishable throughout.
+- **`s99b_technical_colony9-grammar-A-isolated_staged-22s.mp4`** (review aid): the growth rule alone, in clay, from the
+  same camera. A rising blade arches toward its source, then dissolves from its tip to a remnant at its attachment,
+  beside the release site.
+  - **Imperfect isolation.** After the first second, the Habitat's frame loop reapplies its fog and background tint and
+    re-shows one native shape at the frame's edge.
+
+### Assessment
+
+- **The current family has two clear members,** a rising blade and a low fan, plus a small hook when matter is scarce.
+  All are single, smooth surfaces with one fold. In plan they differ as the matter's distribution says. In height
+  they differ by an authored rule.
+- **The low fan is a different spatial character:** close to the ground, spreading rather than reaching.
+- **Rendered in the arch's own film, any of these forms is faint.** From above it is all but invisible; it reads
+  where it grazes the eye against a dark background. That is a property of this material, not of the grammar.
+- **Not changed in this part:** the grammar, its inputs and its constants. Terrain and free space wait for your
+  review of the family.
+
+**Process:**
+- **Captures:**
+  - exports and isolated stills at an early world time, about 15 s each;
+  - the Habitat comparison at 6:30, about 207 s;
+  - two 30 s renders at 6:30, about 250 s each;
+  - one isolated animation, 37 s.
+- **Diagnostics added** (review only, `?anatomy=g`): `tint`, `isolate`, `exportForm`, and the fixed cameras `rv`, `m1`
+  and `m2`.
