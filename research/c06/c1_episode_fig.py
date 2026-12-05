@@ -11,9 +11,13 @@ run, col, m0, m1, out = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys
 R = json.load(gzip.open(run))
 ser = [s for s in R['series'] if m0 <= s['minute'] <= m1]
 mins = np.array([s['minute'] for s in ser]) / 60.0
-held = np.array([s['c1'][str(col)]['held'] for s in ser]) if R.get('c1') else np.zeros(len(ser))
+KEY = 'c1' if R.get('c1') else 'c2' if R.get('c2') else None
+held = np.array([s[KEY][str(col)]['held'] for s in ser]) if KEY else np.zeros(len(ser))
 kinds = ['seed', 'lone', 'rescue', 'trickle']
-gave = {k: np.array([s['c1'][str(col)]['out'].get(k, 0) for s in ser]) for k in kinds} if R.get('c1') else {}
+gave = {k: np.array([s[KEY][str(col)]['out'].get(k, 0) for s in ser]) for k in kinds} if KEY else {}
+# (C2: what the tissue gathered from beyond reach, and what still lay in its band.)
+gathered = np.array([s[KEY][str(col)]['in'] for s in ser]) if KEY == 'c2' else None
+bandNow = np.array([s[KEY][str(col)].get('band', 0) for s in ser]) if KEY == 'c2' else None
 alive = np.array([s['alive'][str(col)] for s in ser])
 S = np.array(R['samples'], dtype=object)
 t, sc, sid, sfill = S[:, 0].astype(float), S[:, 1].astype(int), S[:, 2].astype(int), S[:, 4].astype(float)
@@ -26,9 +30,13 @@ a = axes[0]
 a.set_facecolor('#fbfaff')
 a.fill_between(mins, 0, held, color='#3a2f86', alpha=0.25, step='post', label='held by the tissue')
 a.plot(mins, held, color='#3a2f86', lw=1.4, drawstyle='steps-post')
+if bandNow is not None:
+    a.plot(mins, bandNow, color='#6aa36a', lw=1.2, ls='--', label='still beyond reach in its band')
 kc = {'seed': '#6aa36a', 'lone': '#e0866a', 'rescue': '#c0508a', 'trickle': '#5b8fc0'}
 a2 = a.twinx()
 bottom = np.zeros(len(ser))
+if gathered is not None and gathered.sum() > 0:
+    a2.plot(mins, gathered * 60, color='#6aa36a', lw=1.0, alpha=0.8, label='gathered (per hour)')
 for k in kinds:
     if k in gave and gave[k].sum() > 0:
         a2.bar(mins, gave[k] * 60, width=1 / 60, bottom=bottom, color=kc[k], label=f'given: {k} (per hour)', align='edge')
@@ -40,7 +48,7 @@ a.tick_params(labelsize=7)
 h1, l1 = a.get_legend_handles_labels()
 h2, l2 = a2.get_legend_handles_labels()
 a.legend(h1 + h2, l1 + l2, fontsize=7, frameon=False, loc='upper right')
-a.set_title(f"Colony {col}: what its tissue held and gave" if R.get('c1') else f"Colony {col}: no collective store (the world as it is, Study 92's run)", fontsize=9.5, loc='left')
+a.set_title(f"Colony {col}: what its tissue gathered, held and gave" if KEY == 'c2' else f"Colony {col}: what its tissue held and gave" if R.get('c1') else f"Colony {col}: no collective store (the world as it is, Study 92's run)", fontsize=9.5, loc='left')
 b = axes[1]
 b.set_facecolor('#fbfaff')
 cmap = plt.cm.tab10

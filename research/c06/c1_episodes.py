@@ -30,7 +30,9 @@ def main():
     sc, sid, sstage, sfill = S[:, 1].astype(int), S[:, 2].astype(int), S[:, 3].astype(int), S[:, 4].astype(float)
     ends = {(c[1], c[2]): c[0] for c in changes if c[4] == 5}
     stood = {(c[1], c[2]): c[0] for c in changes if c[3] == 0 and c[4] in (1, 4)}
-    has_c1 = bool(R.get('c1'))
+    # (The store's record: C1's, or C2's, Study 96.)
+    KEY = 'c1' if R.get('c1') else 'c2' if R.get('c2') else None
+    has_c1 = KEY is not None
     out = []
     for i, k in enumerate(cols):
         if only is not None and k != only:
@@ -50,15 +52,15 @@ def main():
                 t0, t1 = mins[start] * 60, mins[m - 1] * 60
                 ep = {'colony': k, 'empty_minutes': run, 'from': int(mins[start]), 'to': int(mins[m - 1]), 'peak': int(alive[start:m, i].max())}
                 if has_c1:
-                    held_at_start = series[start - 1]['c1'][str(k)]['held'] if start > 0 else 0
+                    held_at_start = series[start - 1][KEY][str(k)]['held'] if start > 0 else 0
                     rel = {}
                     for s in series[max(0, start - run):m]:
-                        for kk, a in s['c1'][str(k)]['out'].items():
+                        for kk, a in s[KEY][str(k)]['out'].items():
                             rel[kk] = rel.get(kk, 0) + a
                     ep['store_when_empty_ended'] = round(held_at_start, 4)
-                    ep['store_at_empty_start'] = round(series[max(0, start - run) - 1]['c1'][str(k)]['held'], 4) if start - run > 0 else 0
+                    ep['store_at_empty_start'] = round(series[max(0, start - run) - 1][KEY][str(k)]['held'], 4) if start - run > 0 else 0
                     ep['released'] = {kk: round(v, 4) for kk, v in rel.items()}
-                    ep['store_after'] = round(series[m - 1]['c1'][str(k)]['held'], 4)
+                    ep['store_after'] = round(series[m - 1][KEY][str(k)]['held'], 4)
                 res = []
                 for b in births:
                     if b[1] == k and t0 - 60 <= b[0] <= t1:

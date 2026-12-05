@@ -78,7 +78,9 @@ the existing uptake.
   - *lone:* a colony's only resident is given its upkeep. Alone it cannot take what it spends, and it dies before its
     own shed could hold a second newborn's share; this buys that time.
   - *seed:* a colony with no one living raises its best establishment place (C03's own criterion) toward 1.15 × a
-    newborn's share, and keeps the rest of its store for a pioneer.
+    newborn's share, and keeps the rest of its store for a pioneer. **Correction (Study 96):** this release read the
+    space's renewal settings instead of C03's establishment rule, so it could never fire in any Study 95 run. Its
+    effect was therefore untested here; see §4.3.
   - *trickle* (a comparison): 1/2 h of the store a second into the ground near its living, whatever their state. A
     plain delay buffer.
 - **Accounting.** The runner checks the world's total every simulated minute and stops on any error beyond Float32
@@ -154,17 +156,18 @@ matter across an absence.
     pioneer living alone. Lone residents' median life moved from the baseline's 27.5 minutes to 26.5–34.6 (−1 to +7).
   - **Nearly always an empty store.** In every variant, the store was empty, or held a few hundredths, at the start of
     nearly every absence.
-  - **Seeding never fired.** The seed release did not trigger in any run.
+  - **Seeding never fired,** because of a configuration bug found in Study 96 (§3). That doesn't change the
+    outcomes, since the stores at the abandoned places were empty anyway.
 - **Why.** Three reasons:
   - The places that need renewal never had a community long enough to fill a store. Early-abandoned colonies emptied
     in the first hours. Marginal colony 6 lives one resident at a time, so the legacy store (filled only by two or
     more) never filled there.
   - On-demand stores were spent on the colony's last starving residents before it emptied.
-  - Establishment was never the problem. Wherever a store held matter, the ground already held a newborn's share
-    from the dead's remains. Wherever the ground lacked it, the store was empty.
-
-  **The real bottleneck is survival:** a lone pioneer cannot live on its own spending, and its first 25 minutes are
-  too short for a second resident to form beside it (§2).
+  - Where pioneers do form (colonies 0, 2, 3, 5, 6), the bottleneck is survival: a lone pioneer cannot live on its
+    own spending, and its first 25 minutes are too short for a second resident to form beside it (§2).
+  - **Correction (Study 96):** an earlier version said establishment was never the problem. That inference rested on
+    the seed release never firing, which was a bug. Colonies 7, 9 and 11 get no pioneers at all after the first hours,
+    because their best places hold only 78–91% of a newborn's share. There, establishment is the bottleneck.
 - **What a visitor would experience.** Nothing new. Abandoned places stay abandoned, with occasional brief lives
   (Study 94's previews showed these as small residents appearing and disappearing).
 - **Implication.** C1 cannot reach the places that most need renewal. They have no circulation to store from.
@@ -291,7 +294,7 @@ The world has one pool no one can use:
    metres of it, including an abandoned colony's remains. The pool is finite and stock-like, so start from the 1.1 on
    dry ground (about five newborns' worth) and measure the inflow that follows.
 2. **Delivery.** C1's one working lever: hold the reclaimed matter and support a pioneer until a second forms (the
-   legacy release). Seeding is unnecessary; the ground already makes pioneers.
+   legacy release). Also seed where needed: colonies 7, 9 and 11 make no pioneers at all (corrected in Study 96).
 3. **Measures:**
    - Study 92's baselines, over 48–72 h, because the pool is stock-like and the question is what follows its use;
    - whether abandoned colonies reach a pair and stay;

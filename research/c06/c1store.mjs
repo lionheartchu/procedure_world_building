@@ -124,7 +124,9 @@ export function installC1(config, { Lifecycle, DORMANCY, RENEW, place }) {
       if (has('seed')) {
         if (!S.seedAt || l.t - S.seedAt.t > 600) S.seedAt = { t: l.t, p: place(l) }
         const p = S.seedAt.p
-        if (p && l.rawWithin(p.x, p.z, RENEW.reach) < C.seed.target * RENEW.share * p.need) deposit(l, p.x, p.z, C.seed.radius, (S.held * dt) / C.seed.tau, 'seed')
+        // (C03's own establishment rule, the lifecycle's `l.renew`. Study 96 found that Study 95 read the space's
+        // renewal settings here instead, so its seed release could never fire.)
+        if (p && l.rawWithin(p.x, p.z, l.renew.reach) < C.seed.target * l.renew.share * p.need) deposit(l, p.x, p.z, C.seed.radius, (S.held * dt) / C.seed.tau, 'seed')
       }
     } else {
       S.seedAt = null

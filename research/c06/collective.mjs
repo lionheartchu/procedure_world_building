@@ -32,7 +32,9 @@ const CP = new Set((process.env.CP ?? '0,360,720,1080,1440,2160,2880,4320').spli
 // Study 95 (docs/95): `C1` (JSON, with a `name`) installs C1, the collective body as a store (./c1store.mjs), from
 // arrival on; without it, this is Study 92's run exactly.
 const C1 = process.env.C1 ? JSON.parse(process.env.C1) : null
-const TAG = C1 ? `c1_${C1.name}_s${SEED}` : `s92_ahab12_s${SEED}`
+// Study 96 (docs/96): `C2` (JSON, with a `name`) installs C2, the collective body as a reach (./c2reach.mjs).
+const C2 = process.env.C2 ? JSON.parse(process.env.C2) : null
+const TAG = C1 ? `c1_${C1.name}_s${SEED}` : C2 ? `c2_${C2.name}_s${SEED}` : `s92_ahab12_s${SEED}`
 
 const { SPACES, LOOKS, withLook } = await import(SRC + '/lib/habitat.js')
 const { deriveWorld } = await import(SRC + '/lib/deriveWorld.js')
@@ -116,9 +118,9 @@ const { lives, world } = build(SP)
 const buildS = (Date.now() - tBuild) / 1000
 // (Study 95) C1 from arrival on: each colony's best establishment place (C03's criterion, as `potential` reads it).
 let c1 = null
-if (C1) {
-  const { DORMANCY } = await import(SRC + '/lib/lifecycle.js')
-  const place = (l) => {
+let c2 = null
+const { DORMANCY } = await import(SRC + '/lib/lifecycle.js')
+const place = (l) => {
     const R = l.renew
     const site = l.sites[0]
     const c = site.colony
@@ -143,6 +145,7 @@ if (C1) {
       }
     return best
   }
+if (C1) {
   c1 = (await import('./c1store.mjs')).installC1(C1, { Lifecycle, DORMANCY, RENEW, place })
   c1.attach(lives)
 }
@@ -182,6 +185,12 @@ const cellsOf = COLS.map((c, k) => {
   for (let cell = 0; cell < n; cell++) if (cellColony[cell] === k) out.push(cell)
   return out
 })
+// (Study 96) C2 from arrival on, once the ground's colonies and water are known.
+if (C2) {
+  c2 = (await import('./c2reach.mjs')).installC2(C2, { Lifecycle, DORMANCY, RENEW, LIFECYCLE, place, lives, cellColony, wet, res, size: world.size })
+  c2.attach()
+  console.log(`${TAG} band cells by colony`, JSON.stringify(c2.bandCells))
+}
 
 /* --- the matter, by pool (as research/c04) ----------------------------------------------------------------------- */
 
@@ -224,7 +233,7 @@ function pools() {
   const residual = residue.colony + residue.colonyWater + residue.water + residue.open
   const transit = given - received + exported - imported
   // (Study 95) What the colonies' collective tissue holds (C1); none without it.
-  const store = c1 ? c1.held(lives) : 0
+  const store = (c1 ? c1.held(lives) : 0) + (c2 ? c2.held() : 0)
   return { bodies, flight, residue, contourLabile, contourStable, lost: out, transit, store, total: bodies + flight + residual + contours + out + transit + store }
 }
 const r5 = (v) => +v.toFixed(5)
@@ -367,7 +376,7 @@ const t0 = Date.now()
 let stepMs = 0
 function write(done) {
   const out = {
-    study: C1 ? 95 : 92, TAG, SEED, MIN, done, c1: c1 ? c1.config : null, minutesDone: series.length - 1, renew: RENEW, weather: { ...WEATHER, ...(RENEW.weather === true ? {} : RENEW.weather) }, buildS,
+    study: C1 ? 95 : C2 ? 96 : 92, TAG, SEED, MIN, done, c1: c1 ? c1.config : null, c2: c2 ? { ...c2.config, bandCells: c2.bandCells } : null, minutesDone: series.length - 1, renew: RENEW, weather: { ...WEATHER, ...(RENEW.weather === true ? {} : RENEW.weather) }, buildS,
     colonies: COLS.map((c) => ({ index: c.index, x: +c.x.toFixed(2), z: +c.z.toFixed(2), radius: +c.radius.toFixed(2) })),
     STAGE, COLUMNS, SAMPLE_COLUMNS, sampleEvery: SAMPLE, arrival, series, colony, potentials, births, changes, events, samples, maps, res, size: world.size,
     cellColony: Array.from(cellColony), wet: Array.from(wet), wallS: (Date.now() - t0) / 1000, stepS: stepMs / 1000,
@@ -402,7 +411,7 @@ for (let minute = 0; minute <= MIN; minute++) {
     write(false)
     process.exit(2)
   }
-  series.push({ minute, alive, ...(c1 ? { c1: c1.minute(lives) } : {}), pools: Object.fromEntries(Object.entries(p).map(([k, v]) => [k, typeof v === 'number' ? r5(v) : Object.fromEntries(Object.entries(v).map(([a, b]) => [a, r5(b)]))])), weathered: r5(weathered), weatheredSlow: r5(weatheredSlow), uptake: Object.fromEntries(Object.entries(UPTAKE).map(([k, v]) => [k, r5(v)])) })
+  series.push({ minute, alive, ...(c1 ? { c1: c1.minute(lives) } : {}), ...(c2 ? { c2: c2.minute() } : {}), pools: Object.fromEntries(Object.entries(p).map(([k, v]) => [k, typeof v === 'number' ? r5(v) : Object.fromEntries(Object.entries(v).map(([a, b]) => [a, r5(b)]))])), weathered: r5(weathered), weatheredSlow: r5(weatheredSlow), uptake: Object.fromEntries(Object.entries(UPTAKE).map(([k, v]) => [k, r5(v)])) })
   colony.push(byColony())
   if (minute % POT === 0) potentials.push([minute, potential()])
   if (CP.has(minute)) {

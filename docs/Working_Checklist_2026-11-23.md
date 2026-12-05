@@ -1518,6 +1518,18 @@ Performance, reproducibility and simulation integrity are considered throughout.
       - a founding endowment softens the arrival collapse (a third more living at 4 h) at almost no cost.
     - **Judgment:** C1 should give way to C2 (reclaiming the about 1.1 of dry matter beyond reach). Keep the release
       that works (support a lone pioneer until a pair forms) as C2's delivery.
+  - *2026-12-05: C06, Study 96, the body as a reach (C2), an initial proof of concept (doc 96). Checkpointed as an
+    exploratory functional prototype; the direction is promising (successive emergence, not yet coexistence).* Headless, seed 0, one configuration plus one targeted adjustment.
+    - **Mechanism:** large tissues gather dry residue beyond reach (within 3 m, away from residents), hold it, and give
+      it to seed an empty place and to carry a lone pioneer.
+    - **Results:**
+      - the pool beyond reach fell 43% at 24 h, with no harm to established colonies;
+      - dead colonies 7, 9 and 11 came back in pulses of single lives (occupied 18–38% of 3–12 h, against 0–7%);
+      - no pioneer reached a pair;
+      - colony 5 was unchanged (nothing to gather).
+    - **Found and fixed:** a rule-reading bug that also silenced Study 95's seed release (doc 95 corrected).
+    - **Next (needs your decision):** fewer, stronger attempts (hold enough to also carry a pioneer); a Habitat
+      visualization of gathering and giving; validation on more seeds.
 - [ ] **C07 — Long-term spatial evolution.** Continues C02 (doc 75): the Habitat's spatial character over many
   generations, once C04 and C05 keep life and history going. Needs multi-day runs (drift, contour retirement).
 - [ ] **C08 — Historical visitor experience.** How a visitor reads a place's past in ordinary exploration, at walking
