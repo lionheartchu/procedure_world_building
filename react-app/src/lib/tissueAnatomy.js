@@ -3,7 +3,7 @@ import { spaceColonize, foragingVeil, buddingChainField } from './tissueMorph'
 import { surfaceNets as isoNets } from './isosurface'
 import { chamber, ellipsoid, opening, openingsField } from './morphologyCellular'
 import { createSheet, pin, solveSheet, smoothSheet, refineSheet, sheetNormals } from './sheetSolver'
-import { recordCells, cellPoints, forage, anastomose, growBody, ORGS } from './foragingBody'
+import { recordCells, cellPoints, forage, anastomose, growBody, growVelum, lifeOf, LIFE, ORGS } from './foragingBody'
 
 // (101) Direction A, the outgrowth: a region of the arch's own surface re-grown by the Habitat's sheet solver (Study 28K).
 // Laid on the arch, held across part of it (`attach`, an ellipse in the region's own coordinates a along, b up), it
@@ -2045,13 +2045,16 @@ export function installAnatomy(version = '1') {
     const out = []
     // (Each: direction, distance, amount, radius, points, and the share still lying there: `spent` takes one patch as
     // already gathered.)
+    // (And, sixth, which patch each point belongs to: 103's staged depletion takes one patch.)
+    let patch = 0
     for (const [deg, R, amount, rad, nn, left] of [[10, 1.45, 0.35, 0.36, 22, 1], [100, 1.2, 0.25, 0.32, 18, 1], [235, 1.25, 0.25, 0.3, 18, 1], [300, 1.55, 0.15, 0.28, 12, spent ? 0.05 : 1]]) {
       const th = th0 + (deg * Math.PI) / 180
       for (let k = 0; k < nn; k++) {
         const a = rnd() * Math.PI * 2
         const r = rad * Math.sqrt(rnd())
-        out.push([C[0] + Math.cos(th) * R + Math.cos(a) * r, F.ground, C[1] + Math.sin(th) * R + Math.sin(a) * r, amount / nn, left])
+        out.push([C[0] + Math.cos(th) * R + Math.cos(a) * r, F.ground, C[1] + Math.sin(th) * R + Math.sin(a) * r, amount / nn, left, patch])
       }
+      patch++
     }
     return out
   }
@@ -2073,7 +2076,10 @@ export function installAnatomy(version = '1') {
     const key = `${src}|${rootAt}|${org}|${JSON.stringify(opt)}`
     if (bodies102.has(key)) return bodies102.get(key)
     const F = libFrame()
-    const B = growBody(net102(src, rootAt, ORGS[org].ring ?? null), ORGS[org], { ground: () => F.ground, ...opt })
+    const net = net102(src, rootAt, ORGS[org].ring ?? null)
+    const B = growBody(net, ORGS[org], { ground: () => F.ground, ...opt })
+    // (103: its inner lip, where its role has one.)
+    if (ORGS[org].velum) B.velum = growVelum(net, B.skel, () => F.ground, ORGS[org].velum)
     bodies102.set(key, B)
     return B
   }
@@ -2143,10 +2149,60 @@ export function installAnatomy(version = '1') {
     geo.computeBoundingSphere()
     return geo
   }
+  // (103) The body's life: its own network (its nodes carry the moment's state), solved at moments of its life once
+  // (cached), and drawn between them by interpolation.
+  const lives102 = new Map()
+  function life102(src, org) {
+    const key = `${src}|${org}`
+    if (lives102.has(key)) return lives102.get(key)
+    const F = libFrame()
+    const base = net102(src, 'site', ORGS[org].ring ?? null)
+    const pts = base.pts
+    let rs = 7
+    const rng = () => ((rs = (rs * 16807) % 2147483647) / 2147483647)
+    const net = forage(base.root.slice(), pts, { step: 0.08, influence: 8, kill: 0.2, steps: 160, rng })
+    if (ORGS[org].ring) anastomose(net, ORGS[org].ring)
+    const life = lifeOf(net, ORGS[org], LIFE, { ground: () => F.ground, samples: 56 })
+    life.net = net
+    lives102.set(key, life)
+    return life
+  }
+  function lifeGeo(life, L, st) {
+    const S = life.samples
+    let k = 0
+    while (k < S.length - 2 && S[k + 1].L <= L) k++
+    const a = S[k]
+    const b = S[k + 1]
+    const t = Math.max(0, Math.min(1, (L - a.L) / Math.max(1e-6, b.L - a.L)))
+    const lerp = (A, B) => {
+      const o = new Float32Array(A.length)
+      for (let i = 0; i < A.length; i++) o[i] = A[i] + (B[i] - A[i]) * t
+      return o
+    }
+    const x = lerp(a.x, b.x)
+    const sc = lerp(a.s, b.s)
+    const tube = lerp(a.tube, b.tube)
+    const vein = lerp(a.vein, b.vein)
+    const nrm = sheetNormals(x, life.tri)
+    const T = { panel: 0.005, tube: 1, bead: 0.005, round: 0.03, ...(st.shell ?? {}) }
+    const nf = life.fu * life.fv
+    const half = new Float32Array(nf)
+    const dens = new Float32Array(nf)
+    const edge = new Float32Array(nf)
+    for (let q = 0; q < nf; q++) {
+      const sk = Math.max(0, sc[q])
+      const pan = T.panel + T.bead * Math.exp(-(((sk - 0.045) / 0.03) ** 2))
+      half[q] = Math.sqrt(Math.min(1, sk / T.round)) * (pan ** 2.5 + (T.tube * tube[q]) ** 2.5) ** 0.4
+      dens[q] = (st.dens ?? 0.16) + (st.densCanal ?? 0.12) * vein[q]
+      edge[q] = Math.min(1, Math.max(0, sc[q] / 0.3))
+    }
+    return gridShell(life.fu - 1, life.fv - 1, x, nrm, half, sc, life.net.root, { dens, edge })
+  }
   function stageF(st) {
     const F = libFrame()
     if (!F) return { error: 'no structure' }
     clear()
+    if (st.life != null || st.clock != null) return stageLife(st)
     const src = st.src ?? 'record'
     const rootAt = st.root ?? 'site'
     const org = st.org ?? 'cap'
@@ -2177,6 +2233,13 @@ export function installAnatomy(version = '1') {
         edge[k] = Math.min(1, Math.max(0, B.s[k] / 0.3))
       }
       geos.push(st.sheet ? gridSheet(B.fu - 1, B.fv - 1, B.fine.x, B.s, net.root) : gridShell(B.fu - 1, B.fv - 1, B.fine.x, B.nrm, half, B.s, net.root, { dens, edge }))
+      // (Its inner lip: a thinner shell, its rim rounded.)
+      for (const V of B.velum ?? []) {
+        const vn = sheetNormals(V.fine.x, V.fine.tri)
+        const vh = new Float32Array(V.nu * V.nv)
+        for (let k = 0; k < vh.length; k++) vh[k] = Math.sqrt(Math.min(1, Math.max(0, V.s[k]) / 0.08)) * 0.004
+        geos.push(gridShell(V.nu - 1, V.nv - 1, V.fine.x, vn, vh, V.s, net.root, { dens: new Float32Array(V.nu * V.nv).fill(st.dens ?? 0.16), edge: Float32Array.from(V.s, (v) => Math.min(1, Math.max(0, v / 0.3))) }))
+      }
       // (The trunk where it passes inside the body: its own stalk.)
       if (net.nodes.some((nd) => nd.internal)) geos.push(tubes102(net, (nd, k) => [B.skel[3 * k], B.skel[3 * k + 1], B.skel[3 * k + 2]], (nd) => nd.internal, 0.6))
     }
@@ -2224,6 +2287,56 @@ export function installAnatomy(version = '1') {
       meshes.push(mesh)
     }
     return { frame: { A: F.A.map((v) => +v.toFixed(3)), o: F.o.map((v) => +v.toFixed(4)), ground: F.ground }, lobeStats: [...new Set(net.nodes.map((n) => n.lobe))].map((l) => net.nodes.filter((n) => n.lobe === l).length), src, root: net.root.map((v) => +v.toFixed(2)), org, show, nodes: net.nodes.length, tips: tips.length, lobes: net.lobes, top: +B.top.toFixed(2), skTop: +B.skTop.toFixed(2), kept: B.kept, held: B.held, box: net.box.map((v) => +v.toFixed(2)) }
+  }
+
+  function stageLife(st) {
+    const F = libFrame()
+    const src = st.src ?? 'cluster'
+    const org = st.org ?? 'lobedLife'
+    const life = life102(src, org)
+    // (A clock paced onto life time by a table [[clock, L], ...], so each phase has its own share of a clip.)
+    let L = st.life ?? 0
+    if (st.clock != null && st.pace) {
+      const P = st.pace
+      let k = 0
+      while (k < P.length - 2 && P[k + 1][0] <= st.clock) k++
+      const u = Math.max(0, Math.min(1, (st.clock - P[k][0]) / Math.max(1e-6, P[k + 1][0] - P[k][0])))
+      L = P[k][1] + u * (P[k + 1][1] - P[k][1])
+    }
+    L = Math.max(0, Math.min(1, L))
+    const geo = lifeGeo(life, L, st)
+    const [x0, z0, x1, z1] = life.net.box
+    const tips = life.net.nodes.filter((n) => n.kids.length === 0 && !n.ring)
+    const tc = tips.reduce((acc, n) => [acc[0] + n.p0[0] / tips.length, acc[1] + n.p0[2] / tips.length], [0, 0])
+    pre.F102 = { centre: [(x0 + x1) / 2, F.ground, (z0 + z1) / 2], span: Math.max(x1 - x0, z1 - z0), axis: Math.atan2(tc[1] - life.net.root[2], tc[0] - life.net.root[0]) }
+    if (diag.iso) {
+      if (st.ghost !== false) {
+        const gh = new THREE.Mesh(pre.src.geometry, GHOST)
+        gh.userData.anatomy = true
+        gh.userData.shared = true
+        pre.src.parent.add(gh)
+        meshes.push(gh)
+      }
+      if (st.grid !== false) {
+        const grid = new THREE.GridHelper(12, 12, 0x9a96a8, 0xc2bece)
+        grid.position.set(F.A[0], F.ground, F.A[2])
+        grid.userData.anatomy = true
+        pre.src.parent.add(grid)
+        meshes.push(grid)
+      }
+    }
+    if (geo) {
+      const mesh = new THREE.Mesh(geo, diag.iso ? CLAY : st.tint ? TINT : pre.src.material)
+      mesh.userData.anatomy = true
+      pre.src.parent.add(mesh)
+      meshes.push(mesh)
+    }
+    const smp = life.samples.reduce((b, q) => (Math.abs(q.L - L) < Math.abs(b.L - L) ? q : b))
+    // (Diagnostic: a newcomer at the release site, if one stands there.)
+    const l9 = window.__lives?.find((x) => x.colony.index === 9)
+    const [sx, sz] = ANATOMY.site
+    const nc = l9?.residents.filter((r) => r.stage !== 'ended' && Math.hypot(r.desc.p[0] - sx, r.desc.p[2] - sz) < 0.6).map((r) => ({ id: r.id, stage: r.stage, h: +(r.desc.height ?? 0).toFixed(2) }))
+    return { life: +L.toFixed(3), newcomer: nc, samples: life.samples.length, near: { L: +smp.L.toFixed(3), b: +smp.st.b.toFixed(1), ring: +smp.st.ringGrow.toFixed(2), fill: +smp.st.fill.toFixed(2), spent: +(1 - smp.st.rX).toFixed(2), give: +smp.st.give.toFixed(2), top: +smp.top.toFixed(2) } }
   }
 
   function stage(st = {}) {
@@ -2374,6 +2487,9 @@ export function installAnatomy(version = '1') {
           Fc34: v(0.85, 0.45 * G.span + 1.9, 1.5, 0.3),
           Fclow: v(-0.75, 0.45 * G.span + 1.7, 0.55, 0.35),
           Fcback: v(Math.PI - 0.5, 0.45 * G.span + 1.9, 1.1, 0.3),
+          // (103) The life's candidates: from the low view's side, a little higher, so the network's spread reads.
+          FvidA: v(-0.75, 0.45 * G.span + 2.3, 0.9, 0.3),
+          FvidB: v(-0.6, 0.45 * G.span + 2.7, 1.2, 0.25),
         }
       })(),
       // (Framed on the newcomer: the emergence site, the arch's foot behind it.)

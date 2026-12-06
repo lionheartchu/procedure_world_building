@@ -119,14 +119,25 @@ export function forage(root, pts, opts = {}) {
     if (best >= 0) {
       nodes[best].feeds = (nodes[best].feeds ?? 0) + 1
       nodes[best].flow += q[3] ?? 1
+      // (Where given, the point's patch (its sixth number): what each node carries from each patch.)
+      if (q[5] != null) {
+        nodes[best].pflow = nodes[best].pflow ?? {}
+        nodes[best].pflow[q[5]] = (nodes[best].pflow[q[5]] ?? 0) + (q[3] ?? 1)
+      }
       // (What still lies there: the point's fifth number, the share of its matter not yet gathered; all, if not given.)
       nodes[best].kept += (q[3] ?? 1) * (q[4] ?? 1)
     }
   }
   for (let i = nodes.length - 1; i > 0; i--) {
-    nodes[nodes[i].parent].flow += nodes[i].flow
-    nodes[nodes[i].parent].kept += nodes[i].kept
+    const par = nodes[nodes[i].parent]
+    par.flow += nodes[i].flow
+    par.kept += nodes[i].kept
+    if (nodes[i].pflow) {
+      par.pflow = par.pflow ?? {}
+      for (const [k, v] of Object.entries(nodes[i].pflow)) par.pflow[k] = (par.pflow[k] ?? 0) + v
+    }
   }
+  for (const n of nodes) n.p0 = n.p.slice()
   // remain: the share of what it serves that still lies there (1 where its matter is untouched, 0 where all is gathered).
   for (const n of nodes) n.remain = n.flow > 0 ? n.kept / n.flow : 1
   const total = nodes[0].flow || 1
@@ -253,7 +264,7 @@ export function anastomose(net, { at = 0.5, bulge = 0.12, gapMax = 2.4, w = 0.45
       const bow = bulge * L * Math.sin(Math.PI * u)
       const p = [a[0] + (b[0] - a[0]) * u + (mx / ml) * bow, a[1], a[2] + (b[2] - a[2]) * u + (mz / ml) * bow]
       const id = nodes.length
-      nodes.push({ p, parent: prev, born: nodes[A].born, tips: 0, flow: 0, w, young: age, kids: [], lobe: -1, lobeT: 0, len: 0, ring: true, role: 'ring' })
+      nodes.push({ p, p0: p.slice(), parent: prev, born: nodes[A].born, tips: 0, flow: 0, w, young: age, kids: [], lobe: -1, lobeT: 0, len: 0, ring: true, role: 'ring', arc: arcs.length, arcU: u })
       segs.push({ i: id, ia: prev, ib: id, ax: nodes[prev].p[0], az: nodes[prev].p[2], bx: p[0], bz: p[2], w, young: age, tips: 0, lobe: -1, len: 0, role: 'ring', lobeT: 0 })
       ids.push(id)
       arc.push(id)
@@ -366,12 +377,21 @@ export function networkFields(net, W) {
     let f = 1e9
     // (Lamina: each vein carries tissue to its own half-width, blended smoothly where veins meet.)
     if (W.width) {
+      let dB = 1e9
       for (const si of near(x, z)) {
         const sg = segs[si]
-        f = smin(f, segDist(x, z, sg) - sg.half, W.blend ?? 0.18)
+        if (sg.off) continue
+        const d = segDist(x, z, sg)
+        f = smin(f, d - sg.half, W.blend ?? 0.18)
+        if (sg.inRing || sg.role === 'ring') dB = Math.min(dB, d)
       }
-      // (body: and all the ring encloses.)
-      if (W.body && net.ring) f = smin(f, sdPoly(x, z, net.ring.poly), W.blend ?? 0.18)
+      // (body: and all the ring encloses; (103) while it is filling, only as far from its own veins as it has spread.)
+      const fill = net.ring?.fill ?? 1
+      if (W.body && net.ring && fill > 0) {
+        let b = sdPoly(x, z, net.ring.poly)
+        if (fill < 1) b = Math.max(b, dB - fill * 0.8)
+        f = smin(f, b, W.blend ?? 0.18)
+      }
       return f
     }
     if (!W.ownLobe) {
@@ -401,7 +421,7 @@ export function networkFields(net, W) {
     let stretch = 1
     for (const si of near(x, z)) {
       const s = segs[si]
-      if (s.internal) continue
+      if (s.internal || s.off) continue
       const d = segDist(x, z, s)
       const g = Math.exp(-((d / 0.3) ** 2))
       yng += s.young * g
@@ -426,7 +446,7 @@ export function networkFields(net, W) {
     let c = 0
     for (const si of near(x, z)) {
       const sg = segs[si]
-      if (sg.internal) continue
+      if (sg.internal || sg.off) continue
       const rc = 0.02 + 0.045 * sg.w
       c = Math.max(c, sg.w * Math.exp(-((segDist(x, z, sg) / rc) ** 2)))
     }
@@ -438,8 +458,9 @@ export function networkFields(net, W) {
     let t = 0
     for (const si of near(x, z)) {
       const sg = segs[si]
-      if (sg.internal) continue
-      const R = 0.008 + 0.02 * sg.w
+      if (sg.internal || sg.off) continue
+      // (structTube: the body's own ribs and its ring canal a little fuller, as its structure.)
+      const R = 0.008 + 0.02 * sg.w + (W.structTube && (sg.inRing || sg.role === 'ring') ? W.structTube : 0)
       const d = segDist(x, z, sg)
       if (d < R) t = Math.max(t, Math.sqrt(R * R - d * d))
     }
@@ -464,20 +485,33 @@ export function solveSkeleton(net, S, ground, opt = {}) {
   const { nodes } = net
   const n = nodes.length
   const x = new Float32Array(3 * n)
-  nodes.forEach((nd, i) => x.set([nd.p[0], ground(nd.p[0], nd.p[2]) + 0.01, nd.p[2]], 3 * i))
+  // (103: a node is present as far as `on` says (1 where unset); one not yet grown, or dissolved, takes no part.)
+  const on = (i) => nodes[i].on ?? 1
+  const warm = opt.warm ?? null
+  nodes.forEach((nd, i) => {
+    if (warm && warm.on[i] > 0) x.set([warm.x[3 * i], warm.x[3 * i + 1], warm.x[3 * i + 2]], 3 * i)
+    else if (warm && nd.parent >= 0) {
+      // (Newly grown: from where its parent is, laid out flat as far as it has grown.)
+      const q = 3 * nd.parent
+      const pp = nodes[nd.parent].p
+      x.set([x[q] + nd.p[0] - pp[0], x[q + 1], x[q + 2] + nd.p[2] - pp[2]], 3 * i)
+    } else x.set([nd.p[0], ground(nd.p[0], nd.p[2]) + 0.01, nd.p[2]], 3 * i)
+  })
   const prev = Float32Array.from(x)
   const inv = new Float32Array(n).fill(1)
   const g = nodes.map((nd) => S.grow(nd))
   const cons = []
+  const ringFormed = (net.ring?.grow ?? 1) >= 1
   const anc = (i, k) => {
     let c = i
     for (let q = 0; q < k && c >= 0; q++) c = nodes[c].parent
     return c
   }
   for (let i = 1; i < n; i++) {
+    if (on(i) <= 0) continue
     // (A ring canal: drawn in to ringC of its laid length, bending along itself only.)
     if (nodes[i].ring) {
-      const ends = [nodes[i].parent, ...(nodes[i].ringTo != null ? [nodes[i].ringTo] : [])]
+      const ends = [nodes[i].parent, ...(nodes[i].ringTo != null && ringFormed ? [nodes[i].ringTo] : [])].filter((j) => on(j) > 0)
       for (const j of ends) cons.push(i, j, Math.hypot(nodes[i].p[0] - nodes[j].p[0], nodes[i].p[2] - nodes[j].p[2]) * (S.ringC ?? 1), 1)
       const j2 = nodes[nodes[i].parent].parent
       if (nodes[nodes[i].parent].ring && j2 >= 0) cons.push(i, j2, Math.hypot(nodes[i].p[0] - nodes[j2].p[0], nodes[i].p[2] - nodes[j2].p[2]) * (S.ringC ?? 1), S.bend * 0.5)
@@ -485,7 +519,7 @@ export function solveSkeleton(net, S, ground, opt = {}) {
     }
     for (const [k, st] of [[1, 1], [2, S.bend], [4, S.bend * 0.8], [8, S.bend * 0.6]]) {
       const j = anc(i, k)
-      if (j < 0) continue
+      if (j < 0 || on(j) <= 0) continue
       // (Its rest: the flat distance, grown by the mean growth along the way.)
       let gs = 0
       let c = i
@@ -497,7 +531,9 @@ export function solveSkeleton(net, S, ground, opt = {}) {
       // (Across a branching, the joint: as stiff as `joint` says, so where a vein divides it may hinge.)
       let joint = 1
       for (let q = nodes[i].parent; q !== j && q >= 0; q = nodes[q].parent) if (nodes[q].kids.length > 1) joint = S.joint ?? 1
-      cons.push(i, j, d * (gs / k), st * (k === 1 ? 1 : (0.5 + 0.5 * nodes[i].w) * joint))
+      // (trunkC: the trunk drawn in, as a tendon contracting.)
+      const tc = S.trunkC != null && nodes[i].w >= TRUNK && nodes[j].w >= TRUNK ? S.trunkC : 1
+      cons.push(i, j, d * (gs / k) * tc, st * (k === 1 ? 1 : (0.5 + 0.5 * nodes[i].w) * joint))
     }
   }
   const pinAt = (i, y = 0) => {
@@ -510,13 +546,23 @@ export function solveSkeleton(net, S, ground, opt = {}) {
   // (holdRing: the ring and the nodes it joins held on the ground, as the body's margin.)
   if (S.holdRing && net.ring) for (const k of [...net.ring.ids, ...net.ring.members]) pinAt(k)
   // (holdFeet: only where its ribs meet the ring, so between them the ring is free.)
-  if (S.holdFeet && net.ring) for (const k of net.ring.members) pinAt(k)
-  if (S.holdTips) for (let i = 0; i < n; i++) if (nodes[i].feeds && nodes[i].kids.length === 0 && nodes[i].young > 0.5) pinAt(i)
+  if (S.holdFeet && net.ring && ringFormed) for (const k of net.ring.members) pinAt(k)
+  if (S.holdTips) for (let i = 0; i < n; i++) if (nodes[i].feeds && nodes[i].kids.length === 0 && nodes[i].young > 0.5 && on(i) >= 1) pinAt(i)
+  // (Absent nodes held where their parent is, out of the way.)
+  for (let i = 1; i < n; i++)
+    if (on(i) <= 0) {
+      inv[i] = 0
+      const q = 3 * nodes[i].parent
+      x[3 * i] = x[q]
+      x[3 * i + 1] = x[q + 1]
+      x[3 * i + 2] = x[q + 2]
+    }
   const lift = nodes.map((nd) => S.lift(nd))
-  const steps = opt.steps ?? 500
+  const steps = opt.steps ?? (warm ? 160 : 500)
   const C = cons.length / 4
   for (let step = 0; step < steps; step++) {
-    const t = Math.min(1, step / (steps * 0.7))
+    // (Warm: already grown, so its rests hold from the start.)
+    const t = warm ? 1 : Math.min(1, step / (steps * 0.7))
     for (let i = 0; i < n; i++) {
       if (!inv[i]) continue
       const p = 3 * i
@@ -562,6 +608,14 @@ export function solveSkeleton(net, S, ground, opt = {}) {
       }
     }
   }
+  // (Absent nodes: where their parent ended.)
+  for (let i = 1; i < n; i++)
+    if (on(i) <= 0) {
+      const q = 3 * nodes[i].parent
+      x[3 * i] = x[q]
+      x[3 * i + 1] = x[q + 1]
+      x[3 * i + 2] = x[q + 2]
+    }
   return x
 }
 
@@ -640,6 +694,65 @@ export const ORGS = {
 }
 
 /**
+ * (103) An inner lip, as a medusa's velum: a second, narrower membrane hanging inward from the ring canal under the
+ * body's arched margin, between each pair of feet. Laid as a strip from the ring's place in the structure, inward
+ * toward the hub and a little down, as deep as `depth` × how far the margin is from its feet (none at them). Held
+ * along the ring, its free edge grown more than its root, so it curls under; settled by the native solver and
+ * refined. Returns one fine grid per arc, with a cut field (> 0 kept).
+ */
+export function growVelum(net, skel, ground, { depth = 0.34, level = 1, curl = 0.55 } = {}) {
+  if (!net.ring || level <= 0) return []
+  const H = [skel[3 * net.hub], skel[3 * net.hub + 1], skel[3 * net.hub + 2]]
+  const out = []
+  for (const arc of net.ring.arcs) {
+    const NV = arc.length
+    if (NV < 5) continue
+    const NU = 5
+    const P = arc.map((k) => [skel[3 * k], skel[3 * k + 1], skel[3 * k + 2]])
+    // (Its depth along the arc: none at the feet, deepest where the margin is highest.)
+    const rise = P.map((p) => Math.max(0, p[1] - ground(p[0], p[2])))
+    const hmax = Math.max(1e-6, ...rise)
+    const D = P.map((p, j) => depth * level * Math.sin((Math.PI * j) / (NV - 1)) * Math.min(1, (rise[j] / hmax) * 1.4))
+    const lay = (i, j) => {
+      const p = P[j]
+      let ix = H[0] - p[0]
+      let iz = H[2] - p[2]
+      const il = Math.hypot(ix, iz) || 1
+      ix /= il
+      iz /= il
+      const u = i / (NU - 1)
+      const d = D[j] * u
+      return [p[0] + ix * d * 0.8, Math.max(ground(p[0], p[2]) + 0.02, p[1] - d * 0.6 - 0.015), p[2] + iz * d * 0.8]
+    }
+    const sheet = createSheet(NU, NV, lay)
+    for (let j = 0; j < NV; j++) pin(sheet, j * NU, lay(0, j))
+    solveSheet(sheet, {
+      steps: 160,
+      iterations: 6,
+      gravity: 0.0003,
+      damping: 0.9,
+      bend: 0.5,
+      growth: (i, j, t) => [1 + t * curl * (i / (NU - 1)) ** 1.5 * level, 1 + t * 0.06 * level],
+      growEvery: 8,
+      ground: (x, z) => ground(x, z),
+      thickness: 0.04,
+      selfEvery: 2,
+    })
+    smoothSheet(sheet, { passes: 1 })
+    const fine = refineSheet(sheet, 4, { basis: 'bspline' })
+    const s = new Float32Array(fine.nu * fine.nv)
+    for (let J = 0; J < fine.nv; J++)
+      for (let I = 0; I < fine.nu; I++) {
+        const a = J / (fine.nv - 1)
+        // (Cut where it is too shallow to read, near the feet, with a softly rounded free edge.)
+        s[J * fine.nu + I] = Math.sin(Math.PI * a) - 0.18 - 0.1 * (I / (fine.nu - 1)) ** 4
+      }
+    out.push({ fine, s, nu: fine.nu, nv: fine.nv })
+  }
+  return out
+}
+
+/**
  * The body, in two stages:
  *   1. its structure (solveSkeleton);
  *   2. its membrane. A sheet over the network's web, its particles on strong veins held to the structure, grown and
@@ -660,7 +773,15 @@ export function growBody(net, org, opt = {}) {
   const W = { r0: 0.03, rk: 0.02, kOld: 0.05, kMid: 0.42, kYoung: 0.5, yOld: [0.08, 0.3], yYoung: [0.6, 0.9], ...(opt.web ?? {}), ...(org.web ?? {}) }
   const fields = networkFields(net, W)
   const { nodes, segs } = net
-  const skel = solveSkeleton(net, { ...org.skel, ...(opt.skel ?? {}) }, ground, opt)
+  const warm = opt.warm ?? null
+  // (103: the body's filling and giving, where its life sets them, for its structure's roles.)
+  for (const nd of nodes) {
+    nd.fillNow = net.ring?.fill ?? 1
+    nd.giveNow = net.give ?? 0
+  }
+  const S = { ...org.skel, ...(opt.skel ?? {}) }
+  if (net.give) S.trunkC = 1 - 0.16 * net.give
+  const skel = solveSkeleton(net, S, ground, { ...opt, warm: warm?.skel ?? null })
   const P = (i) => [skel[3 * i], skel[3 * i + 1], skel[3 * i + 2]]
   // (A vein's stretch: its length in the structure over its length as laid.)
   for (const sg of segs) {
@@ -676,7 +797,7 @@ export function growBody(net, org, opt = {}) {
     let sw = 0
     for (const si of fields.near(mx, mz)) {
       const sg = segs[si]
-      if (sg.internal) continue
+      if (sg.internal || sg.off) continue
       const ex = sg.bx - sg.ax
       const ez = sg.bz - sg.az
       const l2 = ex * ex + ez * ez || 1e-9
@@ -707,7 +828,12 @@ export function growBody(net, org, opt = {}) {
   const keep = new Uint8Array(N)
   for (let n = 0; n < N; n++) keep[n] = web[n] < 1.6 * h ? 1 : 0
   const padding = (n) => web[n] > 0.2 * h
+  // (103, warm: where it was a moment before.)
   const sheet = createSheet(NU, NV, (i, j) => {
+    if (warm?.x) {
+      const o = 3 * (j * NU + i)
+      return [warm.x[o], warm.x[o + 1], warm.x[o + 2]]
+    }
     const mx = x0 + i * h
     const mz = z0 + j * h
     const d = moved(mx, mz)
@@ -730,7 +856,7 @@ export function growBody(net, org, opt = {}) {
     const V = fields.vein(x, z, opt.rv ?? 0.14)
     // (edge: 1 at the outline, 0 from 0.35 m inside it.)
     const edge = 1 - Math.min(1, Math.max(0, -fields.web(x, z) / 0.35))
-    return { v: V.v, tx: V.tx, tz: V.tz, young: V.young, mature: mature(V.young), fresh: fresh(V.young), lobe: V.lobe, stretch: V.stretch ?? 1, edge, matter: matterAt(x, z), body: 1 - smooth(-0.05, 0.12, fields.inBody(x, z)) }
+    return { v: V.v, tx: V.tx, tz: V.tz, young: V.young, mature: mature(V.young), fresh: fresh(V.young), lobe: V.lobe, stretch: V.stretch ?? 1, edge, matter: matterAt(x, z), body: 1 - smooth(-0.05, 0.12, fields.inBody(x, z)), beyond: smooth(0.15, 0.5, fields.inBody(x, z)), fill: net.ring?.fill ?? 1, give: net.give ?? 0 }
   }
   const targets = new Float32Array(M)
   const stiffMap = new Map()
@@ -744,11 +870,14 @@ export function growBody(net, org, opt = {}) {
     const c = ((ex / el) * C.tx + (ez / el) * C.tz) ** 2
     const pad = padding(p) || padding(q)
     // Along a vein: as far as the vein has lengthened. Across: as its role says.
-    const along = 1 + (C.stretch - 1) * Math.min(1, C.v * 1.6)
+    // (edgeAlong: near its outline the membrane also grows along it, so a margin longer than its middle saddles.)
+    const along = (1 + (C.stretch - 1) * Math.min(1, C.v * 1.6)) * (1 + (org.memb.edgeAlong ? org.memb.edgeAlong(C) : 0))
     const across = org.memb.across(C)
     // (alongToo: the membrane's own growth is in every direction, the vein's stretch where it runs along one.)
     targets[k] = pad ? 1 : org.memb.alongToo ? Math.max(along, across) * c * Math.min(1, C.v * 1.6) + across * (1 - c * Math.min(1, C.v * 1.6)) : along * c + across * (1 - c)
     stiffMap.set(p * N + q, pad ? 0.05 : kind[k] >= 3 ? 0.25 : 0.8)
+    // (Warm: already grown, so its rests hold from the start.)
+    if (warm) sheet.rest[k] = sheet.r0[k] * targets[k]
   }
   const lift = new Float32Array(N)
   // (Pressure, where its role holds air: along the sheet's normal, which for this grid points down, so negative is up.)
@@ -770,12 +899,12 @@ export function growBody(net, org, opt = {}) {
     held++
   }
   solveSheet(sheet, {
-    steps: opt.steps ?? 260,
+    steps: opt.steps ?? (warm ? 110 : 260),
     iterations: 6,
     gravity: 0.0003,
     damping: 0.9,
     bend: 0.3,
-    targets,
+    targets: warm ? null : targets,
     growEvery: 6,
     ground: (x, z) => ground(x, z),
     friction: 0.9,
@@ -856,5 +985,165 @@ export function growBody(net, org, opt = {}) {
   for (let n = 0; n < N; n++) if (keep[n] && !padding(n)) top = Math.max(top, x[3 * n + 1] - ground(x[3 * n], x[3 * n + 2]))
   let skTop = 0
   for (let i = 0; i < nodes.length; i++) skTop = Math.max(skTop, skel[3 * i + 1] - ground(skel[3 * i], skel[3 * i + 2]))
-  return { fine, fu, fv, s, vein, tube, age, nrm, carry, skel, top, skTop, held, kept: keep.reduce((t, v) => t + v, 0), N }
+  return { fine, fu, fv, s, vein, tube, age, nrm, carry, skel, sheetX: Float32Array.from(x), top, skTop, held, kept: keep.reduce((t, v) => t + v, 0), N }
+}
+
+// (103) Lobed body, refined: as `lobed`, with
+//   - lobe margins that also grow along their length, so they saddle in a few broad waves;
+//   - its own ribs and ring canal a little fuller.
+ORGS.lobedR = {
+  ...ORGS.lobed,
+  // (Only on the lobes, clearly beyond the body (0.15-0.5 m past its ring): on the body's own margin it would sag
+  // into the arched openings.)
+  memb: { ...ORGS.lobed.memb, edgeAlong: (q) => q.beyond * 0.16 * q.edge ** 2 },
+  web: { ...ORGS.lobed.web, structTube: 0.008 },
+}
+// (103, tried, not adopted) And an inner lip (velum) under its arched margin between the feet: in clay it hangs inside,
+// barely seen from outside; untested in the film.
+ORGS.lobedV = { ...ORGS.lobedR, velum: { depth: 0.2, curl: 0.9 } }
+
+/**
+ * (103) The body's life. A staged schedule, in the body's own normalized time L (0..1); every phase follows from the
+ * network's own growth order and ages:
+ *   - grow: the network extends toward the matter in the order it grew (space colonization's steps), eased over
+ *     this span of L. A node grows out from its parent;
+ *   - matDur: each part matures over this share of the network's growth after it is born, so older parts develop
+ *     first and the youngest last (asynchronous);
+ *   - ringDelay, ringSpan: the ring canal forms behind the front once the front has passed the ring's age by
+ *     ringDelay, running along each arc from one foot to the next over ringSpan;
+ *   - fillSpan: once the ring is closed, the body's membrane spreads inward from its ribs and ring over this span, and
+ *     the body rises as it fills;
+ *   - spent (staged): one patch's matter is gathered between `from` and `to`. The lobe that carries it narrows, lowers,
+ *     and dissolves from its tip back toward the body, youngest first (as 98C's organ);
+ *   - give (staged): its trunk draws in and its held air eases, so the body bows toward its root.
+ */
+export const LIFE = { grow: [0, 0.52], matDur: 0.4, ringDelay: 0.12, ringSpan: 0.07, fillSpan: 0.13, spent: { patch: 3, from: 0.64, to: 0.83 }, give: [0.87, 1] }
+
+// (Ease out: fast at first, then slowing as it reaches its last matter.)
+const easeOut = (x) => 1 - (1 - Math.max(0, Math.min(1, x))) ** 1.7
+
+/** Sets each node's presence (on), maturity (mat) and matter remaining (remain) at life time L, and the ring's state. */
+export function applyLife(net, sched, L) {
+  const { nodes, segs, ring } = net
+  const maxBorn = nodes.reduce((m, n) => (n.ring ? m : Math.max(m, n.born)), 1)
+  const span = sched.grow[1] - sched.grow[0]
+  const b = maxBorn * easeOut((L - sched.grow[0]) / span)
+  // (The L at which the network's growth reaches a given born step: the ease inverted.)
+  const whenBorn = (born) => sched.grow[0] + span * (1 - (1 - Math.min(1, born / maxBorn)) ** (1 / 1.7))
+  const sp = sched.spent
+  const rX = sp ? 1 - smooth(sp.from, sp.to, L) : 1
+  // (The spent lobe's dissolving front, along it from its tip (outT 1) back to the body (0).)
+  const front = sp ? 1.08 - 1.2 * smooth(sp.from + 0.02, sp.to + 0.03, L) : 2
+  const give = sched.give ? smooth(sched.give[0], sched.give[1], L) : 0
+  let ringGrow = 0
+  let fill = 0
+  if (ring) {
+    const Lr = whenBorn(ring.age * maxBorn + sched.ringDelay * maxBorn)
+    ringGrow = smooth(Lr, Lr + sched.ringSpan, L)
+    fill = smooth(Lr + sched.ringSpan, Lr + sched.ringSpan + sched.fillSpan, L)
+    ring.grow = ringGrow
+    ring.fill = fill
+  }
+  net.give = give
+  for (let i = 0; i < nodes.length; i++) {
+    const n = nodes[i]
+    let on = 1
+    if (n.ring) {
+      // (Along its arc, from its first foot.)
+      const arcLen = ring.arcs[n.arc].length - 1
+      on = Math.max(0, Math.min(1, (ringGrow - n.arcU) * arcLen + 1))
+    } else if (i > 0) on = Math.max(0, Math.min(1, b - n.born + 1))
+    const share = sp && n.pflow && n.flow > 0 ? (n.pflow[sp.patch] ?? 0) / n.flow : 0
+    n.remain = 1 - share * (1 - rX)
+    // (The spent lobe, beyond the ring, dissolving from its tip. Its foot, where it meets the ring, is the body's own
+    // and stays.)
+    if (share > 0.5 && !n.inRing && !n.ring && (n.outT ?? 0) > 0.04) on *= smooth(-0.1, 0.06, front - n.outT)
+    n.on = on
+    n.mat = n.ring ? ringGrow : smooth(0, sched.matDur * maxBorn, b - n.born)
+    if (i === 0) n.p = n.p0.slice()
+    else {
+      const pp = nodes[n.parent]
+      n.p = on >= 1 ? n.p0.slice() : [pp.p[0] + (n.p0[0] - pp.p0[0]) * on, n.p0[1], pp.p[2] + (n.p0[2] - pp.p0[2]) * on]
+    }
+  }
+  for (const sg of segs) {
+    const a = nodes[sg.ia]
+    const z = nodes[sg.ib]
+    sg.ax = a.p[0]
+    sg.az = a.p[2]
+    sg.bx = sg.closing ? z.p0[0] : z.p[0]
+    sg.bz = sg.closing ? z.p0[2] : z.p[2]
+    const absent = sg.closing ? (a.on ?? 1) < 1 || ringGrow < 1 : (z.on ?? 1) <= 0
+    sg.off = absent || Math.hypot(sg.bx - sg.ax, sg.bz - sg.az) < 1e-4
+    sg.remain = z.remain
+    sg.mat = z.mat
+  }
+  return { b, maxBorn, ringGrow, fill, give, rX }
+}
+
+/**
+ * The body's life: solved at `samples` moments of L, each from where the last left it (its structure and its
+ * membrane), so it develops continuously rather than being re-made. Returns per moment the fine grid's positions,
+ * cut field, canal and tube fields; drawn by interpolating between moments.
+ */
+export function lifeOf(net, org, sched = LIFE, opt = {}) {
+  const K = opt.samples ?? 56
+  const out = []
+  let warm = null
+  let grid = null
+  for (let k = 0; k < K; k++) {
+    const L = k / (K - 1)
+    const st = applyLife(net, sched, L)
+    const B = growBody(net, org, { ...opt, warm })
+    out.push({ L, x: B.fine.x, s: B.s, vein: B.vein, tube: B.tube, top: B.top, st })
+    grid = { fu: B.fu, fv: B.fv, tri: B.fine.tri }
+    warm = { skel: { x: B.skel, on: Float32Array.from(net.nodes, (n) => n.on ?? 1) }, x: B.sheetX }
+  }
+  return { samples: out, ...grid }
+}
+
+// (103) The lobed body (refined) over its life: as lobedR, with every growth and lift following each part's maturity
+// and matter remaining, the body's own ribs and membrane following the ring and its filling, and, giving, its trunk
+// drawn in and its held air eased so it bows toward its root.
+const ringOf = (nd) => roleOf(nd) === 'ring'
+ORGS.lobedLife = {
+  ring: { at: 0.45 },
+  skel: {
+    grow: (nd) => {
+      if ((nd.on ?? 1) <= 0 || ringOf(nd) || nd.internal) return 1
+      if (nd.inRing) return 1 + 0.4 * (nd.mat ?? 1) * (nd.fillNow ?? 1)
+      return roleOf(nd) === 'branch' ? 1 + 0.3 * (1 - fresh(nd.young)) * nd.remain * (nd.mat ?? 1) : 1
+    },
+    lift: (nd) => {
+      if ((nd.on ?? 1) <= 0 || nd.internal) return 0
+      // (The ring's canal lifts only as the body fills, once its feet are held: the margin arches as the body matures.)
+      if (ringOf(nd)) return 0.0012 * (nd.fillNow ?? 1) * (1 - 0.4 * (nd.giveNow ?? 0))
+      if (nd.inRing) return 0.001 * (nd.mat ?? 1) * (nd.fillNow ?? 1) * (1 - 0.5 * (nd.giveNow ?? 0))
+      return roleOf(nd) === 'branch' ? 0.0007 * (1 - fresh(nd.young)) * nd.remain * (nd.mat ?? 1) : 0
+    },
+    bend: 0.8,
+    joint: 1,
+    ringC: 1.1,
+    holdTips: true,
+    holdFeet: true,
+  },
+  memb: {
+    across: (q) => 1 + 0.12 * q.body + (1 - q.body) * (0.1 * q.mature + 0.22 * q.edge ** 1.5) + 0.06 * q.fresh,
+    lift: (q) => (1 - q.body) * 0.0006 * q.edge ** 1.5,
+    pressure: (q) => 0.001 * q.body * (q.fill ?? 1) * (1 - 0.6 * (q.give ?? 0)),
+    edgeAlong: (q) => q.beyond * 0.16 * q.edge ** 2,
+    pinW: 0.3,
+  },
+  web: {
+    ...lamina({
+      trunk: () => 0.03,
+      // (A lobe broadens late in its own maturing, so the collecting lobes develop after the body, each in turn.)
+      branch: (t, sg) => (sg.inRing ? 0.06 : 0.05 + (0.07 + 0.34 * Math.sin(Math.PI * (0.32 + 0.68 * Math.min(1, sg.outT))) ** 0.8) * sg.remain * smooth(0.45, 1, sg.mat ?? 1)),
+      twig: () => 0.05,
+      front: (t, sg) => 0.04 + 0.06 * sg.remain,
+      ring: () => 0.06,
+    }),
+    body: true,
+    structTube: 0.008,
+  },
 }

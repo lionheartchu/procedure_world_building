@@ -1644,6 +1644,16 @@ Performance, reproducibility and simulation integrity are considered throughout.
     - **Actual record:** a low, elongated form, since its matter lay in one strip.
     - **Self-assessment:** spatial and coherent, but in three-quarter views tent-like (A) or manta-like (B).
     - **Next (needs your decision):** whether B is the direction, then layering; the combined organism waits.
+  - *2026-12-06: C06, Study 103, the life of a foraging body (doc 103). Checkpointed as the preferred exploratory
+    lifecycle and morphology prototype; not an approved live ecological system. The lobed body's direction is accepted;
+    its asynchronous behaviour is the most valuable part.*
+    - **Refinement of B:** saddled lobe margins and fuller structural canals; an inner lip tried, not adopted.
+    - **Life:** each of 56 moments a solve from the last. Growth, the ring, the body filling and rising, and the lobes
+      broadening are each driven by its own age. One lobe withdraws when its patch is gathered (staged); the body bows
+      as it gives (staged); the newcomer is recorded.
+    - **Clips:** a 32 s Habitat clip, its labelled copy, and a 36 s clay diagnostic (`presentation/previews/`).
+    - **Weak:** the young network is faint in the film; the giving is subtle.
+    - **Next (needs your decision):** pace a life by recorded C2 state where it can be; the form of giving.
 - [ ] **C07 — Long-term spatial evolution.** Continues C02 (doc 75): the Habitat's spatial character over many
   generations, once C04 and C05 keep life and history going. Needs multi-day runs (drift, contour retirement).
 - [ ] **C08 — Historical visitor experience.** How a visitor reads a place's past in ordinary exploration, at walking
