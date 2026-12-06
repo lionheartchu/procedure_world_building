@@ -1631,6 +1631,19 @@ Performance, reproducibility and simulation integrity are considered throughout.
       - grown course: strongest, on the native grammar, with a seam on the arch, saddles, a second layer and a rooted
         end.
     - **Next (needs your decision):** join the course and the veil into one organism, and make openings anatomical.
+  - *2026-12-06: C06, Study 102, spatial foraging anatomy (doc 102). Checkpointed as the preferred exploratory
+    direction for spatial foraging anatomy; not for live integration. A and B preserved, B prioritized; the record's
+    long, low body counts as ecological diversity.*
+    - **Method:**
+      - the network's veins are solved first, as rods that lengthen, lift and are held;
+      - then the membrane, held to them and grown, holding air;
+      - a ring canal encloses the mature core as the body.
+    - **Two organizations:**
+      - A, ribbed hood: open between its feet;
+      - B, lobed body: with a receding lobe.
+    - **Actual record:** a low, elongated form, since its matter lay in one strip.
+    - **Self-assessment:** spatial and coherent, but in three-quarter views tent-like (A) or manta-like (B).
+    - **Next (needs your decision):** whether B is the direction, then layering; the combined organism waits.
 - [ ] **C07 — Long-term spatial evolution.** Continues C02 (doc 75): the Habitat's spatial character over many
   generations, once C04 and C05 keep life and history going. Needs multi-day runs (drift, contour retirement).
 - [ ] **C08 — Historical visitor experience.** How a visitor reads a place's past in ordinary exploration, at walking

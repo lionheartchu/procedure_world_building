@@ -3,6 +3,7 @@ import { spaceColonize, foragingVeil, buddingChainField } from './tissueMorph'
 import { surfaceNets as isoNets } from './isosurface'
 import { chamber, ellipsoid, opening, openingsField } from './morphologyCellular'
 import { createSheet, pin, solveSheet, smoothSheet, refineSheet, sheetNormals } from './sheetSolver'
+import { recordCells, cellPoints, forage, anastomose, growBody, ORGS } from './foragingBody'
 
 // (101) Direction A, the outgrowth: a region of the arch's own surface re-grown by the Habitat's sheet solver (Study 28K).
 // Laid on the arch, held across part of it (`attach`, an ellipse in the region's own coordinates a along, b up), it
@@ -605,8 +606,16 @@ export function installAnatomy(version = '1') {
     // (Enforced just before every render: the frame loop restores the fog, the sky and some meshes between frames.)
     if (on) {
       const bg = new THREE.Color(0xdedbe4)
-      scene.onBeforeRender = () => {
+      // (102: and a neutral backdrop around the camera, since on some frames the background is set again after this.)
+      if (!diag.backdrop) {
+        diag.backdrop = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 16), new THREE.MeshBasicMaterial({ color: 0xdedbe4, side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: false }))
+        diag.backdrop.userData.anatomy = true
+        diag.backdrop.renderOrder = -1000
+        scene.add(diag.backdrop)
+      }
+      scene.onBeforeRender = (renderer, sc, camera) => {
         if (!diag.iso) return
+        diag.backdrop?.position.copy(camera.position)
         scene.background = bg
         scene.fog = null
         scene.traverse((o) => {
@@ -628,6 +637,12 @@ export function installAnatomy(version = '1') {
       scene.background = new THREE.Color(0xdedbe4)
       scene.fog = null
     } else if (!on && diag.saved) {
+      if (diag.backdrop) {
+        scene.remove(diag.backdrop)
+        diag.backdrop.geometry.dispose()
+        diag.backdrop.material.dispose()
+        diag.backdrop = null
+      }
       for (const [o, v] of diag.saved.vis) o.visible = v
       scene.background = diag.saved.bg
       scene.fog = diag.saved.fog
@@ -1068,6 +1083,59 @@ export function installAnatomy(version = '1') {
     }
     pre.L = { ground, o: [ox, oz], A: [P[3 * pre.near], P[3 * pre.near + 1], P[3 * pre.near + 2]], a2 }
     return pre.L
+  }
+
+  // (102) A thin shell from a sheet: its two faces, each `half[k]` from the surface along its normal, cut at s = 0. Its
+  // half-thickness is zero at the cut, so the faces meet there in a rounded edge. In the film layout.
+  function gridShell(NU, NV, pos, nrm, half, s, anchor, look0 = null) {
+    const n = (NU + 1) * (NV + 1)
+    const P = new Float32Array(6 * n)
+    const mid = new Float32Array(6 * n)
+    for (let k = 0; k < n; k++)
+      for (let c = 0; c < 3; c++) {
+        P[3 * k + c] = pos[3 * k + c] + nrm[3 * k + c] * half[k]
+        P[3 * (n + k) + c] = pos[3 * k + c] - nrm[3 * k + c] * half[k]
+        mid[3 * k + c] = mid[3 * (n + k) + c] = pos[3 * k + c]
+      }
+    const uv = new Float32Array(4 * n)
+    const look = new Float32Array(8 * n)
+    const anc = new Float32Array(6 * n)
+    for (let j = 0; j <= NV; j++)
+      for (let i = 0; i <= NU; i++) {
+        const k = j * (NU + 1) + i
+        for (const o of [k, n + k]) {
+          uv[2 * o] = i / NU
+          uv[2 * o + 1] = j / NV
+          look[4 * o] = 0.5
+          // (Its density: the film's own, or where given, fuller along its canals.)
+          look[4 * o + 2] = look0 ? look0.dens[k] : 0.18
+          anc.set(anchor, 3 * o)
+        }
+      }
+    const index = []
+    for (let j = 0; j < NV; j++)
+      for (let i = 0; i < NU; i++) {
+        const a = j * (NU + 1) + i
+        index.push(a, a + NU + 1, a + 1, a + 1, a + NU + 1, a + NU + 2)
+        index.push(n + a, n + a + 1, n + a + NU + 1, n + a + 1, n + a + NU + 2, n + a + NU + 1)
+      }
+    const s2 = new Float32Array(2 * n)
+    s2.set(s)
+    s2.set(s, n)
+    const geo = clipBuild({
+      position: { sz: 3, arr: P }, aMid: { sz: 3, arr: mid }, normal: { sz: 3, arr: new Float32Array(6 * n) }, uv: { sz: 2, arr: uv },
+      aAnchor: { sz: 3, arr: anc }, aBirth: { sz: 2, arr: new Float32Array(4 * n) }, aLook: { sz: 4, arr: look },
+      aEdge: { sz: 1, arr: look0 ? Float32Array.from([...look0.edge, ...look0.edge]) : new Float32Array(2 * n).fill(1) }, aSway: { sz: 1, arr: new Float32Array(2 * n).fill(0.02) }, aCore: { sz: 1, arr: new Float32Array(2 * n) },
+      aRim: { sz: 1, arr: new Float32Array(2 * n).fill(0.5) }, aPath: { sz: 4, arr: new Float32Array(8 * n) }, aPathB: { sz: 2, arr: new Float32Array(4 * n) },
+    }, 2 * n, index, s2)
+    if (!geo) return null
+    // (The cut's own vertices on the surface itself, so the two faces close.)
+    const pa = geo.attributes.position
+    const ma = geo.attributes.aMid
+    for (let v = 2 * n; v < pa.count; v++) pa.setXYZ(v, ma.getX(v), ma.getY(v), ma.getZ(v))
+    geo.deleteAttribute('aMid')
+    geo.computeVertexNormals()
+    return geo
   }
 
   // A sheet from a grid of positions (rows j along, columns i across), kept where s > 0, in the film layout.
@@ -1933,7 +2001,233 @@ export function installAnatomy(version = '1') {
     return { dir: dirn, v: st.v ?? 0, src: st.src ?? 'real', nodes: pre.M?.nodes, tris: geo ? geo.index.count / 3 : 0 }
   }
 
+  // (102) Spatial foraging anatomy: the network grown once per source, its body once per role (cached); drawn as the
+  // body (the refined sheet, cut at its web), the network alone (tubes carried into the body, or flat on the ground as
+  // it was laid), or both.
+  const nets102 = new Map()
+  const bodies102 = new Map()
+  function net102(src, rootAt = 'site', ring = null) {
+    const key = `${src}|${rootAt}|${JSON.stringify(ring)}`
+    if (nets102.has(key)) return nets102.get(key)
+    const F = libFrame()
+    // (The actual record: every cell of colony 9's band that held matter at 0 h, carrying it. Or a staged distribution:
+    // 101's dispersed ring or two sources (every other point, equal shares), or three patches of unequal matter.)
+    const pts = src === 'record' ? cellPoints(recordCells(), { min: 2e-4, per: 1, seed: 3, y: F.ground }) : src === 'patches' ? patches102(F) : src === 'cluster' ? cluster102(F) : src === 'cluster-spent' ? cluster102(F, true) : attractors(src, 3).filter((_, i) => i % 2 === 0)
+    // Its root: the arch's point nearest the release site (101), or (matter) the arch's foot nearest where the matter
+    // lies (its centre).
+    let root = [F.A[0], F.ground, F.A[2]]
+    if (rootAt === 'matter') {
+      const c = pts.reduce((acc, q) => [acc[0] + q[0] / pts.length, acc[1] + q[2] / pts.length], [0, 0])
+      const Pa = pre.attrs.position.arr
+      let bd = 1e9
+      for (let i = 0; i < pre.n; i++) {
+        if (Pa[3 * i + 1] > F.ground + 0.2) continue
+        const d = Math.hypot(Pa[3 * i] - c[0], Pa[3 * i + 2] - c[1])
+        if (d < bd) {
+          bd = d
+          root = [Pa[3 * i], F.ground, Pa[3 * i + 2]]
+        }
+      }
+    }
+    let rs = 7
+    const rng = () => ((rs = (rs * 16807) % 2147483647) / 2147483647)
+    const net = forage(root, pts, { step: 0.08, influence: 8, kill: 0.2, steps: 160, rng })
+    if (ring) anastomose(net, ring)
+    nets102.set(key, net)
+    return net
+  }
+  // (Staged: four patches around a place 2 m out in the open ground, in unequal amounts, so the network divides around it.)
+  function cluster102(F, spent = false) {
+    let rs = 13
+    const rnd = () => ((rs = (rs * 16807) % 2147483647) / 2147483647)
+    const th0 = Math.atan2(F.o[1], F.o[0])
+    const C = [F.A[0] + F.o[0] * 2.0, F.A[2] + F.o[1] * 2.0]
+    const out = []
+    // (Each: direction, distance, amount, radius, points, and the share still lying there: `spent` takes one patch as
+    // already gathered.)
+    for (const [deg, R, amount, rad, nn, left] of [[10, 1.45, 0.35, 0.36, 22, 1], [100, 1.2, 0.25, 0.32, 18, 1], [235, 1.25, 0.25, 0.3, 18, 1], [300, 1.55, 0.15, 0.28, 12, spent ? 0.05 : 1]]) {
+      const th = th0 + (deg * Math.PI) / 180
+      for (let k = 0; k < nn; k++) {
+        const a = rnd() * Math.PI * 2
+        const r = rad * Math.sqrt(rnd())
+        out.push([C[0] + Math.cos(th) * R + Math.cos(a) * r, F.ground, C[1] + Math.sin(th) * R + Math.sin(a) * r, amount / nn, left])
+      }
+    }
+    return out
+  }
+  // (Staged: three patches in the open ground beyond the arch's foot, in different directions, distances and amounts.)
+  function patches102(F) {
+    let rs = 11
+    const rnd = () => ((rs = (rs * 16807) % 2147483647) / 2147483647)
+    const th0 = Math.atan2(F.o[1], F.o[0])
+    const out = []
+    for (const [dth, R, amount, rad, nn] of [[-0.95, 2.3, 0.5, 0.42, 26], [0.15, 2.9, 0.3, 0.36, 20], [1.05, 1.9, 0.2, 0.3, 14]])
+      for (let k = 0; k < nn; k++) {
+        const a = rnd() * Math.PI * 2
+        const r = rad * Math.sqrt(rnd())
+        out.push([F.A[0] + Math.cos(th0 + dth) * R + Math.cos(a) * r, F.ground, F.A[2] + Math.sin(th0 + dth) * R + Math.sin(a) * r, amount / nn])
+      }
+    return out
+  }
+  function body102(src, rootAt, org, opt = {}) {
+    const key = `${src}|${rootAt}|${org}|${JSON.stringify(opt)}`
+    if (bodies102.has(key)) return bodies102.get(key)
+    const F = libFrame()
+    const B = growBody(net102(src, rootAt, ORGS[org].ring ?? null), ORGS[org], { ground: () => F.ground, ...opt })
+    bodies102.set(key, B)
+    return B
+  }
+  // The network as tubes (r by the pipe model), each unbranched run one tube, placed by `place(node)` -> [x, y, z].
+  function tubes102(net, place, only = null, scale = 1) {
+    const { nodes } = net
+    const pos = []
+    const index = []
+    const SEG = 8
+    const chains = []
+    for (let i = 1; i < nodes.length; i++) {
+      if (nodes[i].ring) continue
+      const par = nodes[i].parent
+      if (nodes[par].kids.length === 1 && par !== 0) continue
+      const chain = [par, i]
+      let c = i
+      while (nodes[c].kids.length === 1) {
+        c = nodes[c].kids[0]
+        chain.push(c)
+      }
+      chains.push(chain)
+    }
+    // (Its ring canal, where it has one.)
+    if (!only) for (const arc of net.ring?.arcs ?? []) chains.push(arc)
+    for (const chain0 of chains) {
+      // (`only`: just the runs of the nodes it names.)
+      const chain = only ? chain0.filter((k, q) => only(nodes[k]) || (q + 1 < chain0.length && only(nodes[chain0[q + 1]]))) : chain0
+      if (chain.length < 2) continue
+      let P = chain.map((k) => place(nodes[k], k))
+      // (One pass of smoothing, the ends kept.)
+      P = P.map((p, k) => (k === 0 || k === P.length - 1 ? p : p.map((v, d) => 0.25 * P[k - 1][d] + 0.5 * v + 0.25 * P[k + 1][d])))
+      const R = chain.map((k) => (0.007 + 0.04 * nodes[k].w) * scale)
+      let nPrev = null
+      const base = pos.length / 3
+      for (let k = 0; k < P.length; k++) {
+        const a = P[Math.max(0, k - 1)]
+        const b = P[Math.min(P.length - 1, k + 1)]
+        let t = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]
+        const tl = Math.hypot(...t) || 1
+        t = t.map((v) => v / tl)
+        // (Frames carried along without spin.)
+        let n = nPrev ?? (Math.abs(t[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])
+        const dn = n[0] * t[0] + n[1] * t[1] + n[2] * t[2]
+        n = [n[0] - dn * t[0], n[1] - dn * t[1], n[2] - dn * t[2]]
+        const nl = Math.hypot(...n) || 1
+        n = n.map((v) => v / nl)
+        nPrev = n
+        const bn = [t[1] * n[2] - t[2] * n[1], t[2] * n[0] - t[0] * n[2], t[0] * n[1] - t[1] * n[0]]
+        for (let q = 0; q < SEG; q++) {
+          const th = (q / SEG) * Math.PI * 2
+          const cs = Math.cos(th) * R[k]
+          const sn = Math.sin(th) * R[k]
+          pos.push(P[k][0] + n[0] * cs + bn[0] * sn, P[k][1] + n[1] * cs + bn[1] * sn, P[k][2] + n[2] * cs + bn[2] * sn)
+        }
+        if (k > 0)
+          for (let q = 0; q < SEG; q++) {
+            const a0 = base + (k - 1) * SEG + q
+            const a1 = base + (k - 1) * SEG + ((q + 1) % SEG)
+            index.push(a0, a0 + SEG, a1, a1, a0 + SEG, a1 + SEG)
+          }
+      }
+    }
+    const geo = new THREE.BufferGeometry()
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3))
+    geo.setIndex(index)
+    geo.computeVertexNormals()
+    geo.computeBoundingSphere()
+    return geo
+  }
+  function stageF(st) {
+    const F = libFrame()
+    if (!F) return { error: 'no structure' }
+    clear()
+    const src = st.src ?? 'record'
+    const rootAt = st.root ?? 'site'
+    const org = st.org ?? 'cap'
+    const net = net102(src, rootAt, ORGS[org].ring ?? null)
+    const B = body102(src, rootAt, org, st.opt ?? {})
+    const show = st.show ?? 'body'
+    const geos = []
+    if (show === 'flat') geos.push(tubes102(net, (nd) => [nd.p[0], F.ground + 0.007 + 0.04 * nd.w, nd.p[2]]))
+    // (The structure: the network where its own stage placed it.)
+    if (show === 'net' || show === 'both') geos.push(tubes102(net, (nd, k) => [B.skel[3 * k], B.skel[3 * k + 1], B.skel[3 * k + 2]]))
+    if (show === 'body' || show === 'both') {
+      // A thin shell: its panels a little over a centimetre thick, swelling along its canals (the veins, by strength), with
+      // a soft bead just inside its rounded rim.
+      const T = { panel: 0.005, tube: 1, bead: 0.005, round: 0.03, ...(st.shell ?? {}) }
+      const nf = B.fu * B.fv
+      const half = new Float32Array(nf)
+      for (let k = 0; k < nf; k++) {
+        const sk = Math.max(0, B.s[k])
+        // (Panel and tube blended by a smooth maximum, so a canal is a round tube within the tissue.)
+        const pan = T.panel + T.bead * Math.exp(-(((sk - 0.045) / 0.03) ** 2))
+        half[k] = Math.sqrt(Math.min(1, sk / T.round)) * (pan ** 2.5 + (T.tube * B.tube[k]) ** 2.5) ** 0.4
+      }
+      // (For the native film: denser along its canals, its edge measured from its outline.)
+      const dens = new Float32Array(nf)
+      const edge = new Float32Array(nf)
+      for (let k = 0; k < nf; k++) {
+        dens[k] = (st.dens ?? 0.16) + (st.densCanal ?? 0.12) * B.vein[k]
+        edge[k] = Math.min(1, Math.max(0, B.s[k] / 0.3))
+      }
+      geos.push(st.sheet ? gridSheet(B.fu - 1, B.fv - 1, B.fine.x, B.s, net.root) : gridShell(B.fu - 1, B.fv - 1, B.fine.x, B.nrm, half, B.s, net.root, { dens, edge }))
+      // (The trunk where it passes inside the body: its own stalk.)
+      if (net.nodes.some((nd) => nd.internal)) geos.push(tubes102(net, (nd, k) => [B.skel[3 * k], B.skel[3 * k + 1], B.skel[3 * k + 2]], (nd) => nd.internal, 0.6))
+    }
+    // (Its frame, for the cameras: the network's centre and extent, and its axis from the root to its tips.)
+    const [x0, z0, x1, z1] = net.box
+    const tips = net.nodes.filter((n) => n.kids.length === 0)
+    const tc = tips.reduce((acc, n) => [acc[0] + n.p[0] / tips.length, acc[1] + n.p[2] / tips.length], [0, 0])
+    pre.F102 = { centre: [(x0 + x1) / 2, F.ground, (z0 + z1) / 2], span: Math.max(x1 - x0, z1 - z0), axis: Math.atan2(tc[1] - net.root[2], tc[0] - net.root[0]), top: B.top }
+    if (diag.iso) {
+      // (Review only, `native`: colony 9's own architecture in the same clay, for comparing forms.)
+      if (st.native) {
+        const C9 = window.__lives.find((l) => l.colony.index === 9).colony
+        window.__habitat.scene.traverse((o) => {
+          const a = o.isMesh && !o.userData.anatomy && o.geometry?.attributes?.aAnchor
+          if (!a || a.count < 200) return
+          if (Math.hypot(a.getX(0) - C9.x, a.getZ(0) - C9.z) > C9.radius + 1.5) return
+          const m = new THREE.Mesh(o.geometry, CLAY)
+          m.matrix.copy(o.matrixWorld)
+          m.matrixAutoUpdate = false
+          m.userData.anatomy = true
+          m.userData.shared = true
+          pre.src.parent.add(m)
+          meshes.push(m)
+        })
+      } else if (st.ghost !== false) {
+        const gh = new THREE.Mesh(pre.src.geometry, GHOST)
+        gh.userData.anatomy = true
+        gh.userData.shared = true
+        pre.src.parent.add(gh)
+        meshes.push(gh)
+      }
+      if (st.grid !== false) {
+        const grid = new THREE.GridHelper(12, 12, 0x9a96a8, 0xc2bece)
+        grid.position.set(F.A[0], F.ground, F.A[2])
+        grid.userData.anatomy = true
+        pre.src.parent.add(grid)
+        meshes.push(grid)
+      }
+    }
+    for (const gg of geos) {
+      if (!gg) continue
+      const mesh = new THREE.Mesh(gg, diag.iso ? CLAY : st.tint ? TINT : pre.src.material)
+      mesh.userData.anatomy = true
+      pre.src.parent.add(mesh)
+      meshes.push(mesh)
+    }
+    return { frame: { A: F.A.map((v) => +v.toFixed(3)), o: F.o.map((v) => +v.toFixed(4)), ground: F.ground }, lobeStats: [...new Set(net.nodes.map((n) => n.lobe))].map((l) => net.nodes.filter((n) => n.lobe === l).length), src, root: net.root.map((v) => +v.toFixed(2)), org, show, nodes: net.nodes.length, tips: tips.length, lobes: net.lobes, top: +B.top.toFixed(2), skTop: +B.skTop.toFixed(2), kept: B.kept, held: B.held, box: net.box.map((v) => +v.toFixed(2)) }
+  }
+
   function stage(st = {}) {
+    if (version === 'F') return stageF(st)
     if (version === 'M') return stageM(st)
     if (version === 'L') return stageL(st)
     if (version === 'g') return stageG(st)
@@ -2059,6 +2353,27 @@ export function installAnatomy(version = '1') {
             return { v1: v(75), v2: v(-75) }
           })(),
           k11: cam(dir(0.8, 0.6), 3.8, -0.3, 0.25),
+        }
+      })(),
+      // (102) Around the body's own extent: raised three-quarters from either side, a low side, from beyond its tips
+      // looking back, a high view, and a visitor's eye (1.6 m, 5 m from its centre).
+      ...(() => {
+        const G = pre.F102
+        if (!G) return {}
+        const [cx, gy, cz] = G.centre
+        const v = (dAz, dist, hgt, ah) => ({ p: [cx + Math.cos(G.axis + dAz) * dist, gy + hgt, cz + Math.sin(G.axis + dAz) * dist], at: [cx, gy + ah, cz] })
+        return {
+          F34: v(0.95, 0.85 * G.span + 2.6, 2.5, 0.25),
+          F34b: v(-0.95, 0.85 * G.span + 2.6, 2.5, 0.25),
+          Fside: v(Math.PI / 2, G.span + 2.4, 0.75, 0.35),
+          Fsideb: v(-Math.PI / 2, G.span + 2.4, 0.75, 0.35),
+          Ffront: v(0.15, 0.6 * G.span + 2.8, 1.3, 0.3),
+          Ftop: v(0.5, 0.35 * G.span + 0.6, 1.15 * G.span + 2.8, 0),
+          Feye: v(-0.55, 5.2, 1.6, 0.4),
+          // (Closer: a three-quarter, a low view near the ground, and from beyond it, low.)
+          Fc34: v(0.85, 0.45 * G.span + 1.9, 1.5, 0.3),
+          Fclow: v(-0.75, 0.45 * G.span + 1.7, 0.55, 0.35),
+          Fcback: v(Math.PI - 0.5, 0.45 * G.span + 1.9, 1.1, 0.3),
         }
       })(),
       // (Framed on the newcomer: the emergence site, the arch's foot behind it.)
