@@ -1,4 +1,22 @@
 import * as THREE from 'three'
+import { spaceColonize, foragingVeil, buddingChainField } from './tissueMorph'
+import { surfaceNets as isoNets } from './isosurface'
+import { chamber, ellipsoid, opening, openingsField } from './morphologyCellular'
+import { createSheet, pin, solveSheet, smoothSheet, refineSheet, sheetNormals } from './sheetSolver'
+
+// (101) Direction A, the outgrowth: a region of the arch's own surface re-grown by the Habitat's sheet solver (Study 28K).
+// Laid on the arch, held across part of it (`attach`, an ellipse in the region's own coordinates a along, b up), it
+// remembers the parent near that hold and forgets it with distance; its growth field differs by variant only: two
+// growth centres with a slow vein between them (28K), a growing margin (lichens), or a basal meristem (kelp).
+const OUTGROWTH = [
+  // (The lifting skin: a region of the arch's own skin, held round its edge except a free mouth toward the site and at a
+  // few points inside (as a lichen's rhizines), swelling between its holds over cavities, opening where it has risen
+  // furthest.)
+  { name: 'lifting skin', skin: true, mouth: [-0.35, 0.95], holds: [[-0.3, 0.25, 0.07], [0.35, 0.3, 0.06], [0.05, -0.35, 0.07]], swell: 0.0035, base: 0.22, windows: 2 },
+  { name: 'two lobes and a vein', attach: [-0.35, -0.5, 0.75, 0.3], lobes: [[0.5, 0.5, 0.42, 0.62, 1.25], [-0.62, 0.62, 0.36, 0.52, 0.8]], veins: true, margin: 0.08, base: 0.05 },
+  { name: 'growing margin', attach: [0, -0.62, 1.3, 0.22], lobes: [], veins: false, margin: 0.5, base: 0.04, skew: 0.35 },
+  { name: 'basal meristem', attach: [0.1, -0.6, 0.38, 0.22], lobes: [], veins: false, margin: 0.05, base: 0.0, meristem: 0.62 },
+]
 
 /**
  * Study 98 (docs/98, research only, `?anatomy=1`): a material anatomy for one large tissue, staged, not simulated.
@@ -1279,7 +1297,644 @@ export function installAnatomy(version = '1') {
     return { family: fam, v: st.v ?? 0, name: V.name, tris: geo ? geo.index.count / 3 : 0 }
   }
 
+  // (101) Attractors: where matter lies around the attachment, beyond every colony's reach. Real: the live ground's
+  // residue (all lifecycles), sampled in proportion to it; staged: a dispersed ring, or two sources.
+  function attractors(kind, seed = 1) {
+    const F = libFrame()
+    let rs = seed * 9301 + 49297
+    const rnd = () => ((rs = (rs * 9301 + 49297) % 233280) / 233280)
+    const root = F.A
+    const out = []
+    if (kind === 'real') {
+      const l0 = window.__lives[0]
+      const { size, res } = l0.world
+      const cs = size / res
+      const cols = window.__lives.map((l) => l.colony)
+      const cells = []
+      let total = 0
+      for (let j = 0; j < res; j++)
+        for (let i = 0; i < res; i++) {
+          const x = (i + 0.5) * cs - size / 2
+          const z = (j + 0.5) * cs - size / 2
+          if (Math.hypot(x - root[0], z - root[2]) > 5.5) continue
+          if (cols.some((c) => Math.hypot(x - c.x, z - c.z) <= c.radius + 1.2)) continue
+          const k = j * res + i
+          let m = 0
+          for (const l of window.__lives) m += Math.max(0, l.residual[k])
+          if (m <= 1e-6) continue
+          const w = Math.pow(m, 0.7)
+          cells.push([x, z, w])
+          total += w
+        }
+      for (let n = 0; n < 220 && total > 0; n++) {
+        let r = rnd() * total
+        let c = cells[0]
+        for (const cc of cells) {
+          r -= cc[2]
+          if (r <= 0) {
+            c = cc
+            break
+          }
+        }
+        out.push([c[0] + (rnd() - 0.5) * cs, F.ground, c[1] + (rnd() - 0.5) * cs])
+      }
+    } else if (kind === 'ring') {
+      const th0 = Math.atan2(F.o[1], F.o[0])
+      for (let n = 0; n < 220; n++) {
+        const th = th0 + (rnd() - 0.5) * 2.4
+        const r = 1.6 + 2.4 * Math.sqrt(rnd())
+        out.push([root[0] + Math.cos(th) * r, F.ground, root[2] + Math.sin(th) * r])
+      }
+    } else {
+      const th0 = Math.atan2(F.o[1], F.o[0])
+      for (const [dth, R, nn] of [[-0.75, 3.2, 120], [0.85, 2.6, 100]])
+        for (let n = 0; n < nn; n++) {
+          const th = th0 + dth + (rnd() - 0.5) * 0.35
+          const r = R + (rnd() - 0.5) * 0.9
+          out.push([root[0] + Math.cos(th) * r, F.ground, root[2] + Math.sin(th) * r])
+        }
+    }
+    return out
+  }
+
+  // (101) Direction A: the region's frame on the arch (beside the site, 0.8-1.3 m up, facing the open side), and the
+  // arch's vertices near it, for laying the region on its surface.
+  function outFrame() {
+    if (pre.O) return pre.O
+    const F = libFrame()
+    const P = pre.attrs.position.arr
+    const N = pre.attrs.normal.arr
+    const [sx, sz] = ANATOMY.site
+    let best = -1
+    let bd = 1e9
+    for (let i = 0; i < pre.n; i++) {
+      const y = P[3 * i + 1] - F.ground
+      if (y < 0.8 || y > 1.3) continue
+      const nl = Math.hypot(N[3 * i], N[3 * i + 2]) || 1
+      if ((N[3 * i] * F.o[0] + N[3 * i + 2] * F.o[1]) / nl < 0.35) continue
+      const d = Math.hypot(P[3 * i] - sx, P[3 * i + 2] - sz)
+      if (d < bd) {
+        bd = d
+        best = i
+      }
+    }
+    const S0 = [P[3 * best], P[3 * best + 1], P[3 * best + 2]]
+    let N0 = [0, 0, 0]
+    const ns = [N[3 * best], N[3 * best + 1], N[3 * best + 2]]
+    const cand = []
+    for (let i = 0; i < pre.n; i++) {
+      const d = Math.hypot(P[3 * i] - S0[0], P[3 * i + 1] - S0[1], P[3 * i + 2] - S0[2])
+      if (d > 2.2) continue
+      const dn = N[3 * i] * ns[0] + N[3 * i + 1] * ns[1] + N[3 * i + 2] * ns[2]
+      if (dn < 0.2) continue
+      cand.push(i)
+      if (d < 0.35) N0 = N0.map((v, c) => v + N[3 * i + c])
+    }
+    const nl = Math.hypot(...N0) || 1
+    N0 = N0.map((v) => v / nl)
+    let T = [-N0[2], 0, N0[0]]
+    const tl = Math.hypot(T[0], T[2])
+    T = tl > 0.2 ? [T[0] / tl, 0, T[2] / tl] : [-F.o[1], 0, F.o[0]]
+    let U = [T[1] * N0[2] - T[2] * N0[1], T[2] * N0[0] - T[0] * N0[2], T[0] * N0[1] - T[1] * N0[0]]
+    if (U[1] < 0) U = U.map((v) => -v)
+    pre.O = { S0, N0, T, U, cand }
+    return pre.O
+  }
+
+  // The region laid on the arch: each grid point found on the arch's surface along the region's normal (or, where the
+  // surface is not there, kept in the region's plane), then calmed.
+  function layRegion(nu, nv, A0, A1, B0, B1) {
+    const O = outFrame()
+    const P = pre.attrs.position.arr
+    const N = pre.attrs.normal.arr
+    const laid = []
+    for (let j = 0; j < nv; j++)
+      for (let i = 0; i < nu; i++) {
+        const a = A0 + ((A1 - A0) * i) / (nu - 1)
+        const b = B0 + ((B1 - B0) * j) / (nv - 1)
+        const q = [0, 1, 2].map((c) => O.S0[c] + O.T[c] * a + O.U[c] * b)
+        let bi = -1
+        let bp = 0.12
+        let bs = 0
+        for (const v of O.cand) {
+          const e = [P[3 * v] - q[0], P[3 * v + 1] - q[1], P[3 * v + 2] - q[2]]
+          const sn = e[0] * O.N0[0] + e[1] * O.N0[1] + e[2] * O.N0[2]
+          if (Math.abs(sn) > 0.8) continue
+          const perp = Math.hypot(e[0] - O.N0[0] * sn, e[1] - O.N0[1] * sn, e[2] - O.N0[2] * sn)
+          if (perp < bp) {
+            bp = perp
+            bi = v
+            bs = sn
+          }
+        }
+        laid.push(bi >= 0 ? q.map((x, c) => x + O.N0[c] * bs + N[3 * bi + c] * 0.015) : q)
+        laid[laid.length - 1].found = bi >= 0
+      }
+    // (Calmed: the cellular shell's facets are not carried into the tissue.)
+    for (let pass = 0; pass < 3; pass++) {
+      const cp = laid.map((p) => [...p])
+      cp.forEach((p, k) => (p.found = laid[k].found))
+      for (let j = 1; j < nv - 1; j++)
+        for (let i = 1; i < nu - 1; i++) {
+          const k = j * nu + i
+          for (let c = 0; c < 3; c++) laid[k][c] = 0.5 * cp[k][c] + 0.125 * (cp[k - 1][c] + cp[k + 1][c] + cp[k - nu][c] + cp[k + nu][c])
+        }
+    }
+    return laid
+  }
+
+  const outCache = new Map()
+  // The lifting skin: laid on the arch where the arch is, held round its edge (but its mouth) and at its holds, swelling
+  // between them (pressure away from the arch, a little growth), solved coarse (0.16 m) and drawn fine.
+  function skinSheet(V, level, vi) {
+    const key = `skin|${vi}|${level}`
+    if (outCache.has(key)) return outCache.get(key)
+    const NU = 17
+    const NV = 15
+    const [A0, A1, B0, B1] = [-1.25, 1.25, -0.85, 1.15]
+    const laid = outCache.get('laidSkin') ?? layRegion(NU, NV, A0, A1, B0, B1)
+    outCache.set('laidSkin', laid)
+    const sheet = createSheet(NU, NV, (i, j) => laid[j * NU + i])
+    const ab = (n) => [A0 + ((A1 - A0) * (n % NU)) / (NU - 1), B0 + ((B1 - B0) * Math.floor(n / NU)) / (NV - 1)]
+    // (Its outline: an ellipse fitted inside where the region found the arch's surface.)
+    let fa0 = 1e9, fa1 = -1e9, fb0 = 1e9, fb1 = -1e9
+    for (let n = 0; n < NU * NV; n++)
+      if (laid[n].found) {
+        const [a, b] = ab(n)
+        fa0 = Math.min(fa0, a); fa1 = Math.max(fa1, a); fb0 = Math.min(fb0, b); fb1 = Math.max(fb1, b)
+      }
+    const [ex, ey, erx, ery] = [(fa0 + fa1) / 2, (fb0 + fb1) / 2, 0.44 * (fa1 - fa0), 0.44 * (fb1 - fb0)]
+    const er = (a, b) => Math.hypot((a - ex) / erx, (b - ey) / ery)
+    const hold = V.holds.map(([ha, hb, hr]) => [ex + ha * erx, ey + hb * ery, hr])
+    const mouth = (a, b) => {
+      const th = Math.atan2((b - ey) / ery, (a - ex) / erx)
+      const d = Math.atan2(Math.sin(th - Math.atan2(V.mouth[1], V.mouth[0])), Math.cos(th - Math.atan2(V.mouth[1], V.mouth[0])))
+      return Math.abs(d) < 0.55
+    }
+    const N = sheet.N
+    const keep = new Uint8Array(N)
+    const pressure = new Float32Array(N)
+    const lift = new Float32Array(N)
+    const n0 = sheetNormals(sheet.x, sheet.tri)
+    const O = outFrame()
+    let away = 0
+    for (let n = 0; n < N; n++) away += n0[3 * n] * O.N0[0] + n0[3 * n + 1] * O.N0[1] + n0[3 * n + 2] * O.N0[2]
+    away = away >= 0 ? 1 : -1
+    for (let n = 0; n < N; n++) {
+      const [a, b] = ab(n)
+      const r = er(a, b)
+      keep[n] = 1
+      const onEdge = r > 0.88 && r < 1.2 && !mouth(a, b)
+      const atHold = hold.some(([ha, hb, hr]) => Math.hypot(a - ha, b - hb) < hr + 0.1)
+      if (onEdge || atHold || r >= 1.2) pin(sheet, n, laid[n])
+      pressure[n] = r < 0.9 ? away * V.swell * level : 0
+      lift[n] = 0.0003
+    }
+    const growth = (i, j, t) => {
+      const g = V.base * level
+      return [1 + t * g * 0.85, 1 + t * g * 1.15]
+    }
+    solveSheet(sheet, { steps: 240, iterations: 6, gravity: 0.0003, damping: 0.9, bend: 0.55, growth, growEvery: 8, ground: () => libFrame().ground, friction: 0.9, thickness: 0.08, selfEvery: 2, lift, pressure })
+    smoothSheet(sheet, { passes: 2, ground: () => libFrame().ground })
+    const fine = refineSheet(sheet, 5, { basis: 'bspline' })
+    const out = { fine, A0, A1, B0, B1, held: (a, b) => (er(a, b) > 0.9 && !mouth(a, b) ? 0 : 2), fromHold: (a, b) => Math.max(0, 0.9 - er(a, b)), er, mouth, laid }
+    outCache.set(key, out)
+    return out
+  }
+
+  function outgrowthSheet(V, level, vi) {
+    if (V.skin) return skinSheet(V, level, vi)
+    const key = `${vi}|${level}`
+    if (outCache.has(key)) return outCache.get(key)
+    const NU = 26
+    const NV = 20
+    const [A0, A1, B0, B1] = [-1.2, 1.2, -0.75, 1.05]
+    const laid = outCache.get('laid') ?? layRegion(NU, NV, A0, A1, B0, B1)
+    outCache.set('laid', laid)
+    const sheet = createSheet(NU, NV, (i, j) => laid[j * NU + i])
+    const ab = (n) => [A0 + ((A1 - A0) * (n % NU)) / (NU - 1), B0 + ((B1 - B0) * Math.floor(n / NU)) / (NV - 1)]
+    const [ax, ay, rx, ry] = V.attach
+    const held = (a, b) => ((a - ax) / rx) ** 2 + ((b - ay) / ry) ** 2
+    const fromHold = (a, b) => Math.max(0, Math.sqrt(held(a, b)) - 1) * Math.min(rx, ry)
+    const N = sheet.N
+    const memory = new Float32Array(N)
+    const lift = new Float32Array(N)
+    const pressure = new Float32Array(N)
+    // (Which way is away from the arch, on this sheet's own winding.)
+    const n0 = sheetNormals(sheet.x, sheet.tri)
+    const c = Math.floor(N / 2)
+    const away = n0[3 * c] * outFrame().N0[0] + n0[3 * c + 1] * outFrame().N0[1] + n0[3 * c + 2] * outFrame().N0[2] >= 0 ? 1 : -1
+    for (let n = 0; n < N; n++) {
+      const [a, b] = ab(n)
+      if (held(a, b) < 1) pin(sheet, n, laid[n])
+      const free = 1 - Math.exp(-((fromHold(a, b) / 0.35) ** 2))
+      memory[n] = 0.06 * (1 - free)
+      lift[n] = 0.00038 * free
+      pressure[n] = away * 0.0007 * free
+    }
+    const veinD = (a, b) => {
+      if (!V.veins) return 1
+      let d = 1e9
+      for (const [lx, ly] of V.lobes) {
+        const ex = lx - ax
+        const ey = ly - ay
+        const t = Math.max(0, Math.min(1, ((a - ax) * ex + (b - ay) * ey) / (ex * ex + ey * ey)))
+        d = Math.min(d, Math.hypot(a - ax - ex * t, b - ay - ey * t))
+      }
+      return d
+    }
+    const G = (a, b) => {
+      let g = V.base
+      for (const [lx, ly, sg, amp] of V.lobes) g += amp * Math.exp(-(((a - lx) ** 2 + (b - ly) ** 2) / (sg * sg)))
+      const far = Math.min(1, fromHold(a, b) / 1.4)
+      g += V.margin * smooth(0.45, 1, far) * (1 + (V.skew ?? 0) * a)
+      if (V.meristem) g += V.meristem * Math.exp(-((fromHold(a, b) / 0.32) ** 2)) * (1 - Math.exp(-((fromHold(a, b) / 0.06) ** 2)))
+      if (V.veins) g *= 1 - 0.75 * Math.exp(-((veinD(a, b) / 0.08) ** 2))
+      return g
+    }
+    const growth = (i, j, t) => {
+      const [a, b] = ab(j * NU + i)
+      const g = G(a, b) * level
+      const aniso = V.lobes.length ? 1 : V.meristem ? 0.55 : 0.9
+      return [1 + t * g * aniso, 1 + t * g]
+    }
+    const veinStiff = (p, q, kind) => (V.veins && kind >= 3 && veinD(...ab(p)) < 0.08 && veinD(...ab(q)) < 0.08 ? 0.95 : undefined)
+    solveSheet(sheet, { steps: 260, iterations: 6, gravity: 0.0003, damping: 0.9, bend: 0.5, growth, growEvery: 8, ground: () => libFrame().ground, friction: 0.9, thickness: 0.06, selfEvery: 2, memory, lift, pressure, stiffOf: veinStiff })
+    smoothSheet(sheet, { passes: 2, ground: () => libFrame().ground })
+    const fine = refineSheet(sheet, 3)
+    const out = { fine, A0, A1, B0, B1, held, fromHold }
+    outCache.set(key, out)
+    return out
+  }
+
+  // The outgrowth at a growth (0..1, between solved levels) and giving (0..1): its outline an organic blob in the region
+  // containing its hold; growing, it extends out from the hold; giving, its youngest tissue (furthest from the hold)
+  // goes first while what remains settles back toward the arch.
+  function outgrowth(st) {
+    const vi = st.v ?? 0
+    const V = OUTGROWTH[vi]
+    const g = clamp01(st.grow ?? 1)
+    const gv = clamp01(st.give ?? 0)
+    const levels = [0, 0.25, 0.5, 0.75, 1]
+    const lv = Math.min(3, Math.floor(g * 4))
+    const lt = g * 4 - lv
+    const S0 = outgrowthSheet(V, levels[lv], vi)
+    const S1 = outgrowthSheet(V, levels[lv + 1], vi)
+    const Sz = outgrowthSheet(V, 0, vi)
+    const { fine } = S1
+    const fu = fine.nu
+    const fv = fine.nv
+    const pos = new Float32Array(3 * fu * fv)
+    const s = new Float32Array(fu * fv)
+    const back = gv * gv
+    for (let J = 0; J < fv; J++)
+      for (let I = 0; I < fu; I++) {
+        const k = J * fu + I
+        const a = S1.A0 + ((S1.A1 - S1.A0) * I) / (fu - 1)
+        const b = S1.B0 + ((S1.B1 - S1.B0) * J) / (fv - 1)
+        for (let c2 = 0; c2 < 3; c2++) {
+          const grown = S0.fine.x[3 * k + c2] + lt * (S1.fine.x[3 * k + c2] - S0.fine.x[3 * k + c2])
+          pos[3 * k + c2] = grown + back * (Sz.fine.x[3 * k + c2] - grown)
+        }
+        const blob = 1 - Math.hypot((a - 0.05) / 1.12, (b - 0.12) / 0.86) + 0.14 * (fbm(a * 1.3 + 4.1, b * 1.3 + 2.7) - 0.5)
+        const far = Math.min(1, S1.fromHold(a, b) / 1.5)
+        s[k] = Math.min(blob - (1 - g) * 1.1 * far, 1.15 - 1.25 * gv - far)
+        if (S1.held(a, b) < 1) s[k] = Math.max(s[k], 0.02 * (1 - gv))
+      }
+    if (V.skin) {
+      // The skin: its outline its own (where the arch is, within its ellipse); windows open where it has risen furthest
+      // from the arch (the highest of its cushions), wider as it gives.
+      const O = outFrame()
+      const rise = new Float32Array(fu * fv)
+      for (let k = 0; k < fu * fv; k++) rise[k] = (pos[3 * k] - Sz.fine.x[3 * k]) * O.N0[0] + (pos[3 * k + 1] - Sz.fine.x[3 * k + 1]) * O.N0[1] + (pos[3 * k + 2] - Sz.fine.x[3 * k + 2]) * O.N0[2]
+      // (The highest points of its cushions, apart from one another.)
+      const peaks = []
+      const order = [...rise.keys()].sort((p, q) => rise[q] - rise[p])
+      for (const k of order) {
+        if (peaks.length >= V.windows) break
+        const I = k % fu
+        const J = Math.floor(k / fu)
+        if (peaks.every(([pi, pj]) => Math.hypot(pi - I, pj - J) > fu * 0.3)) peaks.push([I, J, rise[k]])
+      }
+      for (let J = 0; J < fv; J++)
+        for (let I = 0; I < fu; I++) {
+          const k = J * fu + I
+          const a = S1.A0 + ((S1.A1 - S1.A0) * I) / (fu - 1)
+          const b = S1.B0 + ((S1.B1 - S1.B0) * J) / (fv - 1)
+          // (Its edge held a little beyond where it is pinned, so the seam lies on the arch; its mouth open.)
+          let sk = (S1.mouth(a, b) ? 0.98 : 1.04) - S1.er(a, b) + 0.05 * (fbm(a * 1.7, b * 1.7) - 0.5)
+          for (const [pi, pj, pr] of peaks) {
+            const d = Math.hypot((I - pi) / fu, (J - pj) / fv)
+            const wr = (0.05 + 0.04 * clamp01(pr / 0.25)) * (0.6 + 0.4 * g) * (1 + 1.8 * gv)
+            sk = Math.min(sk, d - wr + 0.012 * (fbm(I * 0.2, J * 0.2) - 0.5))
+          }
+          s[k] = Math.min(sk, 1.15 - 1.3 * gv)
+        }
+      return gridSheet(fu - 1, fv - 1, pos, s, O.S0)
+    }
+    const O = outFrame()
+    return gridSheet(fu - 1, fv - 1, pos, s, O.S0)
+  }
+
+  // (101) Direction D, the grown course: the native grown-course grammar (C01 and Study 28K) as a temporary organ. A sheet
+  // laid from a seam on the arch's skin (beside the site, 0.8-1.0 m up) along a course that arches out and comes down
+  // to root in the ground beyond the release site (variant 0), or reaches out free and curls up (variant 1). Held at
+  // its seam (and its rooted end); its margins grow more than its middle, so it saddles; its midline (a vein) barely
+  // grows; a lobe swells where it is most mature; young tissue is lighter than air. A second layer is laid from one
+  // margin and grown at its free edge so it curls under (28K/C01's secondLayer); windows open where it is youngest.
+  const COURSE = [
+    { name: 'bridge to the ground', len: 2.7, rise: 0.55, side: 0.5, rooted: true, lobeAt: 0.62, w: [0.38, 0.85, 0.6] },
+    { name: 'free tongue', len: 2.3, rise: 0.75, side: -0.45, rooted: false, lobeAt: 0.7, w: [0.36, 0.8, 0.66] },
+  ]
+  const courseCache = new Map()
+  function courseFrame(V) {
+    const F = libFrame()
+    const P = pre.attrs.position.arr
+    const N = pre.attrs.normal.arr
+    const c = F.a2
+    const a2 = [P[3 * c], P[3 * c + 1], P[3 * c + 2]]
+    let n0 = [N[3 * c], 0, N[3 * c + 2]]
+    const nl = Math.hypot(n0[0], n0[2]) || 1
+    n0 = [n0[0] / nl, 0, n0[2] / nl]
+    if (n0[0] * F.o[0] + n0[2] * F.o[1] < 0) n0 = n0.map((x) => -x)
+    // Its way out: between the arch's own normal there and the way to the open ground.
+    let fw = [n0[0] + F.o[0], 0, n0[2] + F.o[1]]
+    const fl = Math.hypot(fw[0], fw[2]) || 1
+    fw = [fw[0] / fl, 0, fw[2] / fl]
+    const sd = [-fw[2], 0, fw[0]]
+    const g = F.ground
+    // Its course: centre, half-width and the way across, for t in 0..1.
+    const at = (t) => {
+      const lift = V.rooted ? V.rise * Math.sin(Math.PI * Math.min(1, t * 1.15)) * (1 - 0.2 * t) : V.rise * Math.sin(Math.PI * 0.5 * t)
+      const y = V.rooted ? a2[1] + (g + 0.03 - a2[1]) * (t * t * (3 - 2 * t)) + lift : a2[1] + lift - 0.15 * t
+      return [a2[0] + fw[0] * V.len * t + sd[0] * V.side * Math.sin(Math.PI * t * 0.9), Math.max(g + 0.03, y), a2[2] + fw[2] * V.len * t + sd[2] * V.side * Math.sin(Math.PI * t * 0.9)]
+    }
+    const width = (t) => (t < 0.5 ? V.w[0] + (V.w[1] - V.w[0]) * Math.sin(Math.PI * t) : V.w[2] + (V.w[1] - V.w[2]) * Math.sin(Math.PI * t))
+    const across = (t) => {
+      const a = at(Math.max(0, t - 0.02))
+      const b = at(Math.min(1, t + 0.02))
+      const tg = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]
+      let ac = [tg[2], 0, -tg[0]]
+      const l = Math.hypot(ac[0], ac[2]) || 1
+      ac = [ac[0] / l, 0, ac[2] / l]
+      return ac
+    }
+    return { at, width, across, fw, sd }
+  }
+  function courseSolve(V, level, vi) {
+    const key = `c|${vi}|${level}`
+    if (courseCache.has(key)) return courseCache.get(key)
+    const F = libFrame()
+    const C = courseFrame(V)
+    const NU = 9
+    const NV = 16
+    const lay = (i, j) => {
+      const t = j / (NV - 1)
+      const u = (i / (NU - 1)) * 2 - 1
+      const c = C.at(t)
+      const ac = C.across(t)
+      const w = C.width(t)
+      // (Laid a little banked and drooping at its margins.)
+      return [c[0] + ac[0] * u * w, Math.max(F.ground + 0.03, c[1] - 0.12 * u * u * w + 0.08 * u * w), c[2] + ac[2] * u * w]
+    }
+    const sheet = createSheet(NU, NV, lay)
+    for (let i = 0; i < NU; i++) pin(sheet, i, lay(i, 0))
+    if (V.rooted) for (let i = 3; i <= 5; i++) pin(sheet, (NV - 1) * NU + i, lay(i, NV - 1))
+    const mid = (NU - 1) / 2
+    const N = sheet.N
+    const lift = new Float32Array(N)
+    for (let n = 0; n < N; n++) lift[n] = 0.00042 * Math.min(1, Math.floor(n / NU) / (NV - 1) * 1.6)
+    const growth = (i, j, t) => {
+      const v = j / (NV - 1)
+      const u = Math.abs(i - mid) / mid
+      const lobe = Math.exp(-(((v - V.lobeAt) / 0.16) ** 2)) * (1 - 0.4 * u)
+      const vein = Math.exp(-((u / 0.18) ** 2))
+      const ga = (0.08 + 0.62 * u ** 1.5 + 0.45 * lobe) * (1 - 0.8 * vein) * level
+      const gb = (0.12 + 0.3 * lobe + 0.14 * u) * (1 - 0.7 * vein) * level
+      return [1 + t * ga, 1 + t * gb]
+    }
+    const stiffOf = (p, q, kind) => (Math.abs((p % NU) - mid) < 0.5 && Math.abs((q % NU) - mid) < 0.5 && (kind === 1 || kind === 4) ? 1 : undefined)
+    solveSheet(sheet, { steps: 260, iterations: 6, gravity: 0.0003, damping: 0.9, bend: 0.45, growth, growEvery: 8, ground: () => F.ground, friction: 0.9, thickness: 0.09, selfEvery: 2, lift, stiffOf })
+    smoothSheet(sheet, { passes: 2, ground: () => F.ground })
+    const fine = refineSheet(sheet, 5, { basis: 'bspline' })
+    // Its second layer: laid as an arc from its +u margin (in the settled course), held along that margin, its free edge
+    // grown so it curls under.
+    const NU2 = 6
+    const NV2 = 13
+    const marg = (j2) => {
+      const j = Math.round((j2 / (NV2 - 1)) * (NV - 1) * 0.8 + (NV - 1) * 0.1)
+      const p = [0, 1, 2].map((c2) => sheet.x[3 * (j * NU + NU - 1) + c2])
+      const q = [0, 1, 2].map((c2) => sheet.x[3 * (j * NU + NU - 2) + c2])
+      return { p, out: [p[0] - q[0], p[1] - q[1], p[2] - q[2]] }
+    }
+    const lay2 = (i, j2) => {
+      const { p, out } = marg(j2)
+      const ol = Math.hypot(...out) || 1
+      const o = out.map((x) => x / ol)
+      const s2 = i / (NU2 - 1)
+      const ang = s2 * 1.4
+      const r = 0.34 * Math.sin(Math.PI * (j2 / (NV2 - 1))) + 0.06
+      return [p[0] + o[0] * r * Math.sin(ang), Math.max(F.ground + 0.03, p[1] - r * (1 - Math.cos(ang)) - 0.02), p[2] + o[2] * r * Math.sin(ang)]
+    }
+    const layer = createSheet(NU2, NV2, lay2)
+    for (let j2 = 0; j2 < NV2; j2++) pin(layer, j2 * NU2, lay2(0, j2))
+    solveSheet(layer, { steps: 180, iterations: 6, gravity: 0.0003, damping: 0.9, bend: 0.55, growth: (i, j2, t) => [1 + t * 0.14 * level, 1 + t * (0.05 + 0.55 * (i / (NU2 - 1)) ** 1.5) * level], growEvery: 8, ground: () => F.ground, thickness: 0.07, selfEvery: 2 })
+    smoothSheet(layer, { passes: 2 })
+    const fine2 = refineSheet(layer, 5, { basis: 'bspline' })
+    const out = { fine, fine2, NU, NV }
+    courseCache.set(key, out)
+    return out
+  }
+  function course(st) {
+    const vi = st.v ?? 0
+    const V = COURSE[vi]
+    const g = clamp01(st.grow ?? 1)
+    const gv = clamp01(st.give ?? 0)
+    const levels = [0, 0.25, 0.5, 0.75, 1]
+    const lv = Math.min(3, Math.floor(g * 4))
+    const lt = g * 4 - lv
+    const A = courseSolve(V, levels[lv], vi)
+    const B = courseSolve(V, levels[lv + 1], vi)
+    const build1 = (fa, fb, isLayer) => {
+      const fu = fb.nu
+      const fv = fb.nv
+      const pos = new Float32Array(3 * fu * fv)
+      const s = new Float32Array(fu * fv)
+      for (let J = 0; J < fv; J++)
+        for (let I = 0; I < fu; I++) {
+          const k = J * fu + I
+          for (let c2 = 0; c2 < 3; c2++) pos[3 * k + c2] = fa.x[3 * k + c2] + lt * (fb.x[3 * k + c2] - fa.x[3 * k + c2])
+          const v = J / (fv - 1)
+          const u = (I / (fu - 1)) * 2 - 1
+          // Growing, it extends along its course; giving, its youngest (the far end, and the second layer first) go.
+          let sk = g * 1.02 - v * (isLayer ? 1 : 1.0) + 0.03 * (fbm(u * 2, v * 3) - 0.5)
+          sk = Math.min(sk, (isLayer ? 0.85 - 1.6 * gv : 1.1 - 1.15 * gv) - (isLayer ? 0 : v * 0.9) + (isLayer ? 0 : 0.0))
+          if (!isLayer) {
+            // (Its youngest tissue, toward its tip, opens: small openings stretched along its growth, more toward the tip,
+            // never a pair of holes (the native film's rule: a pair reads as a face). Giving widens them.)
+            // (Off by default (`lace`): at this scale they read as a torn fringe, decay rather than young open tissue.)
+            const open = V.lace ? smooth(0.62, 1.0, v) * (0.5 + 0.5 * g) + 0.6 * gv : 0
+            if (open > 0.01) {
+              const wq = worley(u * 4.2 * (0.5 + 0.5 * V.w[1]) + 3.1, v * 5.2 + 1.7)
+              const w2 = worley(u * 4.2 * (0.5 + 0.5 * V.w[1]) * 1.0 + 9.4, v * 5.2 * 0.62 + 4.3)
+              const cellOpen = Math.min(wq, w2 + 0.08)
+              sk = Math.min(sk, cellOpen - 0.32 * open * (0.7 + 0.3 * Math.abs(u)))
+            }
+          }
+          s[k] = sk
+        }
+      return gridSheet(fu - 1, fv - 1, pos, s, pos.slice(0, 3))
+    }
+    return [build1(A.fine, B.fine, false), build1(A.fine2, B.fine2, true)]
+  }
+
+  // (101) Direction C, the budding chain: its path from the arch's surface beside the site, by variant (a cascade down to
+  // the ground and out, a chain creeping along the ground toward where matter lay, one rising up the arch), meshed by the
+  // native surface nets, in the film layout.
+  function chainPath(vi) {
+    const F = libFrame()
+    const P = pre.attrs.position.arr
+    const a2 = [P[3 * F.a2], P[3 * F.a2 + 1], P[3 * F.a2 + 2]]
+    const fw = [F.o[0], 0, F.o[1]]
+    const sd = [-F.o[1], 0, F.o[0]]
+    const g = F.ground
+    const at = (b, f, s2, y) => [b[0] + fw[0] * f + sd[0] * s2, y, b[2] + fw[2] * f + sd[2] * s2]
+    if (vi === 1) return (t) => at(F.A, 0.25 + 2.6 * t, 0.7 * Math.sin(2.2 * t + 0.3) - 0.2, g + 0.32 * (1 - 0.35 * t) + 0.05 * Math.sin(6 * t))
+    if (vi === 2) return (t) => at(a2, 0.15 + 0.35 * Math.sin(Math.PI * t), 0.5 * t, a2[1] - 0.45 + 2.0 * t)
+    return (t) => {
+      const drop = Math.min(1, t / 0.45)
+      return at(a2, 0.2 + 2.3 * t, 0.45 * Math.sin(3.1 * t), a2[1] + (g + 0.3 - a2[1]) * (drop * drop * (3 - 2 * drop)) + 0.12 * Math.max(0, t - 0.75) * 4)
+    }
+  }
+  const chainCache = new Map()
+  function chain(st) {
+    const vi = st.v ?? 0
+    const g = Math.round(clamp01(st.grow ?? 1) * 40) / 40
+    const gv = Math.round(clamp01(st.give ?? 0) * 40) / 40
+    const key = `${vi}|${g}|${gv}`
+    if (chainCache.has(key)) return chainCache.get(key).clone()
+    const F = libFrame()
+    const path = chainPath(vi)
+    const counts = [9, 11, 8][vi]
+    const r0s = [0.42, 0.34, 0.36][vi]
+    const field = buddingChainField({ path, count: counts, r0: r0s, taper: 0.62, toward: [ANATOMY.site[0], F.ground + 0.2, ANATOMY.site[1]], grow: g, give: gv, ground: F.ground, C: { chamber, ellipsoid, opening, openingsField } })
+    if (!field) return null
+    let lo = [1e9, 1e9, 1e9]
+    let hi = [-1e9, -1e9, -1e9]
+    for (let t = 0; t <= 1.0001; t += 0.02) {
+      const p = path(t)
+      lo = lo.map((v, c) => Math.min(v, p[c]))
+      hi = hi.map((v, c) => Math.max(v, p[c]))
+    }
+    const pad = 0.6
+    const m = isoNets(field, [lo[0] - pad, Math.max(F.ground - 0.05, lo[1] - pad), lo[2] - pad, hi[0] + pad, hi[1] + pad, hi[2] + pad], st.cell ?? 0.035, { project: 2 })
+    const geo = meshFilm(m.position, m.normal, m.index, path(0))
+    chainCache.set(key, geo)
+    return geo.clone()
+  }
+  // A mesh in the film layout (the native film material's attributes, plain values).
+  function meshFilm(position, normal, index, anchor) {
+    const n = position.length / 3
+    const geo = new THREE.BufferGeometry()
+    geo.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(position), 3))
+    geo.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(normal), 3))
+    const uv = new Float32Array(2 * n)
+    for (let i = 0; i < n; i++) {
+      uv[2 * i] = position[3 * i] + position[3 * i + 2] * 0.3
+      uv[2 * i + 1] = position[3 * i + 1]
+    }
+    geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2))
+    const anc = new Float32Array(3 * n)
+    for (let i = 0; i < n; i++) anc.set(anchor, 3 * i)
+    geo.setAttribute('aAnchor', new THREE.BufferAttribute(anc, 3))
+    geo.setAttribute('aBirth', new THREE.BufferAttribute(new Float32Array(2 * n), 2))
+    const look = new Float32Array(4 * n)
+    for (let i = 0; i < n; i++) {
+      look[4 * i] = 0.5
+      look[4 * i + 2] = 0.16
+    }
+    geo.setAttribute('aLook', new THREE.BufferAttribute(look, 4))
+    geo.setAttribute('aEdge', new THREE.BufferAttribute(new Float32Array(n).fill(1), 1))
+    geo.setAttribute('aSway', new THREE.BufferAttribute(new Float32Array(n).fill(0.01), 1))
+    geo.setAttribute('aCore', new THREE.BufferAttribute(new Float32Array(n), 1))
+    geo.setAttribute('aRim', new THREE.BufferAttribute(new Float32Array(n).fill(0.5), 1))
+    geo.setAttribute('aPath', new THREE.BufferAttribute(new Float32Array(4 * n), 4))
+    geo.setAttribute('aPathB', new THREE.BufferAttribute(new Float32Array(2 * n), 2))
+    geo.setIndex(new THREE.BufferAttribute(Uint32Array.from(index), 1))
+    geo.computeBoundingSphere()
+    return geo
+  }
+
+  // (101) Direction B, the foraging veil: its skeleton grown once per source (cached), its tissue rebuilt per state.
+  const skeletons = new Map()
+  function veil(st) {
+    const F = libFrame()
+    const key = st.src ?? 'real'
+    if (!skeletons.has(key)) {
+      const pts = attractors(key, st.seed ?? 3)
+      let rs = 7
+      const rng = () => ((rs = (rs * 16807) % 2147483647) / 2147483647)
+      skeletons.set(key, { pts, nodes: spaceColonize([F.A[0], F.ground, F.A[2]], pts, { step: 0.06, influence: 8, kill: 0.11, steps: 110, rng }) })
+    }
+    const { nodes } = skeletons.get(key)
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9
+    for (const nd of nodes) {
+      x0 = Math.min(x0, nd.p[0]); x1 = Math.max(x1, nd.p[0]); z0 = Math.min(z0, nd.p[2]); z1 = Math.max(z1, nd.p[2])
+    }
+    const m = 0.45
+    const V = foragingVeil(nodes, { lo: [x0 - m, z0 - m], hi: [x1 + m, z1 + m], cell: 0.03, ground: F.ground, grow: st.grow ?? 1, give: st.give ?? 0, ...(st.veil ?? {}) })
+    pre.M = { centre: [(x0 + x1) / 2, F.ground, (z0 + z1) / 2], span: Math.max(x1 - x0, z1 - z0), nodes: nodes.length }
+    return gridSheet(V.NX, V.NZ, V.pos, V.keep, F.A)
+  }
+
+  function stageM(st) {
+    const F = libFrame()
+    if (!F) return { error: 'no structure' }
+    clear()
+    const dirn = st.dir ?? 'veil'
+    const made = (st.grow ?? 1) > 0 ? (dirn === 'outgrowth' ? outgrowth(st) : dirn === 'chain' ? chain(st) : dirn === 'course' ? course(st) : veil(st)) : null
+    const geos = Array.isArray(made) ? made.filter(Boolean) : made ? [made] : []
+    const geo = geos[0] ?? null
+    if (diag.iso) {
+      // (Review only, `native`: colony 9's own architecture in the same clay, for comparing forms.)
+      if (st.native) {
+        const C9 = window.__lives.find((l) => l.colony.index === 9).colony
+        window.__habitat.scene.traverse((o) => {
+          const a = o.isMesh && !o.userData.anatomy && o.geometry?.attributes?.aAnchor
+          if (!a || a.count < 200) return
+          if (Math.hypot(a.getX(0) - C9.x, a.getZ(0) - C9.z) > C9.radius + 1.5) return
+          const m = new THREE.Mesh(o.geometry, CLAY)
+          m.matrix.copy(o.matrixWorld)
+          m.matrixAutoUpdate = false
+          m.userData.anatomy = true
+          m.userData.shared = true
+          pre.src.parent.add(m)
+          meshes.push(m)
+        })
+      } else if (st.ghost !== false) {
+        const gh = new THREE.Mesh(pre.src.geometry, GHOST)
+        gh.userData.anatomy = true
+        gh.userData.shared = true
+        pre.src.parent.add(gh)
+        meshes.push(gh)
+      }
+      const grid = new THREE.GridHelper(12, 12, 0x9a96a8, 0xc2bece)
+      grid.position.set(F.A[0], F.ground, F.A[2])
+      grid.userData.anatomy = true
+      pre.src.parent.add(grid)
+      meshes.push(grid)
+    }
+    for (const gg of geos) {
+      const mesh = new THREE.Mesh(gg, diag.iso ? CLAY : st.tint ? TINT : pre.src.material)
+      mesh.userData.anatomy = true
+      pre.src.parent.add(mesh)
+      meshes.push(mesh)
+    }
+    return { dir: dirn, v: st.v ?? 0, src: st.src ?? 'real', nodes: pre.M?.nodes, tris: geo ? geo.index.count / 3 : 0 }
+  }
+
   function stage(st = {}) {
+    if (version === 'M') return stageM(st)
     if (version === 'L') return stageL(st)
     if (version === 'g') return stageG(st)
     if (version === 'c') return stageC(st)
@@ -1357,7 +2012,32 @@ export function installAnatomy(version = '1') {
                 const F = libFrame()
                 const [ox, oz] = F.o
                 const [sx2, sz2] = [-oz, ox]
+                // (101) Around the veil's own extent: a raised three-quarter, a high view, and a visitor's eye.
+                const Mc = pre.M ? [pre.M.centre[0] - A[0], pre.M.centre[2] - A[2]] : [ox * 1.5, oz * 1.5]
+                const span = pre.M?.span ?? 4
+                const mv = (az, dist, h, ah) => ({ p: at(Mc[0] + Math.cos(az) * dist, h, Mc[1] + Math.sin(az) * dist), at: at(Mc[0], ah, Mc[1]) })
+                const baseAz = Math.atan2(oz, ox) + 0.9
+                // (101) Around the outgrowth's region on the arch: a raised three-quarter, from its side, and from in front.
+                const O = outFrame()
+                const ov = (n, t, up, ah) => {
+                  const pp = [0, 1, 2].map((c) => O.S0[c] + O.N0[c] * n + O.T[c] * t)
+                  return { p: [pp[0], O.S0[1] + up, pp[2]], at: [O.S0[0] + O.N0[0] * 0.35, O.S0[1] + ah, O.S0[2] + O.N0[2] * 0.35] }
+                }
+                // (101) Around the budding chain: from its side, raised; from the open ground; low, near eye height.
+                const a2p = [pre.attrs.position.arr[3 * libFrame().a2], pre.attrs.position.arr[3 * libFrame().a2 + 1], pre.attrs.position.arr[3 * libFrame().a2 + 2]]
+                const cc = [a2p[0] + ox * 1.3, libFrame().ground, a2p[2] + oz * 1.3]
+                const cv = (az, dist, h, ah) => ({ p: [cc[0] + Math.cos(az) * dist, cc[1] + h, cc[2] + Math.sin(az) * dist], at: [cc[0], cc[1] + ah, cc[2]] })
+                const az0 = Math.atan2(oz, ox)
                 return {
+                  C34: cv(az0 + 1.2, 4.6, 2.4, 0.45),
+                  Cside: cv(az0 - 1.45, 4.4, 1.0, 0.55),
+                  Clow: cv(az0 + 0.35, 4.2, 1.35, 0.5),
+                  O34: ov(3.4, 2.4, 1.6, 0.1),
+                  Oside: ov(1.2, 4.6, 0.3, 0.1),
+                  Ofront: ov(4.4, -0.6, 0.6, 0.1),
+                  M34: mv(baseAz, 0.95 * span + 2.2, 2.3, 0.1),
+                  Mtop: mv(baseAz + 0.4, 0.45 * span + 0.8, 0.9 * span + 2.5, 0),
+                  Meye: mv(baseAz - 0.5, 0.8 * span + 2.4, 1.5, 0.25),
                   L34: { p: at(ox * 4.4 + sx2 * 3.6, 2.6, oz * 4.4 + sz2 * 3.6), at: at(ox * 1.0, 0.5, oz * 1.0) },
                   Lside: { p: at(ox * 1.1 - sx2 * 6.4, 0.85, oz * 1.1 - sz2 * 6.4), at: at(ox * 1.1, 0.6, oz * 1.1) },
                 }

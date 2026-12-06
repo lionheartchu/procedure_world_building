@@ -1620,6 +1620,17 @@ Performance, reproducibility and simulation integrity are considered throughout.
       - ribbon: elegant, distinct.
     - **Next (needs your decision):** develop the mantle in the Habitat, or grow the extension from the arch's own
       mesh.
+  - *2026-12-05: C06, Study 101, advanced morphological exploration (doc 101). Checkpointed as an exploratory design
+    study, not approved. The grown course is preserved as a promising morphology; the foraging veil's principle is of
+    most interest (Study 102).*
+    - **Native survey:** what makes the native forms rich (grown sheets, implicit shells).
+    - **Methods:**
+      - outgrowth: at best a bracket;
+      - foraging veil: a new topology, but flat;
+      - budding chain: failed;
+      - grown course: strongest, on the native grammar, with a seam on the arch, saddles, a second layer and a rooted
+        end.
+    - **Next (needs your decision):** join the course and the veil into one organism, and make openings anatomical.
 - [ ] **C07 — Long-term spatial evolution.** Continues C02 (doc 75): the Habitat's spatial character over many
   generations, once C04 and C05 keep life and history going. Needs multi-day runs (drift, contour retirement).
 - [ ] **C08 — Historical visitor experience.** How a visitor reads a place's past in ordinary exploration, at walking
