@@ -2379,7 +2379,8 @@ export function installAnatomy(version = '1') {
     if (breathMat) return breathMat
     const src = pre.src.material
     const m = src.clone()
-    m.uniforms = { ...src.uniforms, uBreathRate: { value: 0.4 } }
+    // (107D: its own answer to Flourishing's optics, a living tissue's, not the arch's whose material it copies.)
+    m.uniforms = { ...src.uniforms, uBreathRate: { value: 0.4 }, uEcoLive: { value: 1 } }
     m.vertexShader = src.vertexShader
       .replace('attribute float aSway;', 'attribute float aSway;\n  attribute vec4 aBreath;\n  uniform float uBreathRate;')
       .replace('vec4 world = modelMatrix * vec4(p, 1.0);', 'p += aBreath.xyz * (0.5 + 0.5 * sin(uTime * uBreathRate + aBreath.w));\n    vec4 world = modelMatrix * vec4(p, 1.0);')

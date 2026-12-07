@@ -1011,6 +1011,8 @@ const SOLID_FRAGMENT = /* glsl */ `
 const FILM_FRAGMENT = /* glsl */ `
   ${SHARED_UNIFORMS}
   ${HISTORY_GLSL}
+  // (107D) How fully this film answers Flourishing's optics (uWZe.x): a living film 1, an ended contour's remains less.
+  uniform float uEcoLive;
   #ifdef COLLECTIVE
   uniform vec4 uCBo;
   varying vec4 vCB;
@@ -2313,6 +2315,58 @@ const FILM_FRAGMENT = /* glsl */ `
       lit = mix(lit, wzHueAt(hueF, wzLum(lit), 0.0), uWZo.x * 0.8) * mix(1.0, uWZq.x, uWZo.x);
       lit += uWZf[4] * pow(max(dot(reflect(-v, n), uLightDir), 0.0), 12.0) * 0.08 * uWZo.x;
     }
+    if (uWZe.x + uWZe.y + uWZe.z > 0.0) {
+      // (107D, docs/107D) The ecological atmosphere's optics in a film: light in the material, never laid over the world
+      // (no even glow, no lines, no bloom). Off (uWZe zero) everywhere but the ecological atmosphere.
+      vec3 W3e = vec3(0.299, 0.587, 0.114);
+      // (Its folds read by the angle it is seen at, a long path through it, smooth across the film: a screen derivative
+      // of the normal showed the mesh's rows as fine bright striations.)
+      float pathE = smoothstep(0.15, 0.85, fres);
+      float nhE = max(dot(n, normalize(uLightDir + v)), 0.0);
+      // Flourishing: a living film more optically alive; an ended contour's remains only faintly (uEcoLive).
+      float rkE = clamp(uWZe.x * uEcoLive, 0.0, 1.0) * presence;
+      if (rkE > 0.0) {
+        // (A slow field over the film, continuous in space and time, so what it carries flows rather than sits.)
+        float flE = sin(dot(vWorld, vec3(1.7, 0.9, 1.3)) + 2.3 * vUv.y - 0.23 * uTime) + 0.6 * sin(dot(vWorld, vec3(-1.1, 2.1, 0.7)) * 1.4 + 3.1 * vUv.x + 0.17 * uTime);
+        // Its iridescence: a pearl's colours (lavender, rose-pearl, silver), turning with the angle it is seen at and
+        // drifting with the field, at the film's own brightness; most at grazing angles.
+        float phE = fract(0.6 * (1.0 - facing) + 0.12 * flE + 0.3 * vUv.y - 0.01 * uTime);
+        vec3 pAE = vec3(0.80, 0.70, 1.00);
+        vec3 pBE = vec3(1.00, 0.74, 0.86);
+        vec3 pCE = vec3(0.78, 0.88, 1.00);
+        vec3 pcE = phE < 0.333 ? mix(pAE, pBE, phE / 0.333) : phE < 0.667 ? mix(pBE, pCE, (phE - 0.333) / 0.334) : mix(pCE, pAE, (phE - 0.667) / 0.333);
+        pcE /= dot(pcE, W3e);
+        float irE = rkE * (0.28 + 0.6 * fres);
+        lit = mix(lit, pcE * dot(lit, W3e), irE);
+        layered = mix(layered, pcE * dot(layered, W3e), irE * 0.8);
+        // A broad pearlescent sheen travelling slowly up its length (its arc length, vUv.y), uneven across it and held to
+        // where it curves or turns from the eye: light moving through it, never a ruled line.
+        float wvE = 0.8 * vUv.y - 0.045 * uTime + 0.3 * flE + 0.5 * sin(2.6 * vUv.x + 0.4 * vWorld.x - 0.3 * vWorld.z);
+        float swE = 0.5 + 0.5 * sin(6.2832 * wvE);
+        float travelE = swE * swE * swE;
+        float shapeE = 0.3 + 0.7 * pathE;
+        emit += pcE * dot(uBright, W3e) * travelE * shapeE * rkE * 0.26;
+        layered += pcE * travelE * shapeE * rkE * 0.055;
+        // Its folds and thin faces further apart in light: fuller along its long paths, clearer face-on.
+        lit *= 1.0 + rkE * (0.26 * pathE - 0.08);
+        layered *= 1.0 + rkE * (0.34 * pathE - 0.1);
+        alpha *= 1.0 + rkE * (0.1 * pathE - 0.04);
+        // Its highlights fuller, the light's own in a pearl's colours (rose-pearl to lavender), never a white glare.
+        emit += mix(pBE, pAE, 0.5 + 0.5 * sin(0.7 * flE)) * (pow(nhE, 40.0) * 0.18 + pow(nhE, 9.0) * 0.04) * rkE;
+      }
+      // Emergence: crisper, cooler highlights, its edges clean: a young, crystalline film.
+      float ekE = uWZe.y * presence;
+      if (ekE > 0.0) emit += vec3(0.88, 0.92, 1.0) * (pow(nhE, 90.0) * 0.35 + pow(fres, 3.0) * 0.05) * ekE;
+      // Quiet: glass in moonlight. Its body clearer in the dark, its own light kept at its rim, as Explore's films keep
+      // theirs at night: delicate, never milky.
+      float qkE = uWZe.z * presence;
+      if (qkE > 0.0) {
+        float bodyQ = 1.0 - smoothstep(0.25, 0.9, fres);
+        lit *= 1.0 - 0.3 * qkE * bodyQ;
+        layered *= 1.0 - 0.35 * qkE * bodyQ;
+        emit = emit * (1.0 - 0.25 * qkE * bodyQ) + vec3(0.80, 0.76, 1.0) * pow(fres, 2.2) * 0.1 * qkE;
+      }
+    }
     #ifdef WEATHERING
     if (uDeclineR > 0.0) {
       // (docs/91, staged) A living resident under the global decline: weakened, not dying. Its held light and glow
@@ -2725,6 +2779,8 @@ export function createFormMaterial({ kind, tint = PALETTE.paleLavender, gain = 1
         // The light of a live site (vLook.y, History's flow there): mint, or
         // (M3E's `live`) the membranes' own pale tone.
         uMint: hexUniform(live ?? PALETTE.moonlitMint),
+        // (107D) How fully it answers Flourishing's optics (only drawn where uWZe.x is set: the ecological atmosphere).
+        uEcoLive: { value: 1 },
         ...accumulationUniforms(),
         ...extra,
       },

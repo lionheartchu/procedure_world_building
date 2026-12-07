@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { setWorldZone } from './worldZone'
+import { WORLD_ZONE, setWorldZone } from './worldZone'
 
 /**
  * Study 89 (docs/89, C06-A): four art directions for the whole world, an experimental look (`?world=A|B|C|D`; `ref`
@@ -453,10 +453,14 @@ export function applyWorldLook(scene, gl, name, t = 1) {
  * from the Habitat as drawn toward its own values, so they can coexist and pass gradually. The light colours are
  * relative: each material's own light is tinted by the condition's light over the Habitat's terrain light, so the
  * materials' own differences are kept.
- *   EM emergence    fresh, clear, pale and cool: silver, soft cyan, translucent blue; a higher, clearer light
- *   FL flourishing  the Habitat's own violet-blue, fuller and brighter, clearer in depth
+ * (107D) Four identities: the Habitat as drawn (Neutral, Glacial Violet) and three conditions; Flourishing is no longer a
+ * palette but the optical richness of living material (uWZe.x, see ECO_ATMOSPHERES.FL), so it coexists with each.
+ *   EM emergence    young and crystalline: a periwinkle sky over an opalescent pearl horizon, silver-lavender distance,
+ *                   the ground's tones by height (silver-lavender raised, cool periwinkle, deep blue-violet hollows)
  *   AG decline      Study 91's Residual Afterglow, its atmosphere only: dusk turning to the first stars
- *   QU quiet        latency: deeper and cooler, a low silver-lilac horizon kept as a possible beginning
+ *   QU quiet        dormant and spacious: violet-black and dark amethyst, a restrained silver-lilac horizon, layered
+ *                   lilac distance (Explore's night: haze lighter than the ground), the films' own light kept
+ *   FL flourishing  no palette: living films' iridescence, a travelling pearl sheen, fuller highlights (water, glass)
  */
 const ECO_REF = { light: '#E2DEF4', sky: '#6E69AC', ground: '#3B3769' }
 /** (107) What an ecological atmosphere adds beyond colours: the basin mist's amount (1: as drawn); shared live. */
@@ -500,7 +504,11 @@ export const ECO_ATMOSPHERES = {
 }
 // (107C) Palette candidates for review, each a whole optical condition (sky, the air's colour and depth, water, the light
 // and its shadow, mist), staged by name (`__ecoAtmosphere.stage('FL2')`); the selected ones become EM, FL and QU above.
-const C = (label, o) => ({ label, background: o.bg, haze: o.haze, fog: o.fog, exposure: o.exp, lightDir: [-0.6, o.ly, -0.55], mist: o.mist, stars: o.stars ?? 0, sky: { uHorizon: o.sky[0], uMid: o.sky[1], uZenith: o.sky[2], uGlow: o.sky[3], glowGain: o.glow }, water: { uShallow: o.water[0], uDeepWater: o.water[1], uHorizon: o.water[2], uZenith: o.sky[2], uGlint: o.water[3] }, light: { light: o.light[0], sky: o.light[1], ground: o.light[2] } })
+const C = (label, o) => ({ label, background: o.bg, haze: o.haze, fog: o.fog, exposure: o.exp, lightDir: [-0.6, o.ly, -0.55], mist: o.mist, stars: o.stars ?? 0, sky: { uHorizon: o.sky[0], uMid: o.sky[1], uZenith: o.sky[2], uGlow: o.sky[3], glowGain: o.glow }, water: { uShallow: o.water[0], uDeepWater: o.water[1], uHorizon: o.water[2], uZenith: o.water[4] ?? o.sky[2], uGlint: o.water[3] }, light: { light: o.light[0], sky: o.light[1], ground: o.light[2] }, reflect: o.water[4] ?? null, ...(o.terrain ? { terrain: Object.fromEntries(TERRAIN_TONES.map((k, i) => [k, o.terrain[i]])) } : null), crisp: o.crisp ?? 0, rim: o.rim ?? 0 })
+// (107D) The ground's own tones by height, deepest to highest (the terrain copies them from the ground descriptor). A
+// condition's water may name the sky it reflects (its fifth colour): the sky as seen, not the deepest zenith, which left
+// Quiet's lakes as its blackest areas.
+const TERRAIN_TONES = ['uDeepBasin', 'uSubmerged', 'uWetMargin', 'uFlats', 'uMidLavender', 'uCrest']
 export const ECO_CANDIDATES = {
   // Emergence: Opalescent Dawn. Cyan-silver, not a paler violet: a glacial-blue sky to a pearl horizon, a pink-pearl
   // dawn glow, cyan in the distance and the water, deep glacial-blue shadow.
@@ -526,6 +534,36 @@ Object.assign(ECO_ATMOSPHERES, {
   FL: { ...ECO_CANDIDATES.FL1, label: 'Flourishing' },
   QU: { ...ECO_CANDIDATES.QU2, label: 'Quiet' },
 })
+// (107D, docs/107D) The final identities. Emergence and Quiet rebuilt from the design references (AI-generated images,
+// used only as references for colour relationships, never in the world; see docs/107D). Afterglow kept as Study 107's.
+// Flourishing no longer a palette: its weight is the living films' optical richness (uWZe.x), drawn by every material
+// that reads it, so it coexists with whichever identity is drawn and never cancels it.
+Object.assign(ECO_CANDIDATES, {
+  // Emergence: young and crystalline. A luminous periwinkle sky (not cyan) over an opalescent pearl horizon, a warm
+  // ivory glow on the light's side; a clearer air with silver-lavender distance; the ground changing with the sky,
+  // silver-lavender raised surfaces, cool periwinkle between, deep blue-violet hollows; a pearl-ivory light; crisper,
+  // cooler highlights on the films (crisp).
+  EM4: C('Emergence: young and crystalline', { bg: '#C6CAE8', haze: '#BEC2E6', fog: 0.014, exp: 1.0, ly: 0.5, mist: 0.75, sky: ['#E4DCE0', '#9AAADA', '#3052A8', '#F0E0D8'], glow: 0.55, water: ['#6676B6', '#34428A', '#DEDEEA', '#F8F2EE', '#8696CE'], light: ['#F6EEE8', '#7E86C4', '#3A4488'], terrain: ['#2E387C', '#424F96', '#525EA0', '#7680BA', '#9EA6D6', '#D6D8F0'], crisp: 1 }),
+  // Quiet: dormant and spacious. Violet-black and dark amethyst, not navy; a restrained silver-lilac horizon; a lilac haze
+  // lighter than the near ground, so the mountains stand in layers and near and far darks part (Explore's night); the
+  // crests holding a little moonlight, the hollows deep but not black; the films' own light kept at their rims (rim).
+  QU4: C('Quiet: dormant and spacious', { bg: '#2A2452', haze: '#9086BA', fog: 0.018, exp: 0.86, ly: 0.3, mist: 0.9, stars: 0.6, sky: ['#8C80B0', '#2C2758', '#04021A', '#B4A8D4'], glow: 0.4, water: ['#40387A', '#2E2860', '#8A80B2', '#D6CEF0', '#3A3466'], light: ['#CCBEE4', '#584A8C', '#3A3266'], terrain: ['#2C2656', '#302A5C', '#342D60', '#3A3462', '#4C4578', '#8E86BC'], rim: 1 }),
+})
+// (107D) Afterglow's distant mountains: whether a thinner air (less fog, the basin mist a little fuller to keep the dusk's
+// density near the ground) separates their layers better. Candidates only; Afterglow itself is Study 107's.
+Object.assign(ECO_CANDIDATES, {
+  AG0: ECO_ATMOSPHERES.AG,
+  AG1: { ...ECO_ATMOSPHERES.AG, label: 'Afterglow, thinner air (fog 0.024)', fog: 0.024, mist: 1.6 },
+  AG2: { ...ECO_ATMOSPHERES.AG, label: 'Afterglow, thinner air (fog 0.021)', fog: 0.021, mist: 1.7 },
+})
+Object.assign(ECO_ATMOSPHERES, {
+  // (AG2 adopted: the nearer ridges stand darker before the paler far ones; its palette, warmth and dusk unchanged.)
+  AG: { ...ECO_CANDIDATES.AG2, label: 'Afterglow' },
+  EM: { ...ECO_CANDIDATES.EM4, label: 'Emergence' },
+  QU: { ...ECO_CANDIDATES.QU4, label: 'Quiet' },
+  // (No palette: `rich`, its weight drawn as uWZe.x. Study 107C's palette stays a candidate, FL1.)
+  FL: { label: 'Flourishing', rich: 1 },
+})
 const ECO_PRESET = (k) => ECO_ATMOSPHERES[k] ?? ECO_CANDIDATES[k]
 
 /**
@@ -544,8 +582,19 @@ export function ecoResponse(w) {
 }
 
 /** Which condition each of the observer's world weights is drawn with (107: a post-flourishing afterglow and a sustained
- * decline both draw toward the Afterglow; the observer keeps them apart). */
+ * decline both draw toward the Afterglow; the observer keeps them apart). (107D: FL is optics, not a palette.) */
 export const ECO_OF = { emergence: 'EM', flourishing: 'FL', afterglow: 'AG', decline: 'AG', quiet: 'QU' }
+
+/**
+ * (107D) What the observer's world weights draw: the three identities through the perceptual response (among
+ * themselves only, so Flourishing never dilutes them), and Flourishing as the films' optical richness, read sooner by
+ * the same curve (1 − (1 − w)^1.6). Continuous; the observer's weights and thresholds are unchanged.
+ */
+export function ecoDrawn(w = {}) {
+  const pal = ecoResponse({ EM: w.emergence ?? 0, AG: (w.afterglow ?? 0) + (w.decline ?? 0), QU: w.quiet ?? 0 })
+  const f = Math.min(1, Math.max(0, w.flourishing ?? 0))
+  return { ...pal, FL: 1 - (1 - f) ** 1.6 }
+}
 
 const ECO_LIGHT = { uLightColor: 'light', uSkyAmbient: 'sky', uGroundAmbient: 'ground', uSky: 'sky', uGround: 'ground' }
 /**
@@ -553,7 +602,11 @@ const ECO_LIGHT = { uLightColor: 'light', uSkyAmbient: 'sky', uGroundAmbient: 'g
  * drawn). Every value goes from the Habitat's own toward each condition's by its weight: v = v0 + Σ w (target − v0).
  */
 export function applyEcoAtmosphere(scene, gl, weights = {}) {
-  const W = Object.entries(weights).filter(([k, w]) => ECO_PRESET(k) && w > 1e-4).map(([k, w]) => [ECO_PRESET(k), Math.min(1, w)])
+  const W = Object.entries(weights).filter(([k, w]) => ECO_PRESET(k)?.sky && w > 1e-4).map(([k, w]) => [ECO_PRESET(k), Math.min(1, w)])
+  // (107D) The films' (and the water's and formations') optics: Flourishing's richness, Emergence's crisp highlights,
+  // Quiet's kept rims.
+  const rich = Object.entries(weights).reduce((s, [k, w]) => s + (ECO_PRESET(k)?.rich ?? 0) * Math.max(0, w), 0)
+  WORLD_ZONE.uWZe.value.set(Math.min(1, rich), W.reduce((s, [A, w]) => s + (A.crisp ?? 0) * w, 0), W.reduce((s, [A, w]) => s + (A.rim ?? 0) * w, 0), 0)
   if (!SCENE_ORIGINAL.saved && scene) {
     SCENE_ORIGINAL.saved = true
     SCENE_ORIGINAL.background = scene.background?.isColor ? scene.background.clone() : null
@@ -623,10 +676,13 @@ export function applyEcoAtmosphere(scene, gl, weights = {}) {
     for (const [name, c] of Object.entries(GROUND.colours)) {
       if (!c?.isColor) continue
       const key = ECO_LIGHT[name]
-      if (!key && name !== 'uHaze') continue
+      const tone = TERRAIN_TONES.includes(name)
+      if (!key && !tone && name !== 'uHaze') continue
       if (!GROUND_ORIGINAL.has(c)) GROUND_ORIGINAL.set(c, c.clone())
       const orig = GROUND_ORIGINAL.get(c)
       if (name === 'uHaze') blendColor(c, orig, (A) => L(A.haze))
+      // (107D) The ground's own tones by height, for a condition that names them (Emergence, Quiet).
+      else if (tone) blendColor(c, orig, (A) => (A.terrain?.[name] ? L(A.terrain[name]) : null))
       else
         blendColor(c, orig, (A, o) => {
           const r = ref[key]
@@ -637,7 +693,8 @@ export function applyEcoAtmosphere(scene, gl, weights = {}) {
   }
   // The ground descriptor's sky and water (the terrain and water copy them each frame).
   if (GROUND) {
-    for (const [key, pick] of [['skyHorizon', (A) => A.sky.uHorizon], ['skyZenith', (A) => A.sky.uZenith], ['waterShallow', (A) => A.water.uShallow], ['waterDeep', (A) => A.water.uDeepWater]]) {
+    // (107D: the sky the ground's water and wet ground reflect may be the sky as seen, `reflect`, rather than its zenith.)
+    for (const [key, pick] of [['skyHorizon', (A) => A.sky.uHorizon], ['skyZenith', (A) => A.reflect ?? A.sky.uZenith], ['waterShallow', (A) => A.water.uShallow], ['waterDeep', (A) => A.water.uDeepWater]]) {
       const c = GROUND[key]
       if (!c?.isColor) continue
       if (!GROUND_ORIGINAL.has(c)) GROUND_ORIGINAL.set(c, c.clone())
@@ -650,5 +707,6 @@ export function applyEcoAtmosphere(scene, gl, weights = {}) {
     scene.fog.density = SCENE_ORIGINAL.fog.density + W.reduce((s, [A, w]) => s + (A.fog - SCENE_ORIGINAL.fog.density) * w, 0)
   }
   if (gl && SCENE_ORIGINAL.exposure != null) gl.toneMappingExposure = SCENE_ORIGINAL.exposure + W.reduce((s, [A, w]) => s + (A.exposure - SCENE_ORIGINAL.exposure) * w, 0)
-  return W.map(([A, w]) => `${A.label} ${w.toFixed(2)}`).join(', ') || 'the Habitat as drawn'
+  const opt = WORLD_ZONE.uWZe.value.x > 1e-4 ? `Flourishing optics ${WORLD_ZONE.uWZe.value.x.toFixed(2)}` : ''
+  return [...W.map(([A, w]) => `${A.label} ${w.toFixed(2)}`), opt].filter(Boolean).join(', ') || 'the Habitat as drawn'
 }

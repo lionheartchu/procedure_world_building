@@ -40,6 +40,11 @@ export const WORLD_ZONE = {
   // structures' loss of vitality, y the living residents' (read per resident by LifecycleLayer), z the formations'
   // fragility, w fine dust on the ground.
   uWZd: { value: new THREE.Vector4(0, 0, 0, 0) },
+  // (107D, docs/107D) The ecological atmosphere's optics, set only by EcoAtmosphere (components/EcoAtmosphere.jsx): x
+  // Flourishing, the optical richness of living material (the films' iridescence and travelling sheen, the formations'
+  // and the water's highlights); y Emergence, crisper, cooler highlights on the films; z Quiet, the films' own light kept
+  // in the dark (a moonlit rim); w unused. All zero (the default) changes nothing anywhere.
+  uWZe: { value: new THREE.Vector4(0, 0, 0, 0) },
 }
 
 if (typeof window !== 'undefined') window.__worldZone = WORLD_ZONE
@@ -80,6 +85,7 @@ export const WZ_GLSL = /* glsl */ `
   uniform vec4 uWZo;
   uniform vec4 uWZq;
   uniform vec4 uWZd;
+  uniform vec4 uWZe;
   float wzHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float wzNoise(vec2 p) {
     vec2 i = floor(p), f = fract(p);

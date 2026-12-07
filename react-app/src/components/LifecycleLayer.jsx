@@ -1887,6 +1887,9 @@ function Resident({ resident: r, lifecycle, world, meshes, growth, waterLine, op
     const bead = posture && r.stage === 'releasing' ? 1 - smoothstep(0.55, 1, R.stageTime / LIFECYCLE.release) : 1
     materials.forEach((material, k) => {
       const u = material.uniforms
+      // (107D) How fully it answers Flourishing's optics (drawn only under the ecological atmosphere): a living resident
+      // fully, a dormant one partly, an ended contour's remains faintly; eased, so an end never steps.
+      if (u.uEcoLive) u.uEcoLive.value += ((ended ? 0.15 : r.stage === 'dormant' ? 0.6 : 1) - u.uEcoLive.value) * Math.min(1, delta * 0.4)
       // (M3L: its bead draws into its crest while it is gathered.)
       const drawn = liv ? (LV.beadIn ? 1 - smoothstep(0.03, LV.beadIn, liv.move[0]) : 1 - 0.9 * Math.min(1, Math.max(0, liv.move[0]))) : 1
       u.uGrowth.value = R.unfold * growth.current * (k === 0 ? bead * drawn : 1) * (wl && !sl && !fw ? wl.grow : 1)

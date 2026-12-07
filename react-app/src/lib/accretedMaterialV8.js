@@ -415,6 +415,9 @@ export function createGlassMaterial(floor = 0.11, look = [0.8, 0.8, 0.6, 0.12], 
         vec3 spec = vec3(1.0, 0.99, 0.97) * (pow(sp, 40.0) * 0.16 + pow(sp, 10.0) * 0.045);
         // (docs/87: crisper where life circulates; frosted and silent, its glints quiet.)
         spec *= (1.0 + 0.4 * wetG) * (1.0 - 0.6 * ageG) * (1.0 - 0.3 * stillG) * (1.0 - 0.8 * ruinG) * (1.0 - 0.35 * dz);
+        // (107D) Flourishing (uWZe.x, the ecological atmosphere only): its glints and its nacre's lustre fuller.
+        spec *= 1.0 + 0.9 * uWZe.x;
+        lust *= 1.0 + 0.7 * uWZe.x;
         body *= 1.0 + 0.05 * vRim;
         // (docs/87: aged, its sky in its curves frosted toward grey and, silent, dimmer.)
         env = mix(env, vec3(dot(env, LUM)), clamp(0.6 * ageG + 0.8 * ruinG, 0.0, 1.0)) * (1.0 - 0.25 * stillG) * (1.0 - 0.3 * ruinG);

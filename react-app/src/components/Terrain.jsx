@@ -706,7 +706,9 @@ function createTerrainMaterial({ far = false } = {}) {
         // onto a blue at equal luminance made them a saturated royal blue.)
         if (uGrade > 0.0) {
           float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
-          float toe = mix(0.55, 1.0, smoothstep(0.0, 0.07, l));
+          // (107D) Under Quiet (uWZe.z, the ecological atmosphere only) the toe eases: in a world already dark it took the
+          // hollows to black; their detail is kept instead, the rest of the ground as it is.
+          float toe = mix(mix(0.55, 0.85, uWZe.z), 1.0, smoothstep(0.0, 0.07, l));
           float shade = 1.0 - smoothstep(0.02, 0.1, l);
           vec3 cool = uShadowHue * (l / max(dot(uShadowHue, vec3(0.2126, 0.7152, 0.0722)), 1e-4));
           col = mix(col, cool, shade * 0.3 * uGrade);
@@ -989,6 +991,15 @@ function createWaterMaterial({ far = false, cue = null, exact = false, clear = f
         // surface too, so the light below and the sheen above move together.
         float light = reflectedLight(p, uTime) * uLight;
         col += uGlint * light * 0.12;
+        // (107D) Flourishing (uWZe.x, the ecological atmosphere only): its own light more expressive, on the same surface:
+        // a sharper, brighter glint, the light below a little fuller, and at grazing angles a pearl in the sky it
+        // reflects (rose-pearl to silver, drifting slowly).
+        if (uWZe.x > 0.0) {
+          vec3 pearlW = mix(vec3(1.0, 0.86, 0.92), vec3(0.88, 0.91, 1.0), 0.5 + 0.5 * sin(p.x * 0.6 + p.y * 0.45 + uTime * 0.1));
+          col += pearlW * (pow(max(dot(nrm, halfDir), 0.0), 260.0) * 0.9 + pow(max(dot(nrm, halfDir), 0.0), 30.0) * 0.06) * uWZe.x;
+          col += uGlint * light * 0.1 * uWZe.x;
+          col = mix(col, col * mix(vec3(1.0), pearlW, 0.5) * 1.06, uWZe.x * fres);
+        }
 
         // A veil over the ground rather than a sheet hiding it: even the
         // deepest basin lets the terrain's form read through, so the terrain
@@ -1187,6 +1198,8 @@ function createStreamWaterMaterial() {
         float sheen = smoothstep(0.55, 0.9, a * 0.7 + b * 0.3);
         float glint = pow(max(dot(nrm, normalize(uLightDir + viewDir)), 0.0), 80.0);
         col += uHorizon * sheen * 0.35 + uGlint * glint * 0.25;
+        // (107D) Flourishing (uWZe.x, the ecological atmosphere only): its bands of light and its glint fuller.
+        if (uWZe.x > 0.0) col += (uHorizon * sheen * 0.15 + vec3(0.96, 0.9, 1.0) * pow(max(dot(nrm, normalize(uLightDir + viewDir)), 0.0), 220.0) * 0.6) * uWZe.x;
 
         // Depth here (from the vertex), so it thins toward its shore rather
         // than ending at a line, and vanishes where it would hang over a

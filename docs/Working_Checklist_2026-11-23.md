@@ -1766,6 +1766,31 @@ Performance, reproducibility and simulation integrity are considered throughout.
     - **Response:** live drawing goes through a perceptual response to the observer's weights (leading condition
       sharpened, partial strengths sooner) so mixtures do not cancel to grey; the observer is unchanged.
     - **Next:** your review of the palettes, then public documentation and submission preparation.
+  - *2026-12-07: C06, Study 107D, final atmospheric identity and visual consolidation (doc 107D). Checkpointed.
+    Design review: the four identities (Neutral, Emergence, Afterglow, Quiet) and the architecture (Flourishing as
+    optics) approved; Flourishing too restrained, refined in Study 107E.*
+    - **Four identities:**
+      - Neutral unchanged;
+      - Emergence rebuilt from the AI-generated reference (periwinkle sky, pearl horizon, silver-lavender distance,
+        the ground's tones by height);
+      - Afterglow kept, its distant ridges separated (fog 0.030 → 0.021, basin mist 1.7);
+      - Quiet rebuilt (violet-black and dark amethyst, Explore's night principle, shadow detail recovered selectively).
+    - **Flourishing as optics, not a palette:**
+      - the films' pearl iridescence, a slowly travelling sheen, fuller folds and highlights;
+      - fuller glints on the formations' glass and the water;
+      - living films fully, dormant 0.6, remains 0.15.
+    - **Live:** Flourishing never cancels Emergence (15:17: Emergence 0.77 + optics 0.55). Neutral holds most of the
+      record (identities < 0.25 for 62% after arrival; optics < 0.1 for 84%). Quiet and decline staged only.
+    - **Evidence:**
+      - the five appearances from two viewpoints, and five replayed recorded moments;
+      - a real-time Flourishing clip and its Neutral comparison;
+      - a 45 s replay of 8:00–26:00 (previews).
+    - **Checks:** ahab9 and Explore unchanged; live drawing at arrival is Neutral; lint and build pass.
+    - **Next:** your design review; if accepted, the final visual freeze (below), then public documentation and
+      submission cleanup.
+  - [ ] **Final visual freeze** *(recommended by Study 107D, 2026-12-07; awaiting design review).* The four
+    atmospheric identities, Flourishing's optics and the live mapping, with Study 107's tissue as the default. It would
+    end atmospheric and material development for this semester.
 - [ ] **C07 — Long-term spatial evolution.** Continues C02 (doc 75): the Habitat's spatial character over many
   generations, once C04 and C05 keep life and history going. Needs multi-day runs (drift, contour retirement).
 - [ ] **C08 — Historical visitor experience.** How a visitor reads a place's past in ordinary exploration, at walking
