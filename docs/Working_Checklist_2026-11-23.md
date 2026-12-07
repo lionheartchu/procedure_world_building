@@ -1835,8 +1835,20 @@ Performance, reproducibility and simulation integrity are considered throughout.
     - **Evidence:** Emergence alone, 107E, 107F and 107G at the recorded strength, matched phase; a 22 s real-time
       visitor video (previews).
     - **Next:** your design review; then the final visual freeze, and public documentation.
-  - [ ] **Final visual freeze** *(recommended by Study 107D, 2026-12-07; the identities approved; awaiting approval of
-    Study 107G's Flourishing colour).* The four
+  - *2026-12-07: C06, Study 107H, environmental Flourishing (doc 107H). Checkpointed as a REJECTED exploratory study:
+    its rings and caustic patterns on the terrain read as artificial game effects. Study 107I removes them.*
+    - **Colony scale:** around each living colony, broad pearlescent reflections and soft caustic light drift across the
+      ground and the shallows. Strength is the colony's living matter from the simulation (dormant at half, ended
+      none), with falloff over about 2.5 radii; each colony runs on its own time; colonies are summed without seams.
+    - **World scale (secondary):** the basin mist's light is pearlescent and a little fuller. The sky is untouched.
+    - **Unchanged:** 107G's membranes and the four identities.
+    - **Evidence:** Emergence alone, 107G and 107H at the recorded strength, and 107H staged at full strength, from a
+      visitor and a wide view (matched phase); a 25 s real-time wide-view video (previews).
+    - **Checks:** Explore and ahab9 unchanged; lint and build pass.
+    - **Known:** some caustic filaments close into soft rings; quieter in the close visitor view.
+    - **Next:** your visual review; then the final visual freeze, and public documentation.
+  - [ ] **Final visual freeze** *(recommended by Study 107D, 2026-12-07; the identities and 107G's membrane colour
+    approved; awaiting approval of Study 107H's environmental Flourishing).* The four
     atmospheric identities, Flourishing's optics and the live mapping, with Study 107's tissue as the default. It would
     end atmospheric and material development for this semester.
 - [ ] **C07 — Long-term spatial evolution.** Continues C02 (doc 75): the Habitat's spatial character over many

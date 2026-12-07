@@ -652,6 +652,20 @@ function createTerrainMaterial({ far = false } = {}) {
           lit = mix(lit, lit * uDryTint, dry);
         }
 
+        // (107H) Flourishing at the colony scale (uWZe.x, the ecological atmosphere only): around each living colony the
+        // ground holds moving light, broad pearlescent reflections and soft caustics (wzFlourish), most at the water's
+        // edge and in its shallow beds, on flat ground more than on slopes. Light added in the pearl's colours, falling
+        // off away from the colony; the ground's own violet depth kept.
+        if (uWZe.x > 0.0) {
+          vec4 flG = wzFlourish(vWorldPos.xz, uTime, uWZp.w);
+          if (flG.a > 0.0) {
+            float abW = vWorldPos.y - uWaterY;
+            float atW = max(exp(-max(abW, 0.0) / 0.35), abW < 0.0 ? 0.7 : 0.0);
+            float flatG = smoothstep(0.8, 0.98, ns.y);
+            emit += flG.rgb * dot(uWetSky, vec3(0.299, 0.587, 0.114)) * flG.a * (0.45 + 0.55 * atW) * (0.55 + 0.45 * flatG) * pow(uWZe.x, 0.75) * uWZp.z * 0.42;
+          }
+        }
+
         if (uCaustics > 0.0 && uMode > 0.5) {
           float reach = dn >= 0.0 ? exp(-dn * 3.5) : 1.0 - smoothstep(0.0, 0.06, -dn);
           float receive = 0.35 + 0.65 * clamp(ns.y, 0.0, 1.0);
@@ -1014,6 +1028,14 @@ function createWaterMaterial({ far = false, cue = null, exact = false, clear = f
           vec3 pw = wzPearl(pfW * 1.7 + 0.25 * fres + 0.004 * uTime, uWZp.w);
           col = mix(col, pw * dot(col, vec3(0.299, 0.587, 0.114)) * 1.08, clamp(rW * (0.3 + 0.6 * fres), 0.0, 0.9));
           col += pw * rW * 0.035 * (0.4 + fres);
+          // (107H) At the colony scale: near living colonies the water's reflections take broad moving pearl light and
+          // its shallows soft caustics, on each colony's own time (wzFlourish).
+          vec4 flW = wzFlourish(p, uTime, uWZp.w);
+          if (flW.a > 0.0) {
+            float kF = kW * uWZp.z * flW.a;
+            col = mix(col, flW.rgb * dot(col, vec3(0.299, 0.587, 0.114)) * 1.12, clamp(kF * (0.25 + 0.5 * fres), 0.0, 0.85));
+            col += flW.rgb * kF * (0.06 * fres + 0.15 * (1.0 - deep));
+          }
         }
 
         // A veil over the ground rather than a sheet hiding it: even the

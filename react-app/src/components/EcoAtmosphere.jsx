@@ -1,6 +1,12 @@
 import { useEffect } from 'react'
 import { useThree } from '@react-three/fiber'
 import { ECO_ATMOSPHERES, ECO_CANDIDATES, applyEcoAtmosphere, ecoDrawn } from '../lib/worldLook'
+import { WORLD_ZONE } from '../lib/worldZone'
+
+// (107H) Flourishing's colony scale: a colony's living matter (the bodies of its residents not ended, a dormant one's
+// at half, from the simulation) read as 0–1 against this much (about the most a colony holds); drawn eased, as the
+// atmosphere is.
+const LIVING_REF = 0.8
 
 /**
  * Study 106 (docs/106, research): the ecological atmosphere, drawn from the ecology observer's world weights
@@ -36,6 +42,13 @@ export default function EcoAtmosphere({ staged = null, ease = 20 }) {
       const a = instant ? 1 : 1 - Math.exp(-dt / ease)
       for (const k of Object.keys(drawn)) drawn[k] += (T[k] - drawn[k]) * a
       label = applyEcoAtmosphere(scene, gl, drawn)
+      // (107H) Each colony's centre, radius and living matter, for Flourishing at the colony scale.
+      const lives = window.__lives ?? []
+      lives.slice(0, 16).forEach((l, k) => {
+        const living = l.residents.reduce((s, r) => s + (r.stage === 'ended' ? 0 : (r.body ?? 0) * (r.stage === 'dormant' ? 0.5 : 1)), 0)
+        const v = WORLD_ZONE.uWZc.value[k]
+        v.set(l.colony.x, l.colony.z, l.colony.radius, v.w + (Math.min(1, living / LIVING_REF) - v.w) * a)
+      })
     }
     window.__ecoAtmosphere = {
       conditions: Object.fromEntries(Object.entries(ECO_ATMOSPHERES).map(([k, v]) => [k, v.label])),
