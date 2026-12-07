@@ -272,8 +272,8 @@ refined in three passes:
   identities (Neutral, Emergence, Afterglow, Quiet), with Flourishing drawn as the optical richness of living material
   rather than a palette.
 - **107E** (checkpointed as an exploratory prototype) gave Flourishing its movement and environmental resonance;
-  **107F** (rejected) made it nearly colourless; **107G** (awaiting design review) returns to 107E and adjusts only its
-  colour balance.
+  **107F** (rejected) made it nearly colourless; **107G** (approved) returns to 107E and adjusts only its colour
+  balance; **107H** (awaiting design review) extends Flourishing into the environment, at the colony and world scale.
 - **References:** Emergence and Quiet were rebuilt from AI-generated (Gemini) design references, used only as
   references; every colour is a shader parameter.
 

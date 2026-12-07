@@ -45,10 +45,9 @@ export const WORLD_ZONE = {
   // and the water's highlights); y Emergence, crisper, cooler highlights on the films; z Quiet, the films' own light kept
   // in the dark (a moonlit rim); w unused. All zero (the default) changes nothing anywhere.
   uWZe: { value: new THREE.Vector4(0, 0, 0, 0) },
-  // (107E–F) Flourishing's expression, with uWZe.x: x its colour (the films' pearl iridescence at folds and grazing
-  // angles), y its optical activity (events travelling through the films), z its resonance in the water and wet ground,
-  // w the warm accents in its pearl (rose, champagne); and uWZn: x the events' interval (s), y their breadth (m). Nothing
-  // is drawn while uWZe.x is zero.
+  // (107E) Flourishing's expression, with uWZe.x: x its colour (the films' pearl iridescence), y its movement (regions of
+  // iridescence travelling through the films), z its resonance in the water and wet ground, w the champagne in its
+  // pearl; and uWZn: x the movement's interval (s), y a region's breadth (m). Nothing is drawn while uWZe.x is zero.
   uWZp: { value: new THREE.Vector4(0, 0, 0, 0) },
   uWZn: { value: new THREE.Vector4(10, 0.5, 0, 0) },
 }
@@ -94,17 +93,21 @@ export const WZ_GLSL = /* glsl */ `
   uniform vec4 uWZe;
   uniform vec4 uWZp;
   uniform vec4 uWZn;
-  // (107F) Flourishing's pearl at a phase, at unit luminance: natural mother-of-pearl, nearly colourless. Silver-pearl,
-  // ice-periwinkle and pale lavender carry it; rose and champagne only as brief, faint accents (\`accent\`, 0–1).
-  vec3 wzPearl(float ph, float accent) {
+  // (107G) Flourishing's pearl at a phase, at unit luminance: 107E's, its colour rebalanced. Ice periwinkle and pale
+  // cyan-blue, amethyst lavender and orchid pearl, rose pearl (still visible, about a third less of the cycle than in
+  // 107E: 27% against 41%) and a pale champagne between rose and ice (champ, its strength). The hues are the review's
+  // references (#A8BCEB, #B2D9E8, #BBA9E5, #D9C6EF, #E3BBD2, #F0DFB9), their chroma raised to 107E's (mean 0.344
+  // against 0.342 over the cycle), since they are light in a transparent film, not surface colours.
+  vec3 wzPearl(float ph, float champ) {
     ph = fract(ph);
-    vec3 silver = vec3(0.93, 0.95, 1.00);
-    vec3 ice = vec3(0.76, 0.86, 1.00);
-    vec3 lav = vec3(0.84, 0.78, 1.00);
-    vec3 c = ph < 0.35 ? mix(silver, ice, ph / 0.35) : ph < 0.7 ? mix(ice, lav, (ph - 0.35) / 0.35) : mix(lav, silver, (ph - 0.7) / 0.3);
-    // (The accents: a narrow rose where the lavender turns, a narrower champagne as it returns to silver.)
-    c = mix(c, vec3(1.00, 0.86, 0.92), accent * 0.7 * exp(-pow((ph - 0.74) / 0.035, 2.0)));
-    c = mix(c, vec3(1.00, 0.95, 0.86), accent * 0.5 * exp(-pow((ph - 0.9) / 0.025, 2.0)));
+    vec3 ice = vec3(0.62, 0.73, 1.00);
+    vec3 cyan = vec3(0.68, 0.91, 1.00);
+    vec3 lav = vec3(0.76, 0.65, 1.00);
+    vec3 orc = vec3(0.86, 0.74, 1.00);
+    vec3 rose = vec3(1.00, 0.76, 0.90);
+    vec3 chp = mix(rose, vec3(1.00, 0.90, 0.68), champ);
+    vec3 mid = mix(chp, ice, 0.5);
+    vec3 c = ph < 0.13 ? mix(ice, cyan, ph / 0.13) : ph < 0.25 ? mix(cyan, ice, (ph - 0.13) / 0.12) : ph < 0.4 ? mix(ice, lav, (ph - 0.25) / 0.15) : ph < 0.52 ? mix(lav, orc, (ph - 0.4) / 0.12) : ph < 0.64 ? mix(orc, rose, (ph - 0.52) / 0.12) : ph < 0.8 ? mix(rose, chp, (ph - 0.64) / 0.16) : ph < 0.9 ? mix(chp, mid, (ph - 0.8) / 0.1) : mix(mid, ice, (ph - 0.9) / 0.1);
     return c / dot(c, vec3(0.299, 0.587, 0.114));
   }
   float wzHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }

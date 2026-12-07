@@ -1824,8 +1824,19 @@ Performance, reproducibility and simulation integrity are considered throughout.
       22 s real-time visitor video (previews).
     - **Checks:** the approved identities, Explore and ahab9 unchanged; lint and build pass.
     - **Next:** your design review; then the final visual freeze, and public documentation.
+  - *2026-12-07: C06, Study 107G, Flourishing colour balance (doc 107G). Checkpointed; its membrane colour balance
+    APPROVED. Continued at the colony and world scale in Study 107H.*
+    - **Baseline:** 107E restored exactly (`7d7c65f`). The only change is the pearl's colour (`wzPearl`).
+    - **The colour:** the review's reference hues (ice periwinkle, pale cyan-blue, amethyst lavender, orchid pearl, rose
+      pearl, pale champagne) at 107E's chroma. Pink is about a third less of the cycle (41% → 27%), redistributed to
+      ice and cyan (26% → 38%) and a touch of champagne; mean chroma 0.344 against 0.342.
+    - **Unchanged from 107E:** the moving regions, their timing, coverage and asynchrony; the environment; the strength
+      mapping.
+    - **Evidence:** Emergence alone, 107E, 107F and 107G at the recorded strength, matched phase; a 22 s real-time
+      visitor video (previews).
+    - **Next:** your design review; then the final visual freeze, and public documentation.
   - [ ] **Final visual freeze** *(recommended by Study 107D, 2026-12-07; the identities approved; awaiting approval of
-    Study 107F's Flourishing material).* The four
+    Study 107G's Flourishing colour).* The four
     atmospheric identities, Flourishing's optics and the live mapping, with Study 107's tissue as the default. It would
     end atmospheric and material development for this semester.
 - [ ] **C07 — Long-term spatial evolution.** Continues C02 (doc 75): the Habitat's spatial character over many
