@@ -1755,6 +1755,17 @@ Performance, reproducibility and simulation integrity are considered throughout.
     - **Checks:** an ordinary visit works; transitions are continuous; ahab9 is unaffected even with `?eco=1`; lint
       and build pass.
     - **Next:** public documentation and submission preparation.
+  - *2026-12-07: C06, Study 107C, sharpening the chromatic identity of the Habitat (doc 107C). Checkpointed as an
+    exploratory palette study, not the final palette (continued in 107D); it also carries the fix for Study 90's
+    white-water bug (`worldZone.js`: Vector4 strengths now start at zero).*
+    - **Selected** (three candidates each; the alternatives kept, stageable by name):
+      - Emergence: Opalescent Dawn (EM1);
+      - Flourishing: Amethyst Bloom (FL1);
+      - Quiet: Nocturnal Indigo (QU2, adjusted);
+      - Neutral and Afterglow unchanged.
+    - **Response:** live drawing goes through a perceptual response to the observer's weights (leading condition
+      sharpened, partial strengths sooner) so mixtures do not cancel to grey; the observer is unchanged.
+    - **Next:** your review of the palettes, then public documentation and submission preparation.
 - [ ] **C07 — Long-term spatial evolution.** Continues C02 (doc 75): the Habitat's spatial character over many
   generations, once C04 and C05 keep life and history going. Needs multi-day runs (drift, contour retirement).
 - [ ] **C08 — Historical visitor experience.** How a visitor reads a place's past in ordinary exploration, at walking

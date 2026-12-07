@@ -14,9 +14,12 @@ import * as THREE from 'three'
  * Off (the default) changes nothing anywhere. Set by a world look (lib/worldLook.js, `?world=`).
  */
 const C = (n) => Array.from({ length: n }, () => new THREE.Color())
+// (The strengths below start at zero, explicitly: THREE.Vector4() defaults its w to 1, which left the water's zone
+// colour (uWZo.w), the ground's deposits (uWZ.w) and its dust (uWZd.w) fully on wherever no look had reset them, so
+// Explore's water, for one, was painted toward these default-white colours. Found 2026-12-07.)
 export const WORLD_ZONE = {
   // x strength over the ground, y the flow fields' scale (1/m), z steep faces, w deposited matter.
-  uWZ: { value: new THREE.Vector4() },
+  uWZ: { value: new THREE.Vector4(0, 0, 0, 0) },
   // ground: 0 wet shallows, 1 land, 2 land (its other zone), 3 crests, 4 steep faces, 5 deposited matter
   uWZt: { value: C(6) },
   // water: 0 shallows, 1 depth, 2 sediment-laden streaks
@@ -28,7 +31,7 @@ export const WORLD_ZONE = {
   // deposits: three mineral layers, as the satin's own factors
   uWZr: { value: [0, 1, 2].map(() => new THREE.Vector3()) },
   // strengths: x membranes, y formations, z deposits, w water
-  uWZo: { value: new THREE.Vector4() },
+  uWZo: { value: new THREE.Vector4(0, 0, 0, 0) },
   // x the membranes' light (a dark world's bodies dimmer), y a faint rim of light on the ground's relief, z the light of
   // a membrane's interior against its edges (under 1: clearer bodies, their colour at their edges and folds), w (docs/91)
   // twilight: the low light held to the ground that faces it, the rest left to the sky's cool light
@@ -36,7 +39,7 @@ export const WORLD_ZONE = {
   // C06 Residual Afterglow (docs/91), a staged global decline (not a simulated condition): x the colonies' own
   // structures' loss of vitality, y the living residents' (read per resident by LifecycleLayer), z the formations'
   // fragility, w fine dust on the ground.
-  uWZd: { value: new THREE.Vector4() },
+  uWZd: { value: new THREE.Vector4(0, 0, 0, 0) },
 }
 
 if (typeof window !== 'undefined') window.__worldZone = WORLD_ZONE

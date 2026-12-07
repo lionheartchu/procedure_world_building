@@ -498,6 +498,51 @@ export const ECO_ATMOSPHERES = {
     light: { light: '#BCC2DE', sky: '#5A5E98', ground: '#1E2450' },
   },
 }
+// (107C) Palette candidates for review, each a whole optical condition (sky, the air's colour and depth, water, the light
+// and its shadow, mist), staged by name (`__ecoAtmosphere.stage('FL2')`); the selected ones become EM, FL and QU above.
+const C = (label, o) => ({ label, background: o.bg, haze: o.haze, fog: o.fog, exposure: o.exp, lightDir: [-0.6, o.ly, -0.55], mist: o.mist, stars: o.stars ?? 0, sky: { uHorizon: o.sky[0], uMid: o.sky[1], uZenith: o.sky[2], uGlow: o.sky[3], glowGain: o.glow }, water: { uShallow: o.water[0], uDeepWater: o.water[1], uHorizon: o.water[2], uZenith: o.sky[2], uGlint: o.water[3] }, light: { light: o.light[0], sky: o.light[1], ground: o.light[2] } })
+export const ECO_CANDIDATES = {
+  // Emergence: Opalescent Dawn. Cyan-silver, not a paler violet: a glacial-blue sky to a pearl horizon, a pink-pearl
+  // dawn glow, cyan in the distance and the water, deep glacial-blue shadow.
+  EM1: C('Emergence 1: Opalescent Dawn', { bg: '#B4D2DA', haze: '#9BC9D0', fog: 0.012, exp: 0.98, ly: 0.5, mist: 0.7, sky: ['#C4DFE1', '#658EA9', '#304D77', '#F2E5E9'], glow: 0.6, water: ['#658EA9', '#304D77', '#C4DFE1', '#F2E5E9'], light: ['#F2E5E9', '#658EA9', '#304D77'] }),
+  EM2: C('Emergence 2: Glacial Cyan (bolder)', { bg: '#9CCAD2', haze: '#7DBBC6', fog: 0.016, exp: 0.96, ly: 0.55, mist: 1.1, sky: ['#A8DADF', '#4F8CA8', '#24476F', '#E8F2F2'], glow: 0.5, water: ['#4F8CA8', '#1E3E66', '#B8E2E4', '#EEF8F8'], light: ['#E4F2F2', '#5A94B0', '#22406A'] }),
+  EM3: C('Emergence 3: Pearl Opal (bolder)', { bg: '#D6DCE4', haze: '#C4DFE1', fog: 0.014, exp: 1.0, ly: 0.4, mist: 1.0, sky: ['#F0E2E8', '#8FB6C8', '#3A5A86', '#FFE8EE'], glow: 0.8, water: ['#6E9AB2', '#304D77', '#EAD8E2', '#FFF0F4'], light: ['#F6E4EA', '#7AA6C0', '#2E4A74'] }),
+  // Flourishing: Amethyst Bloom. Its own amethyst-and-orchid world, luminous and warm: an orchid sky to a rose-pearl
+  // horizon, warm pearl light on the translucent forms against deep plum ground and cooler violet shadow.
+  FL1: C('Flourishing 1: Amethyst Bloom', { bg: '#C2B0D8', haze: '#A38BC4', fog: 0.019, exp: 1.0, ly: 0.46, mist: 1.3, sky: ['#D3ACCF', '#A38BC4', '#705887', '#F4DFE7'], glow: 0.7, water: ['#705887', '#41305E', '#D3ACCF', '#F4DFE7'], light: ['#F4DFE7', '#8E7AB8', '#41305E'] }),
+  FL2: C('Flourishing 2: Orchid Iridescence (bolder)', { bg: '#CDB2DC', haze: '#B696D0', fog: 0.023, exp: 1.04, ly: 0.44, mist: 1.55, sky: ['#E6B8D6', '#B08ACC', '#5E4386', '#FFE4EC'], glow: 0.95, water: ['#7E5E9E', '#3A2858', '#E6B8D6', '#FFEAF2'], light: ['#FFE6EE', '#9A7CC8', '#382650'] }),
+  FL3: C('Flourishing 3: Plum Abundance (deeper)', { bg: '#A890C0', haze: '#8A70AC', fog: 0.02, exp: 0.96, ly: 0.42, mist: 1.35, sky: ['#D3ACCF', '#7E64A0', '#41305E', '#F8DCE4'], glow: 0.8, water: ['#5E4880', '#2C2046', '#D3ACCF', '#F8E4EC'], light: ['#F6DCE4', '#7A62A4', '#2E2244'] }),
+  // Quiet: Nocturnal Indigo. Darkness that holds colour: midnight indigo above, deep slate in the middle sky, a
+  // silver-violet horizon, blue-grey distance, moonlit lavender light; a few stars.
+  QU1: C('Quiet 1: Nocturnal Indigo', { bg: '#3E4A6E', haze: '#53697F', fog: 0.013, exp: 0.82, ly: 0.32, mist: 0.7, stars: 0.5, sky: ['#8990B5', '#303D65', '#171F3D', '#C4C5DC'], glow: 0.4, water: ['#303D65', '#171F3D', '#8990B5', '#C4C5DC'], light: ['#C4C5DC', '#53697F', '#171F3D'] }),
+  QU2: C('Quiet 2: Moonlit Layers (bolder)', { bg: '#465676', haze: '#5A6690', fog: 0.016, exp: 0.8, ly: 0.36, mist: 1.0, stars: 0.75, sky: ['#9CA4C8', '#2C3C62', '#121A36', '#D6D6EA'], glow: 0.6, water: ['#3A4E74', '#121A36', '#A6ACD0', '#E2E4F2'], light: ['#D0D2E8', '#5E7488', '#141C38'] }),
+  QU3: C('Quiet 3: Slate Latency', { bg: '#404E6C', haze: '#53697F', fog: 0.011, exp: 0.8, ly: 0.28, mist: 0.55, stars: 0.4, sky: ['#8A92B0', '#3E5070', '#1C2644', '#B8BCD6'], glow: 0.35, water: ['#3E5070', '#182240', '#8A92B0', '#CED0E4'], light: ['#BEC4DA', '#4E6478', '#1A2240'] }),
+}
+// (107C) The selected palettes become the conditions the observer's weights draw (Afterglow unchanged); Study 107B's
+// are kept as candidates EM0, FL0 and QU0 for comparison.
+Object.assign(ECO_CANDIDATES, { EM0: ECO_ATMOSPHERES.EM, FL0: ECO_ATMOSPHERES.FL, QU0: ECO_ATMOSPHERES.QU })
+Object.assign(ECO_ATMOSPHERES, {
+  EM: { ...ECO_CANDIDATES.EM1, label: 'Emergence' },
+  FL: { ...ECO_CANDIDATES.FL1, label: 'Flourishing' },
+  QU: { ...ECO_CANDIDATES.QU2, label: 'Quiet' },
+})
+const ECO_PRESET = (k) => ECO_ATMOSPHERES[k] ?? ECO_CANDIDATES[k]
+
+/**
+ * (107C) How the atmosphere answers the observer's weights: a perceptual response, not a change to the weights. A
+ * mixture keeps its leading condition's identity (its shares sharpened, w² over their sum, so two palettes do not
+ * cancel toward grey), and a partial strength reads sooner (overall 1 − (1 − Σw)^1.6). Continuous in the weights; zero
+ * stays zero, full stays full.
+ */
+export function ecoResponse(w) {
+  const keys = Object.keys(w)
+  const T = Math.min(1, keys.reduce((s, k) => s + Math.max(0, w[k]), 0))
+  if (T < 1e-6) return w
+  const sq = keys.reduce((s, k) => s + Math.max(0, w[k]) ** 2, 0)
+  const S = 1 - (1 - T) ** 1.6
+  return Object.fromEntries(keys.map((k) => [k, (S * Math.max(0, w[k]) ** 2) / sq]))
+}
+
 /** Which condition each of the observer's world weights is drawn with (107: a post-flourishing afterglow and a sustained
  * decline both draw toward the Afterglow; the observer keeps them apart). */
 export const ECO_OF = { emergence: 'EM', flourishing: 'FL', afterglow: 'AG', decline: 'AG', quiet: 'QU' }
@@ -508,7 +553,7 @@ const ECO_LIGHT = { uLightColor: 'light', uSkyAmbient: 'sky', uGroundAmbient: 'g
  * drawn). Every value goes from the Habitat's own toward each condition's by its weight: v = v0 + Σ w (target − v0).
  */
 export function applyEcoAtmosphere(scene, gl, weights = {}) {
-  const W = Object.entries(weights).filter(([k, w]) => ECO_ATMOSPHERES[k] && w > 1e-4).map(([k, w]) => [ECO_ATMOSPHERES[k], Math.min(1, w)])
+  const W = Object.entries(weights).filter(([k, w]) => ECO_PRESET(k) && w > 1e-4).map(([k, w]) => [ECO_PRESET(k), Math.min(1, w)])
   if (!SCENE_ORIGINAL.saved && scene) {
     SCENE_ORIGINAL.saved = true
     SCENE_ORIGINAL.background = scene.background?.isColor ? scene.background.clone() : null
