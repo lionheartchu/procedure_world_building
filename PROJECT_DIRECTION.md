@@ -218,3 +218,15 @@ The presentation notes are in
   layering that transparent tissue makes at different distances. Keep that aesthetic order.
 - When a change must be more visible, make one form clearer. Do not add geometry, folds, layers or optical detail.
 - Aesthetic and visual quality comes before geometric logic.
+
+## December 2026: the research freeze milestone
+
+*Added 2026-12-06 at the author's direction (Study 104).*
+
+Residual Ecology continues as a research project after the course submission freeze. The milestone for the freeze is a
+**convincing, observable ecological relationship between material gathering, procedural tissue development, giving and
+new life**:
+- A successful global seasonal cycle is desirable but is not a prerequisite.
+- The ahab9 Final Review release is preserved separately.
+- Developments after the review are documented as subsequent research, keeping completed experiments, current
+  limitations and future directions distinct.

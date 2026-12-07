@@ -119,6 +119,8 @@ export function forage(root, pts, opts = {}) {
     if (best >= 0) {
       nodes[best].feeds = (nodes[best].feeds ?? 0) + 1
       nodes[best].flow += q[3] ?? 1
+      nodes[best].own = nodes[best].own ?? []
+      nodes[best].own.push(pts.indexOf(q))
       // (Where given, the point's patch (its sixth number): what each node carries from each patch.)
       if (q[5] != null) {
         nodes[best].pflow = nodes[best].pflow ?? {}
@@ -392,6 +394,8 @@ export function networkFields(net, W) {
         if (fill < 1) b = Math.max(b, dB - fill * 0.8)
         f = smin(f, b, W.blend ?? 0.18)
       }
+      // (104: where it has dissolved, beyond its giving front, nothing remains.)
+      if (net.cut) f = Math.max(f, Math.hypot(x - net.cut.x, z - net.cut.z) - net.cut.r)
       return f
     }
     if (!W.ownLobe) {
@@ -856,7 +860,7 @@ export function growBody(net, org, opt = {}) {
     const V = fields.vein(x, z, opt.rv ?? 0.14)
     // (edge: 1 at the outline, 0 from 0.35 m inside it.)
     const edge = 1 - Math.min(1, Math.max(0, -fields.web(x, z) / 0.35))
-    return { v: V.v, tx: V.tx, tz: V.tz, young: V.young, mature: mature(V.young), fresh: fresh(V.young), lobe: V.lobe, stretch: V.stretch ?? 1, edge, matter: matterAt(x, z), body: 1 - smooth(-0.05, 0.12, fields.inBody(x, z)), beyond: smooth(0.15, 0.5, fields.inBody(x, z)), fill: net.ring?.fill ?? 1, give: net.give ?? 0 }
+    return { v: V.v, tx: V.tx, tz: V.tz, young: V.young, mature: mature(V.young), fresh: fresh(V.young), lobe: V.lobe, stretch: V.stretch ?? 1, edge, matter: matterAt(x, z), body: 1 - smooth(-0.05, 0.12, fields.inBody(x, z)), beyond: smooth(0.15, 0.5, fields.inBody(x, z)), fill: net.ring?.fill ?? 1, give: net.give ?? 0, full: net.full ?? 1 }
   }
   const targets = new Float32Array(M)
   const stiffMap = new Map()
@@ -1024,7 +1028,7 @@ const easeOut = (x) => 1 - (1 - Math.max(0, Math.min(1, x))) ** 1.7
 
 /** Sets each node's presence (on), maturity (mat) and matter remaining (remain) at life time L, and the ring's state. */
 export function applyLife(net, sched, L) {
-  const { nodes, segs, ring } = net
+  const { nodes, ring } = net
   const maxBorn = nodes.reduce((m, n) => (n.ring ? m : Math.max(m, n.born)), 1)
   const span = sched.grow[1] - sched.grow[0]
   const b = maxBorn * easeOut((L - sched.grow[0]) / span)
@@ -1060,6 +1064,18 @@ export function applyLife(net, sched, L) {
     if (share > 0.5 && !n.inRing && !n.ring && (n.outT ?? 0) > 0.04) on *= smooth(-0.1, 0.06, front - n.outT)
     n.on = on
     n.mat = n.ring ? ringGrow : smooth(0, sched.matDur * maxBorn, b - n.born)
+  }
+  settleNet(net)
+  return { b, maxBorn, ringGrow, fill, give, rX }
+}
+
+// (Each node where its presence puts it (grown out from its parent as far as `on`), and each segment between them.)
+function settleNet(net) {
+  const { nodes, segs, ring } = net
+  const ringGrow = ring?.grow ?? 1
+  for (let i = 0; i < nodes.length; i++) {
+    const n = nodes[i]
+    const on = n.on ?? 1
     if (i === 0) n.p = n.p0.slice()
     else {
       const pp = nodes[n.parent]
@@ -1078,7 +1094,6 @@ export function applyLife(net, sched, L) {
     sg.remain = z.remain
     sg.mat = z.mat
   }
-  return { b, maxBorn, ringGrow, fill, give, rX }
 }
 
 /**
@@ -1145,5 +1160,69 @@ ORGS.lobedLife = {
     }),
     body: true,
     structTube: 0.008,
+  },
+}
+
+/**
+ * (104) The body driven by C2's actual ecology instead of a staged time. Three quantities, kept apart:
+ *   - gathered: what C2 has taken in from the colony's band, as a share of the band's matter at 0 h. The body develops
+ *     with it (its growth order, maturing, ring and body as Study 103's life, its development time running with
+ *     intake): growth from intake, which does not undo;
+ *   - full: what C2 holds now, against a reference. The held air and the rise of its ribs and ring follow it, so it
+ *     slackens as it empties;
+ *   - given: what C2 has given (laid at a seed site, or covering a lone pioneer's upkeep), as a share of the most it
+ *     held. The tissue dissolves from its furthest part back toward its root (the release site lies beside it), so far
+ *     as that share, 98C's dissolution;
+ * and, per place, `avail`: the matter still lying at each point the network grew toward, as a share of what lay there
+ * at 0 h. Each part's remain is what still lies where it serves; its collecting lobes broaden and lift by it.
+ * Representational: nothing here moves matter. C2 gathers from every band cell at once, so the network's growth order
+ * is not a record of where it gathered first.
+ */
+export const ECO = { devAt: 0.55, devTo: 0.8, dissolveMax: 0.9, life: { ...LIFE, spent: null, give: null } }
+export function applyEco(net, eco, drv) {
+  const Ldev = eco.devTo * Math.min(1, drv.gathered / eco.devAt)
+  const st = applyLife(net, eco.life, Ldev)
+  const { nodes, pts } = net
+  // What still lies where each part serves (its own points and all beyond it).
+  const live = new Float64Array(nodes.length)
+  for (let i = 0; i < nodes.length; i++) for (const k of nodes[i].own ?? []) live[i] += (pts[k][3] ?? 1) * Math.max(0, Math.min(1, drv.avail[k]))
+  for (let i = nodes.length - 1; i > 0; i--) if (!nodes[i].ring) live[nodes[i].parent] += live[i]
+  for (let i = 0; i < nodes.length; i++) if (!nodes[i].ring) nodes[i].remain = nodes[i].flow > 0 ? live[i] / nodes[i].flow : 1
+  // Giving: the furthest tissue first, back toward the root.
+  const root = nodes[0].p0
+  let maxRad = 1e-6
+  for (const n of nodes) maxRad = Math.max(maxRad, Math.hypot(n.p0[0] - root[0], n.p0[2] - root[2]))
+  const given = Math.max(0, Math.min(1, drv.given))
+  const front = 1 - eco.dissolveMax * given
+  // (Once it opens to give, its held air goes: an opened body cannot hold it.)
+  const full = drv.full * (1 - smooth(0, 0.12, given))
+  for (const n of nodes) {
+    const rad = Math.hypot(n.p0[0] - root[0], n.p0[2] - root[2]) / maxRad
+    n.on = (n.on ?? 1) * smooth(-0.06, 0.06, front - rad)
+    n.full = full
+  }
+  net.full = full
+  net.cut = given > 0 ? { x: root[0], z: root[2], r: (front + 0.04) * maxRad } : null
+  settleNet(net)
+  return { ...st, Ldev, front }
+}
+
+// (104) The lobed body (refined) living by C2: as lobedLife, its held air and its ribs' and ring's rise by how full its
+// store is (net.full), with no staged bow.
+ORGS.lobedEco = {
+  ...ORGS.lobedLife,
+  skel: {
+    ...ORGS.lobedLife.skel,
+    lift: (nd) => {
+      if ((nd.on ?? 1) <= 0 || nd.internal) return 0
+      const full = nd.full ?? 1
+      if (ringOf(nd)) return 0.0012 * (nd.fillNow ?? 1) * (0.35 + 0.65 * full)
+      if (nd.inRing) return 0.001 * (nd.mat ?? 1) * (nd.fillNow ?? 1) * (0.35 + 0.65 * full)
+      return roleOf(nd) === 'branch' ? 0.0007 * (1 - fresh(nd.young)) * nd.remain * (nd.mat ?? 1) : 0
+    },
+  },
+  memb: {
+    ...ORGS.lobedLife.memb,
+    pressure: (q) => 0.001 * q.body * (q.fill ?? 1) * (q.full ?? 1),
   },
 }

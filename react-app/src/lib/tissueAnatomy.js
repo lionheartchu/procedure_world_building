@@ -3,7 +3,7 @@ import { spaceColonize, foragingVeil, buddingChainField } from './tissueMorph'
 import { surfaceNets as isoNets } from './isosurface'
 import { chamber, ellipsoid, opening, openingsField } from './morphologyCellular'
 import { createSheet, pin, solveSheet, smoothSheet, refineSheet, sheetNormals } from './sheetSolver'
-import { recordCells, cellPoints, forage, anastomose, growBody, growVelum, lifeOf, LIFE, ORGS } from './foragingBody'
+import { recordCells, cellPoints, forage, anastomose, growBody, growVelum, lifeOf, LIFE, applyEco, ECO, ORGS } from './foragingBody'
 
 // (101) Direction A, the outgrowth: a region of the arch's own surface re-grown by the Habitat's sheet solver (Study 28K).
 // Laid on the arch, held across part of it (`attach`, an ellipse in the region's own coordinates a along, b up), it
@@ -2339,7 +2339,85 @@ export function installAnatomy(version = '1') {
     return { life: +L.toFixed(3), newcomer: nc, samples: life.samples.length, near: { L: +smp.L.toFixed(3), b: +smp.st.b.toFixed(1), ring: +smp.st.ringGrow.toFixed(2), fill: +smp.st.fill.toFixed(2), spent: +(1 - smp.st.rX).toFixed(2), give: +smp.st.give.toFixed(2), top: +smp.top.toFixed(2) } }
   }
 
+  // (104) The lobed body living by C2's actual ecology (`?anatomy=live`, with `?reach=nurse`): colony 9's own network,
+  // grown toward where its band's matter lay at 0 h (the record), and each moment the live drivers (see applyEco):
+  //   - gathered: C2's intake (cumulative) over the band's matter at 0 h;
+  //   - full: what C2 holds now, over half that matter;
+  //   - given: what C2 has given (cumulative) over its intake;
+  //   - avail: the live ground's residue at each point's cell, over what lay there at 0 h.
+  // Re-solved, from where it was, only when these move; nothing here writes to the simulation.
+  const M0 = 0.1338
+  let eco = null
+  function ecoNet() {
+    if (eco) return eco
+    const F = libFrame()
+    const pts = cellPoints(recordCells(), { min: 2e-4, per: 1, seed: 3, y: F.ground })
+    let rs = 7
+    const rng = () => ((rs = (rs * 16807) % 2147483647) / 2147483647)
+    const net = forage([F.A[0], F.ground, F.A[2]], pts, { step: 0.08, influence: 8, kill: 0.2, steps: 160, rng })
+    anastomose(net, ORGS.lobedEco.ring)
+    const cs = 48 / 256
+    const cells = pts.map((q) => Math.floor((q[2] + 24) / cs) * 256 + Math.floor((q[0] + 24) / cs))
+    eco = { net, cells, warm: null, last: null, geo: null, B: null }
+    return eco
+  }
+  function ecoDrivers() {
+    const l9 = window.__lives?.find((l) => l.colony.index === 9)
+    const S = l9?.c2
+    if (!S) return null
+    const E = ecoNet()
+    const lives = window.__lives
+    const avail = E.cells.map((c, k) => {
+      let m = 0
+      for (const l of lives) m += Math.max(0, l.residual[c])
+      return m / Math.max(1e-9, E.net.pts[k][3])
+    })
+    return { gathered: S.in / M0, full: Math.min(1, S.held / (0.5 * M0)), given: S.in > 1e-9 ? S.out / S.in : 0, avail, held: S.held, cumIn: S.in, cumOut: S.out, t: l9.t }
+  }
+  function stageLive(st = {}) {
+    const F = libFrame()
+    if (!F) return { error: 'no structure' }
+    const drv = ecoDrivers()
+    if (!drv) return { error: 'no C2 (open with ?reach=nurse)' }
+    const E = ecoNet()
+    const moved = !E.last || Math.abs(drv.gathered - E.last.gathered) > 0.002 || Math.abs(drv.full - E.last.full) > 0.004 || Math.abs(drv.given - E.last.given) > 0.002 || drv.avail.some((a, k) => Math.abs(a - E.last.avail[k]) > 0.01)
+    // (On the Habitat's own terrain: the record's strip lies higher than the release site.)
+    const land = window.__lives[0]
+    const ground = (x, z) => land.groundAt(x, z)
+    if (moved || !E.geo) {
+      const state = applyEco(E.net, ECO, drv)
+      const B = growBody(E.net, ORGS.lobedEco, { ground, warm: E.warm })
+      E.warm = { skel: { x: B.skel, on: Float32Array.from(E.net.nodes, (n) => n.on ?? 1) }, x: B.sheetX }
+      E.last = { ...drv, avail: drv.avail.slice(), state }
+      E.B = B
+      E.geo = lifeGeo({ samples: [{ L: 0, x: B.fine.x, s: B.s, tube: B.tube, vein: B.vein }, { L: 1, x: B.fine.x, s: B.s, tube: B.tube, vein: B.vein }], fu: B.fu, fv: B.fv, tri: B.fine.tri, net: E.net }, 0, { densCanal: 0.2, ...st })
+      clear()
+      const [x0, z0, x1, z1] = E.net.box
+      const tips = E.net.nodes.filter((n) => n.kids.length === 0 && !n.ring)
+      const tc = tips.reduce((acc, n) => [acc[0] + n.p0[0] / tips.length, acc[1] + n.p0[2] / tips.length], [0, 0])
+      pre.F102 = { centre: [(x0 + x1) / 2, ground((x0 + x1) / 2, (z0 + z1) / 2), (z0 + z1) / 2], span: Math.max(x1 - x0, z1 - z0), axis: Math.atan2(tc[1] - E.net.root[2], tc[0] - E.net.root[0]), root: E.net.root.slice() }
+      if (E.geo) {
+        const mesh = new THREE.Mesh(E.geo, pre.src.material)
+        mesh.userData.anatomy = true
+        pre.src.parent.add(mesh)
+        meshes.push(mesh)
+      }
+    }
+    // (Its material as last asked, whether or not it was re-solved: clay when isolated, the tint as a review aid. The
+    // route's own timer (auto) keeps what was last asked.)
+    if (!st.auto) E.look = { tint: !!st.tint }
+    const tint = E.look?.tint ?? false
+    for (const m of meshes) if (m.geometry === E.geo) m.material = diag.iso ? CLAY : tint ? TINT : pre.src.material
+    const s = E.last.state
+    // (Diagnostic: a newcomer at the release site, if one stands there.)
+    const l9 = window.__lives.find((x) => x.colony.index === 9)
+    const [sx, sz] = ANATOMY.site
+    const nc = l9.residents.filter((r) => r.stage !== 'ended' && Math.hypot(r.desc.p[0] - sx, r.desc.p[2] - sz) < 0.6).map((r) => ({ id: r.id, stage: r.stage, h: +(r.desc.height ?? 0).toFixed(2) }))
+    return { groundAtCentre: +pre.F102.centre[1].toFixed(2), groundAtRoot: +ground(E.net.root[0], E.net.root[2]).toFixed(2), t: +drv.t.toFixed(0), held: +drv.held.toFixed(4), cumIn: +drv.cumIn.toFixed(4), cumOut: +drv.cumOut.toFixed(4), gathered: +drv.gathered.toFixed(3), full: +drv.full.toFixed(3), given: +drv.given.toFixed(3), avail: +(drv.avail.reduce((a, b) => a + b, 0) / drv.avail.length).toFixed(3), Ldev: +s.Ldev.toFixed(3), front: +s.front.toFixed(3), top: +E.B.top.toFixed(2), resolved: moved, newcomer: nc }
+  }
+
   function stage(st = {}) {
+    if (version === 'live') return stageLive(st)
     if (version === 'F') return stageF(st)
     if (version === 'M') return stageM(st)
     if (version === 'L') return stageL(st)
@@ -2473,6 +2551,8 @@ export function installAnatomy(version = '1') {
       ...(() => {
         const G = pre.F102
         if (!G) return {}
+        const F102root = () => G.root ?? [cxOf(G), 0, 0]
+        const cxOf = (g) => g.centre[0]
         const [cx, gy, cz] = G.centre
         const v = (dAz, dist, hgt, ah) => ({ p: [cx + Math.cos(G.axis + dAz) * dist, gy + hgt, cz + Math.sin(G.axis + dAz) * dist], at: [cx, gy + ah, cz] })
         return {
@@ -2487,6 +2567,16 @@ export function installAnatomy(version = '1') {
           Fc34: v(0.85, 0.45 * G.span + 1.9, 1.5, 0.3),
           Fclow: v(-0.75, 0.45 * G.span + 1.7, 0.55, 0.35),
           Fcback: v(Math.PI - 0.5, 0.45 * G.span + 1.9, 1.1, 0.3),
+          // (104) The living body on colony 9's record, from north of its strip, looking south across it toward its root
+          // (the release site, at the arch's foot) with the arch beyond; colony 12 lies behind these cameras.
+          ...(() => {
+            const r = [F102root()[0], F102root()[2]]
+            const at = [(cx + r[0]) / 2, gy + 0.35, (cz + r[1]) / 2]
+            const c = (dx, h, dz) => ({ p: [cx + dx, gy + h, cz + dz], at })
+            // (EcoV, the video's: from further north-east and higher, aimed between the strip and the root, so the whole
+            // body, its trunk and its root at the arch's foot are in view.)
+            return { EcoN: c(0.3, 2.1, 3.0), EcoNE: c(2.6, 2.0, 2.9), EcoNW: c(-2.4, 2.0, 2.6), EcoV: { p: [cx + 3.57, gy + 2.3, cz + 4.12], at: [cx + 0.17, gy + 0.1, cz + 0.02] } }
+          })(),
           // (103) The life's candidates: from the low view's side, a little higher, so the network's spread reads.
           FvidA: v(-0.75, 0.45 * G.span + 2.3, 0.9, 0.3),
           FvidB: v(-0.6, 0.45 * G.span + 2.7, 1.2, 0.25),
@@ -2498,4 +2588,13 @@ export function installAnatomy(version = '1') {
   }
 
   window.__anatomy = { stage, clear, cams, isolate, exportForm, info: () => pre && { side: pre.side, H: pre.H, y0: pre.y0, near: pre.near, c: [pre.cx, pre.cz] } }
+  // (104) On the route, the living body keeps itself current as the world runs: re-staged once a second, re-solved only
+  // when C2's quantities have moved.
+  if (version === 'live') setInterval(() => {
+    try {
+      if (window.__habitat?.scene) stageLive({ auto: true })
+    } catch {
+      // (Not ready yet: the structure, or C2, is still building.)
+    }
+  }, 1000)
 }

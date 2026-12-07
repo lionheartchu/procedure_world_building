@@ -1224,6 +1224,17 @@
 There is no presentation deadline. ahab9 stays the public release, and experiments stay on the research branch.
 Performance, reproducibility and simulation integrity are considered throughout. Order: C04 → C05 → C06 / C07 → C08 → C09.
 
+- [ ] **FREEZE — Course submission freeze milestone** *(recorded 2026-12-06, Study 104).* A convincing, observable
+  ecological relationship between material gathering, procedural tissue development, giving and new life.
+  - **Scope:**
+    - A successful global seasonal cycle is desirable, not a prerequisite.
+    - The ahab9 Final Review release is preserved separately.
+    - Post-review developments are documented as subsequent research, with completed experiments, current limitations
+      and future directions kept distinct.
+    - The README is not redesigned, and the final submission is not prepared, until asked.
+  - **Current candidate:** Study 104's live foraging body. Colony 9's actual C2 episode (seed 0, nurse) drives it, behind
+    an opt-in route. Awaiting review.
+
 - [ ] **C04 — Weathering & material recycling.** How can the world recycle its matter without losing its memory? Not
   perpetual survival, the largest population, or simply removing the 15 % remnant.
   - *2026-12-02, investigated, awaiting review (doc 78).* The C03 checkpoint was committed first (`c1989d3`). Headless on
@@ -1654,6 +1665,19 @@ Performance, reproducibility and simulation integrity are considered throughout.
     - **Clips:** a 32 s Habitat clip, its labelled copy, and a 36 s clay diagnostic (`presentation/previews/`).
     - **Weak:** the young network is faint in the film; the giving is subtle.
     - **Next (needs your decision):** pace a life by recorded C2 state where it can be; the form of giving.
+  - *2026-12-06: C06, Study 104, from form to ecology: a live foraging body (doc 104). Checkpointed as the successful
+    exploratory proof of concept for live ecological morphogenesis; opt-in route only.*
+    - **Drivers** (simulated), each mapped (representationally) to one aspect:
+      - C2 intake → development;
+      - the store → fullness;
+      - giving → dissolution toward the root;
+      - live residue → each lobe.
+    - **The actual episode:** colony 9, seed 0. A long, low body develops in 2 h and holds. It withdraws in two steps
+      (the seed gift at 6:31, the upkeep to 6:47) as pioneer #7 forms at its root.
+    - **Checks:** the live C2 matched the record exactly; there is no simulation change.
+    - **Clips:** a 36 s Habitat clip and its labelled copy.
+    - **Weak:** the body is quiet in the film; there is little asynchrony from the record's even drawdown.
+    - **Next (needs your decision):** whether this is the freeze milestone's relationship, and what is still missing.
 - [ ] **C07 — Long-term spatial evolution.** Continues C02 (doc 75): the Habitat's spatial character over many
   generations, once C04 and C05 keep life and history going. Needs multi-day runs (drift, contour retirement).
 - [ ] **C08 — Historical visitor experience.** How a visitor reads a place's past in ordinary exploration, at walking
