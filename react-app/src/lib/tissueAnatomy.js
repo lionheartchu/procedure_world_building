@@ -2757,14 +2757,14 @@ export function installAnatomy(version = '1') {
       const t0 = performance.now()
       const { T, drv } = pick
       const state = applyEco(T.net, ECO, drv)
-      const B = growBody(T.net, W106.mode === '106' ? ORGS.lobedEco : ORGS.lobedEco107, { ground, warm: T.warm })
+      const B = growBody(T.net, W106.mode === '106' ? ORGS.lobedEco : W106.mode === '107B' ? ORGS.lobedEco107B : ORGS.lobedEco107, { ground, warm: T.warm })
       T.warm = { skel: { x: B.skel, on: Float32Array.from(T.net.nodes, (n) => n.on ?? 1) }, x: B.sheetX }
       T.last = { ...drv, avail: drv.avail.slice(), state }
       T.B = B
       const H = T.net.nodes[T.net.hub].p0
       const [bx0, bz0] = T.net.box
       const breath = { amp: 0.05, k: 1.2, full: T.net.full ?? 1, hub: [H[0], H[2]], x0: bx0 - 0.7, z0: bz0 - 0.7, fh: 0.13 / 5, ground, inBody: (mx, mz) => (T.net.ring ? (sdPolyOf(T.net, mx, mz) < 0 ? 1 : 0) : 0) }
-      const geo = lifeGeo({ samples: [{ L: 0, x: B.fine.x, s: B.s, tube: B.tube, vein: B.vein }, { L: 1, x: B.fine.x, s: B.s, tube: B.tube, vein: B.vein }], fu: B.fu, fv: B.fv, tri: B.fine.tri, net: T.net }, 0, { densCanal: 0.2, breath })
+      const geo = lifeGeo({ samples: [{ L: 0, x: B.fine.x, s: B.s, tube: B.tube, vein: B.vein }, { L: 1, x: B.fine.x, s: B.s, tube: B.tube, vein: B.vein }], fu: B.fu, fv: B.fv, tri: B.fine.tri, net: T.net }, 0, { densCanal: W106.mode === '107B' ? 0.1 : 0.2, breath })
       if (T.mesh) {
         T.mesh.geometry.dispose()
         if (geo) T.mesh.geometry = geo
@@ -2822,7 +2822,7 @@ export function installAnatomy(version = '1') {
     const M0 = cells.reduce((m, c) => m + c.m0, 0)
     const drv = { gathered: D.epIn / M0, full: Math.min(1, D.held / (0.5 * M0)), given: D.epIn > 1e-9 ? D.epOut / D.epIn : 0, avail: E.cells.map((cl, i) => cl.reduce((m, c) => m + byCell.get(c).at[mi], 0) / Math.max(1e-9, E.ref[i])) }
     const state = applyEco(E.net, ECO, drv)
-    const B = growBody(E.net, mode === '106' ? ORGS.lobedEco : ORGS.lobedEco107, { ground })
+    const B = growBody(E.net, mode === '106' ? ORGS.lobedEco : mode === '107B' ? ORGS.lobedEco107B : ORGS.lobedEco107, { ground })
     // (Diagnostic: where it stands tallest, and how far the ground falls away under it.)
     let hi = null
     let gmin = Infinity
@@ -2837,7 +2837,7 @@ export function installAnatomy(version = '1') {
       const h = B.fine.x[3 * q + 1] - g
       if (!hi || h > hi.h) hi = { h: +h.toFixed(2), y: +B.fine.x[3 * q + 1].toFixed(2), g: +g.toFixed(2) }
     }
-    const geo = lifeGeo({ samples: [{ L: 0, x: B.fine.x, s: B.s, tube: B.tube, vein: B.vein }, { L: 1, x: B.fine.x, s: B.s, tube: B.tube, vein: B.vein }], fu: B.fu, fv: B.fv, tri: B.fine.tri, net: E.net }, 0, { densCanal: 0.2 })
+    const geo = lifeGeo({ samples: [{ L: 0, x: B.fine.x, s: B.s, tube: B.tube, vein: B.vein }, { L: 1, x: B.fine.x, s: B.s, tube: B.tube, vein: B.vein }], fu: B.fu, fv: B.fv, tri: B.fine.tri, net: E.net }, 0, { densCanal: mode === '107B' ? 0.1 : 0.2 })
     if (geo) {
       const mesh = new THREE.Mesh(geo, diag.iso ? CLAY : st.tint ? TINT : pre.src.material)
       mesh.userData.anatomy = true

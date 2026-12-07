@@ -1742,6 +1742,19 @@ Performance, reproducibility and simulation integrity are considered throughout.
       - a blend bug fixed (`Color.sub` clamped, so darker conditions were lost);
       - distinct optics (fog, basin mist, light height, sky glow, first stars);
       - staged at full strength and live at real strength.
+  - *2026-12-07: C06, Study 107B, final visual consolidation before submission (doc 107B). Checkpointed; its
+    atmospheres judged too similar (continued in 107C); Study 107's tissue stays the default.*
+    - **Atmospheres:**
+      - Neutral and Afterglow unchanged;
+      - Emergence refined (pearl horizon, deeper silver-blue sky, exposure back to the Habitat's);
+      - Flourishing reinterpreted as a fuller Habitat, not saturated violet;
+      - Quiet given an indigo/slate/silver-lilac hierarchy;
+      - shown staged at full strength and at the observer's actual weights.
+    - **Tissue:** one attempt (a broad attachment band, merged laminae, quieter veins) is not clearly better, so Study
+      107's form is kept (`107B` switchable).
+    - **Checks:** an ordinary visit works; transitions are continuous; ahab9 is unaffected even with `?eco=1`; lint
+      and build pass.
+    - **Next:** public documentation and submission preparation.
 - [ ] **C07 — Long-term spatial evolution.** Continues C02 (doc 75): the Habitat's spatial character over many
   generations, once C04 and C05 keep life and history going. Needs multi-day runs (drift, contour retirement).
 - [ ] **C08 — Historical visitor experience.** How a visitor reads a place's past in ordinary exploration, at walking

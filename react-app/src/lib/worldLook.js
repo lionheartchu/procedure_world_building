@@ -464,17 +464,22 @@ export const ECO_OPTICS = { haze: 1 }
 // (107) Each condition distinct in its optics, not only its colours: how clear or deep the air is (fog, the basin
 // mist), how high and how warm the light, how the sky's horizon glows, and, at dusk and in latency, the first stars.
 export const ECO_ATMOSPHERES = {
+  // (107B) Emergence: silver-blue, muted cyan, pearl and lavender, a deeper upper sky over a pearl horizon, the ground's
+  // depth kept (exposure as drawn, not raised).
   EM: {
-    label: 'Emergence', background: '#D6E2F0', haze: '#C4D4EA', fog: 0.007, exposure: 1.12, lightDir: [-0.6, 0.66, -0.55], mist: 0.3, stars: 0,
-    sky: { uHorizon: '#EAF2F8', uMid: '#B4C8E6', uZenith: '#6684C2', uGlow: '#F6FAFE', glowGain: 0.42 },
-    water: { uShallow: '#5078AE', uDeepWater: '#32548E', uHorizon: '#D8E6F2', uZenith: '#6684C2', uGlint: '#F8FCFF' },
-    light: { light: '#F2F8FC', sky: '#98AEDC', ground: '#46608E' },
+    label: 'Emergence', background: '#C8D4E8', haze: '#B4C6DE', fog: 0.009, exposure: 0.98, lightDir: [-0.6, 0.6, -0.55], mist: 0.5, stars: 0,
+    sky: { uHorizon: '#E8EEF2', uMid: '#A4BCD8', uZenith: '#4C66A2', uGlow: '#F2EEF4', glowGain: 0.4 },
+    water: { uShallow: '#4E7A9E', uDeepWater: '#2C4A7C', uHorizon: '#D4E2EC', uZenith: '#4C66A2', uGlint: '#F4F8FA' },
+    light: { light: '#EEF2F6', sky: '#8C9ECC', ground: '#3A4A78' },
   },
+  // (107B) Flourishing: a fuller version of the Habitat as drawn, not a more saturated one: its own violet family with
+  // more optical depth, pearl and warmer lavender in the light and the horizon, the lit surfaces apart from the darker
+  // ground. Abundance, not neon.
   FL: {
-    label: 'Flourishing', background: '#C4B4EC', haze: '#9C88E0', fog: 0.021, exposure: 1.05, lightDir: [-0.6, 0.5, -0.55], mist: 1.4, stars: 0,
-    sky: { uHorizon: '#E2D0F6', uMid: '#9078DC', uZenith: '#3A26A8', uGlow: '#F8EAFA', glowGain: 0.68 },
-    water: { uShallow: '#5040B0', uDeepWater: '#30228C', uHorizon: '#CCB8F0', uZenith: '#3A26A8', uGlint: '#FCF2FF' },
-    light: { light: '#FFF2FF', sky: '#8A7AD6', ground: '#4C3E92' },
+    label: 'Flourishing', background: '#CEC4E6', haze: '#B6AADA', fog: 0.02, exposure: 0.96, lightDir: [-0.6, 0.46, -0.55], mist: 1.25, stars: 0,
+    sky: { uHorizon: '#E4D8EC', uMid: '#A296D2', uZenith: '#48429A', uGlow: '#F6E6EC', glowGain: 0.58 },
+    water: { uShallow: '#463E8C', uDeepWater: '#2E2A72', uHorizon: '#C8BCE0', uZenith: '#48429A', uGlint: '#FAF0F4' },
+    light: { light: '#F2E8F4', sky: '#7A72B8', ground: '#363266' },
   },
   AG: {
     // (Study 91's Residual Afterglow, deepened toward its dusk-to-first-stars: a warm residual horizon, a low light, the
@@ -484,11 +489,13 @@ export const ECO_ATMOSPHERES = {
     water: { uShallow: '#2C2E62', uDeepWater: '#0E1236', uHorizon: '#E8A88A', uZenith: '#1C1E4C', uGlint: '#FFCCA8' },
     light: { light: '#FFC09A', sky: '#384088', ground: '#121644' },
   },
+  // (107B) Quiet: indigo, slate blue, muted violet and silver-lilac; a slate haze lighter than the near ground, so near
+  // and far dark tones part; spacious, restrained, latent.
   QU: {
-    label: 'Quiet', background: '#4E5486', haze: '#40487E', fog: 0.009, exposure: 0.8, lightDir: [-0.6, 0.28, -0.55], mist: 0.45, stars: 0.5,
-    sky: { uHorizon: '#8A92C2', uMid: '#323A74', uZenith: '#0E1236', uGlow: '#B8C2E6', glowGain: 0.3 },
-    water: { uShallow: '#242C62', uDeepWater: '#0E1440', uHorizon: '#98A0CC', uZenith: '#12163E', uGlint: '#DCE2F4' },
-    light: { light: '#B8C0E4', sky: '#4A56A0', ground: '#181E4A' },
+    label: 'Quiet', background: '#5A6290', haze: '#626C98', fog: 0.012, exposure: 0.84, lightDir: [-0.6, 0.3, -0.55], mist: 0.55, stars: 0.4,
+    sky: { uHorizon: '#A6A8CA', uMid: '#4E5A88', uZenith: '#1A1C46', uGlow: '#CCC8E2', glowGain: 0.32 },
+    water: { uShallow: '#2E3866', uDeepWater: '#161C46', uHorizon: '#A2A6C8', uZenith: '#1A1C46', uGlint: '#DADCEE' },
+    light: { light: '#BCC2DE', sky: '#5A5E98', ground: '#1E2450' },
   },
 }
 /** Which condition each of the observer's world weights is drawn with (107: a post-flourishing afterglow and a sustained

@@ -17,6 +17,7 @@ export default function EcoAtmosphere({ staged = null, ease = 20 }) {
     let label = ''
     let last = performance.now()
     const target = () => {
+      if (mode.mix) return { EM: 0, FL: 0, AG: 0, QU: 0, ...mode.mix }
       if (mode.staged) return Object.fromEntries(Object.keys(drawn).map((k) => [k, k === mode.staged ? (mode.amount ?? 1) : 0]))
       const w = window.__ecology?.state()?.weights ?? {}
       const out = { EM: 0, FL: 0, AG: 0, QU: 0 }
@@ -34,9 +35,10 @@ export default function EcoAtmosphere({ staged = null, ease = 20 }) {
     }
     window.__ecoAtmosphere = {
       conditions: Object.fromEntries(Object.entries(ECO_ATMOSPHERES).map(([k, v]) => [k, v.label])),
-      drawn: () => ({ ...drawn, label, mode: mode.staged ? `staged ${mode.staged}` : 'live' }),
+      drawn: () => ({ ...drawn, label, mode: mode.mix ? 'staged mixture' : mode.staged ? `staged ${mode.staged}` : 'live' }),
+      // (A key at an amount, or a mixture { EM, FL, AG, QU } such as the observer's actual weights, both staged.)
       stage: (k, amount = 1) => {
-        mode = k ? { staged: k, amount } : { live: true }
+        mode = k && typeof k === 'object' ? { mix: k } : k ? { staged: k, amount } : { live: true }
         tick(true)
         return label
       },

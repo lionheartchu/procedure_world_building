@@ -468,7 +468,7 @@ export function networkFields(net, W) {
       const sg = segs[si]
       if (sg.internal || sg.off) continue
       // (structTube: the body's own ribs and its ring canal a little fuller, as its structure.)
-      const R = 0.008 + 0.02 * sg.w + (W.structTube && (sg.inRing || sg.role === 'ring') ? W.structTube : 0)
+      const R = (0.008 + 0.02 * sg.w) * (W.tubeScale ?? 1) + (W.structTube && (sg.inRing || sg.role === 'ring') ? W.structTube : 0)
       const d = segDist(x, z, sg)
       if (d < R) t = Math.max(t, Math.sqrt(R * R - d * d))
     }
@@ -1277,5 +1277,20 @@ ORGS.lobedEco107 = {
     lift: (q) => 0.5 * ORGS.lobedEco.memb.lift(q),
     edgeAlong: (q) => 0.5 * ORGS.lobedEco.memb.edgeAlong(q),
     ceiling: true,
+  },
+}
+
+// (107B) The tissue's relationship to the collective body: it grows out of its attachment as one surface rather than
+// as a stalk beside the colony. Its trunk is a broad band from the attachment into the body (the architecture's own
+// dense attachment, thin free margins); neighbouring laminae merge into larger surfaces; the veins that are not its
+// structure are quieter tubes, so the network stays underneath without every branch reading as a vein. Its veins are
+// a drawing of the gathering, not channels: nothing travels through them.
+ORGS.lobedEco107B = {
+  ...ORGS.lobedEco107,
+  web: {
+    ...ORGS.lobedEco107.web,
+    width: (sg) => (sg.role === 'trunk' ? 0.26 : ORGS.lobedEco107.web.width(sg)),
+    blend: 0.42,
+    tubeScale: 0.35,
   },
 }
