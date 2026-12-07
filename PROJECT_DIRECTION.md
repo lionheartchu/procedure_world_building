@@ -230,3 +230,9 @@ new life**:
 - The ahab9 Final Review release is preserved separately.
 - Developments after the review are documented as subsequent research, keeping completed experiments, current
   limitations and future directions distinct.
+
+*Study 105 (2026-12-06, awaiting review)* assesses the milestone as substantially met by the **gathering tissue**:
+colony 9's tissue gathers, holds and gives by C2's live ecology, and other colonies' records give it different forms.
+It recommends freezing local ecological morphology research there. The proposed next direction is **world-scale
+ecological conditions**: emergence, abundance, decline, absence and renewal across the whole Habitat, and how its
+atmosphere might express them. Global seasonality is not required for the freeze.

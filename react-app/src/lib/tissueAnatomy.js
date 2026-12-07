@@ -3,7 +3,8 @@ import { spaceColonize, foragingVeil, buddingChainField } from './tissueMorph'
 import { surfaceNets as isoNets } from './isosurface'
 import { chamber, ellipsoid, opening, openingsField } from './morphologyCellular'
 import { createSheet, pin, solveSheet, smoothSheet, refineSheet, sheetNormals } from './sheetSolver'
-import { recordCells, cellPoints, forage, anastomose, growBody, growVelum, lifeOf, LIFE, applyEco, ECO, ORGS } from './foragingBody'
+import { recordCells, cellPoints, forage, anastomose, growBody, growVelum, lifeOf, LIFE, applyEco, ECO, ORGS, sdPolyOf } from './foragingBody'
+import { GATHERING_RECORDS } from './gatheringRecords'
 
 // (101) Direction A, the outgrowth: a region of the arch's own surface re-grown by the Habitat's sheet solver (Study 28K).
 // Laid on the arch, held across part of it (`attach`, an ellipse in the region's own coordinates a along, b up), it
@@ -1127,6 +1128,8 @@ export function installAnatomy(version = '1') {
       aAnchor: { sz: 3, arr: anc }, aBirth: { sz: 2, arr: new Float32Array(4 * n) }, aLook: { sz: 4, arr: look },
       aEdge: { sz: 1, arr: look0 ? Float32Array.from([...look0.edge, ...look0.edge]) : new Float32Array(2 * n).fill(1) }, aSway: { sz: 1, arr: new Float32Array(2 * n).fill(0.02) }, aCore: { sz: 1, arr: new Float32Array(2 * n) },
       aRim: { sz: 1, arr: new Float32Array(2 * n).fill(0.5) }, aPath: { sz: 4, arr: new Float32Array(8 * n) }, aPathB: { sz: 2, arr: new Float32Array(4 * n) },
+      // (105: its own slow motion, the same for both faces, so the tissue moves as one.)
+      ...(look0?.breath ? { aBreath: { sz: 4, arr: Float32Array.from([...look0.breath, ...look0.breath]) } } : {}),
     }, 2 * n, index, s2)
     if (!geo) return null
     // (The cut's own vertices on the surface itself, so the two faces close.)
@@ -2196,7 +2199,28 @@ export function installAnatomy(version = '1') {
       dens[q] = (st.dens ?? 0.16) + (st.densCanal ?? 0.12) * vein[q]
       edge[q] = Math.min(1, Math.max(0, sc[q] / 0.3))
     }
-    return gridShell(life.fu - 1, life.fv - 1, x, nrm, half, sc, life.net.root, { dens, edge })
+    // (105) Its own slow motion: an expansion and relaxation along its surface (outward is against the grid's normal),
+    // most in the membrane between its veins (the veins taut), little at its margins and where it meets the ground, as
+    // much as its store is full; a slow wave outward from its hub. Drawn, not solved.
+    let breath = null
+    const Bt = st.breath
+    if (Bt) {
+      breath = new Float32Array(4 * nf)
+      for (let q = 0; q < nf; q++) {
+        const I = q % life.fu
+        const J = Math.floor(q / life.fu)
+        const mx = Bt.x0 + I * Bt.fh
+        const mz = Bt.z0 + J * Bt.fh
+        const y = x[3 * q + 1] - Bt.ground(x[3 * q], x[3 * q + 2])
+        const body = Bt.inBody(mx, mz)
+        const a = Bt.amp * Bt.full * (0.3 + 0.7 * body) * (1 - 0.75 * Math.min(1, vein[q] * 1.5)) * Math.min(1, Math.max(0, sc[q] / 0.12)) * Math.min(1, Math.max(0, (y - 0.03) / 0.25))
+        breath[4 * q] = -nrm[3 * q] * a
+        breath[4 * q + 1] = -nrm[3 * q + 1] * a
+        breath[4 * q + 2] = -nrm[3 * q + 2] * a
+        breath[4 * q + 3] = -Bt.k * Math.hypot(mx - Bt.hub[0], mz - Bt.hub[1])
+      }
+    }
+    return gridShell(life.fu - 1, life.fv - 1, x, nrm, half, sc, life.net.root, { dens, edge, breath })
   }
   function stageF(st) {
     const F = libFrame()
@@ -2339,6 +2363,22 @@ export function installAnatomy(version = '1') {
     return { life: +L.toFixed(3), newcomer: nc, samples: life.samples.length, near: { L: +smp.L.toFixed(3), b: +smp.st.b.toFixed(1), ring: +smp.st.ringGrow.toFixed(2), fill: +smp.st.fill.toFixed(2), spent: +(1 - smp.st.rX).toFixed(2), give: +smp.st.give.toFixed(2), top: +smp.top.toFixed(2) } }
   }
 
+  // (105) The native film, with the tissue's own slow motion added to its vertex stage (aBreath: direction × amplitude,
+  // phase; uBreathRate). Cloned once, sharing the native uniforms, so the arch's own material is untouched.
+  let breathMat = null
+  function breathingFilm() {
+    if (breathMat) return breathMat
+    const src = pre.src.material
+    const m = src.clone()
+    m.uniforms = { ...src.uniforms, uBreathRate: { value: 0.4 } }
+    m.vertexShader = src.vertexShader
+      .replace('attribute float aSway;', 'attribute float aSway;\n  attribute vec4 aBreath;\n  uniform float uBreathRate;')
+      .replace('vec4 world = modelMatrix * vec4(p, 1.0);', 'p += aBreath.xyz * (0.5 + 0.5 * sin(uTime * uBreathRate + aBreath.w));\n    vec4 world = modelMatrix * vec4(p, 1.0);')
+    m.needsUpdate = true
+    breathMat = m
+    return m
+  }
+
   // (104) The lobed body living by C2's actual ecology (`?anatomy=live`, with `?reach=nurse`): colony 9's own network,
   // grown toward where its band's matter lay at 0 h (the record), and each moment the live drivers (see applyEco):
   //   - gathered: C2's intake (cumulative) over the band's matter at 0 h;
@@ -2375,6 +2415,9 @@ export function installAnatomy(version = '1') {
     return { gathered: S.in / M0, full: Math.min(1, S.held / (0.5 * M0)), given: S.in > 1e-9 ? S.out / S.in : 0, avail, held: S.held, cumIn: S.in, cumOut: S.out, t: l9.t }
   }
   function stageLive(st = {}) {
+    // (The route's timer leaves a recorded-input colony study in place until the live tissue is asked for again.)
+    if (st.auto && colonyShown) return null
+    colonyShown = false
     const F = libFrame()
     if (!F) return { error: 'no structure' }
     const drv = ecoDrivers()
@@ -2390,7 +2433,10 @@ export function installAnatomy(version = '1') {
       E.warm = { skel: { x: B.skel, on: Float32Array.from(E.net.nodes, (n) => n.on ?? 1) }, x: B.sheetX }
       E.last = { ...drv, avail: drv.avail.slice(), state }
       E.B = B
-      E.geo = lifeGeo({ samples: [{ L: 0, x: B.fine.x, s: B.s, tube: B.tube, vein: B.vein }, { L: 1, x: B.fine.x, s: B.s, tube: B.tube, vein: B.vein }], fu: B.fu, fv: B.fv, tri: B.fine.tri, net: E.net }, 0, { densCanal: 0.2, ...st })
+      const H = E.net.nodes[E.net.hub].p0
+      const [bx0, bz0] = E.net.box
+      const breath = st.still ? null : { amp: 0.05, k: 1.2, full: E.net.full ?? 1, hub: [H[0], H[2]], x0: bx0 - 0.7, z0: bz0 - 0.7, fh: 0.13 / 5, ground, inBody: (mx, mz) => (E.net.ring ? (sdPolyOf(E.net, mx, mz) < 0 ? 1 : 0) : 0) }
+      E.geo = lifeGeo({ samples: [{ L: 0, x: B.fine.x, s: B.s, tube: B.tube, vein: B.vein }, { L: 1, x: B.fine.x, s: B.s, tube: B.tube, vein: B.vein }], fu: B.fu, fv: B.fv, tri: B.fine.tri, net: E.net }, 0, { densCanal: 0.2, ...st, breath })
       clear()
       const [x0, z0, x1, z1] = E.net.box
       const tips = E.net.nodes.filter((n) => n.kids.length === 0 && !n.ring)
@@ -2407,16 +2453,121 @@ export function installAnatomy(version = '1') {
     // route's own timer (auto) keeps what was last asked.)
     if (!st.auto) E.look = { tint: !!st.tint }
     const tint = E.look?.tint ?? false
-    for (const m of meshes) if (m.geometry === E.geo) m.material = diag.iso ? CLAY : tint ? TINT : pre.src.material
+    for (const m of meshes) if (m.geometry === E.geo) m.material = diag.iso ? CLAY : tint ? TINT : E.geo.attributes.aBreath ? breathingFilm() : pre.src.material
     const s = E.last.state
     // (Diagnostic: a newcomer at the release site, if one stands there.)
     const l9 = window.__lives.find((x) => x.colony.index === 9)
     const [sx, sz] = ANATOMY.site
     const nc = l9.residents.filter((r) => r.stage !== 'ended' && Math.hypot(r.desc.p[0] - sx, r.desc.p[2] - sz) < 0.6).map((r) => ({ id: r.id, stage: r.stage, h: +(r.desc.height ?? 0).toFixed(2) }))
-    return { groundAtCentre: +pre.F102.centre[1].toFixed(2), groundAtRoot: +ground(E.net.root[0], E.net.root[2]).toFixed(2), t: +drv.t.toFixed(0), held: +drv.held.toFixed(4), cumIn: +drv.cumIn.toFixed(4), cumOut: +drv.cumOut.toFixed(4), gathered: +drv.gathered.toFixed(3), full: +drv.full.toFixed(3), given: +drv.given.toFixed(3), avail: +(drv.avail.reduce((a, b) => a + b, 0) / drv.avail.length).toFixed(3), Ldev: +s.Ldev.toFixed(3), front: +s.front.toFixed(3), top: +E.B.top.toFixed(2), resolved: moved, newcomer: nc }
+    return { breathing: !!E.geo?.attributes?.aBreath && breathingFilm().vertexShader.includes('aBreath.xyz'), groundAtCentre: +pre.F102.centre[1].toFixed(2), groundAtRoot: +ground(E.net.root[0], E.net.root[2]).toFixed(2), t: +drv.t.toFixed(0), held: +drv.held.toFixed(4), cumIn: +drv.cumIn.toFixed(4), cumOut: +drv.cumOut.toFixed(4), gathered: +drv.gathered.toFixed(3), full: +drv.full.toFixed(3), given: +drv.given.toFixed(3), avail: +(drv.avail.reduce((a, b) => a + b, 0) / drv.avail.length).toFixed(3), Ldev: +s.Ldev.toFixed(3), front: +s.front.toFixed(3), top: +E.B.top.toFixed(2), resolved: moved, newcomer: nc }
+  }
+
+  // (105) Gathering tissue beyond colony 9, from recorded inputs (GATHERING_RECORDS): a geometry study, not live. Each
+  // colony's network grown toward its band's matter at 0 h from the colony's edge facing it (the representational
+  // root: toward its matter's centre, or its richest cell when that centre lies within the colony); its drivers at a
+  // recorded minute, from the record's store and its residue maps (interpolated between 0, 6 and 12 h).
+  const studies105 = new Map()
+  let colonyShown = false
+  function colonyStudy(k) {
+    if (studies105.has(k)) return studies105.get(k)
+    const R = GATHERING_RECORDS[k]
+    const land = window.__lives[0]
+    const cs = 48 / 256
+    const v = R.cells.split(',').map(Number)
+    const cells = []
+    for (let q = 0; q + 4 < v.length; q += 5) cells.push({ x: (v[q] + 0.5) * cs - 24, z: (v[q + 1] + 0.5) * cs - 24, m0: v[q + 2] * 1e-5, m6: v[q + 3] * 1e-5, m12: v[q + 4] * 1e-5, cell: v[q + 1] * 256 + v[q] })
+    const C = R.colony
+    let gx = 0
+    let gz = 0
+    let W = 0
+    for (const c of cells) {
+      gx += c.x * c.m0
+      gz += c.z * c.m0
+      W += c.m0
+    }
+    gx /= W || 1
+    gz /= W || 1
+    let dx = gx - C.x
+    let dz = gz - C.z
+    if (Math.hypot(dx, dz) < C.radius) {
+      const best = cells.reduce((b, c) => (c.m0 > b.m0 ? c : b))
+      dx = best.x - C.x
+      dz = best.z - C.z
+    }
+    const dl = Math.hypot(dx, dz) || 1
+    const root = [C.x + (dx / dl) * (C.radius + 0.3), 0, C.z + (dz / dl) * (C.radius + 0.3)]
+    root[1] = land.groundAt(root[0], root[2])
+    const pts = cellPoints(cells, { min: 2e-4, per: 1, seed: 3, y: 0 }).map((q) => [q[0], land.groundAt(q[0], q[2]), q[2], q[3]])
+    const ptCell = pts.map((q) => cells.reduce((b, c) => (Math.hypot(c.x - q[0], c.z - q[2]) < Math.hypot(b.x - q[0], b.z - q[2]) ? c : b)))
+    let rs = 7
+    const rng = () => ((rs = (rs * 16807) % 2147483647) / 2147483647)
+    const net = pts.length ? forage(root, pts, { step: 0.08, influence: 8, kill: 0.2, steps: 160, rng }) : null
+    if (net) anastomose(net, ORGS.lobedEco.ring)
+    const S = { R, cells, pts, ptCell, net, root, dir: [dx / dl, dz / dl], centre: [gx, gz] }
+    studies105.set(k, S)
+    return S
+  }
+  function recordAt(S, minute) {
+    const sr = S.R.series
+    let k = 0
+    while (k < sr.length - 2 && sr[k + 1][0] <= minute) k++
+    const u = Math.max(0, Math.min(1, (minute - sr[k][0]) / (sr[k + 1][0] - sr[k][0])))
+    const at = (c) => sr[k][c] + u * (sr[k + 1][c] - sr[k][c])
+    const lay = (c) => (minute <= 360 ? c.m0 + (c.m6 - c.m0) * (minute / 360) : c.m6 + (c.m12 - c.m6) * Math.min(1, (minute - 360) / 360))
+    return { cumIn: at(1), held: at(2), cumOut: at(3), avail: S.ptCell.map((c) => lay(c) / Math.max(1e-9, c.m0)) }
+  }
+  function stageColony(st) {
+    const F = libFrame()
+    if (!F) return { error: 'no structure' }
+    clear()
+    colonyShown = true
+    const k = st.col
+    const S = colonyStudy(k)
+    const rec = recordAt(S, st.minute ?? 360)
+    const M0 = S.R.m0
+    const drv = { gathered: rec.cumIn / M0, full: Math.min(1, rec.held / (0.5 * M0)), given: rec.cumIn > 1e-9 ? rec.cumOut / rec.cumIn : 0, avail: rec.avail }
+    const land = window.__lives[0]
+    const ground = (x, z) => land.groundAt(x, z)
+    const C = S.R.colony
+    // (Its frame for the cameras: between the colony and its matter.)
+    // (On the tissue's own extent and its root, from beside the line from the colony to it.)
+    const bx = S.net ? S.net.box : [S.root[0], S.root[2], S.root[0], S.root[2]]
+    const mid = [(bx[0] + bx[2]) / 2 * 0.7 + S.root[0] * 0.3, (bx[1] + bx[3]) / 2 * 0.7 + S.root[2] * 0.3]
+    const bc = [(bx[0] + bx[2]) / 2, (bx[1] + bx[3]) / 2]
+    pre.C105 = { mid: [mid[0], ground(mid[0], mid[1]), mid[1]], dir: S.dir, reach: Math.max(1.2, Math.max(bx[2] - bx[0], bx[3] - bx[1]) * 0.75), box: [bc[0], ground(bc[0], bc[1]), bc[1], Math.hypot(bx[2] - bx[0], bx[3] - bx[1])] }
+    let state = null
+    let top = 0
+    if (S.net) {
+      state = applyEco(S.net, ECO, drv)
+      const B = growBody(S.net, ORGS.lobedEco, { ground })
+      top = B.top
+      const geo = lifeGeo({ samples: [{ L: 0, x: B.fine.x, s: B.s, tube: B.tube, vein: B.vein }, { L: 1, x: B.fine.x, s: B.s, tube: B.tube, vein: B.vein }], fu: B.fu, fv: B.fv, tri: B.fine.tri, net: S.net }, 0, { densCanal: 0.2 })
+      if (geo) {
+        const mesh = new THREE.Mesh(geo, diag.iso || st.tint ? TINT : pre.src.material)
+        mesh.userData.anatomy = true
+        pre.src.parent.add(mesh)
+        meshes.push(mesh)
+      }
+    }
+    // (Isolated: the colony's own architecture in clay, as context.)
+    if (diag.iso)
+      window.__habitat.scene.traverse((o) => {
+        const a = o.isMesh && !o.userData.anatomy && o.geometry?.attributes?.aAnchor
+        if (!a || a.count < 200) return
+        if (Math.hypot(a.getX(0) - C.x, a.getZ(0) - C.z) > C.radius + 1.5) return
+        const m = new THREE.Mesh(o.geometry, CLAY)
+        m.matrix.copy(o.matrixWorld)
+        m.matrixAutoUpdate = false
+        m.userData.anatomy = true
+        m.userData.shared = true
+        pre.src.parent.add(m)
+        meshes.push(m)
+      })
+    return { box: S.net?.box?.map((v) => +v.toFixed(2)), rootY: +S.root[1].toFixed(2), members: S.net?.ring?.members?.length ?? 0, closed: S.net?.ring?.closed ?? null, col: k, minute: st.minute, recorded: { cumIn: +rec.cumIn.toFixed(4), held: +rec.held.toFixed(4), cumOut: +rec.cumOut.toFixed(4) }, gathered: +drv.gathered.toFixed(2), full: +drv.full.toFixed(2), given: +drv.given.toFixed(2), points: S.pts.length, nodes: S.net?.nodes.length ?? 0, ring: !!S.net?.ring, Ldev: state ? +state.Ldev.toFixed(2) : null, top: +top.toFixed(2) }
   }
 
   function stage(st = {}) {
+    if (version === 'live' && st.col != null) return stageColony(st)
     if (version === 'live') return stageLive(st)
     if (version === 'F') return stageF(st)
     if (version === 'M') return stageM(st)
@@ -2545,6 +2696,19 @@ export function installAnatomy(version = '1') {
           })(),
           k11: cam(dir(0.8, 0.6), 3.8, -0.3, 0.25),
         }
+      })(),
+      // (105) A colony study's view: from beside the line from the colony to its matter, raised, so the colony and its
+      // tissue are both in view.
+      ...(() => {
+        const G = pre.C105
+        if (!G) return {}
+        const [mx, my, mz] = G.mid
+        const px = -G.dir[1]
+        const pz = G.dir[0]
+        const D = G.reach + 2.4
+        const [bx, by, bz, bd] = G.box
+        const Dn = 1.1 * bd + 1
+        return { Col: { p: [mx + px * D - G.dir[0] * 1.2, my + 2.6, mz + pz * D - G.dir[1] * 1.2], at: [mx, my + 0.2, mz] }, ColNear: { p: [bx + px * Dn, by + 0.9, bz + pz * Dn], at: [bx, by + 0.45, bz] } }
       })(),
       // (102) Around the body's own extent: raised three-quarters from either side, a low side, from beyond its tips
       // looking back, a high view, and a visitor's eye (1.6 m, 5 m from its centre).

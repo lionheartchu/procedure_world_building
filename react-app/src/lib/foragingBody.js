@@ -280,7 +280,7 @@ export function anastomose(net, { at = 0.5, bulge = 0.12, gapMax = 2.4, w = 0.45
     nodes[prev].ringTo = B
   }
   if (!closed) poly.push(...ribTo(order[order.length - 1]).reverse())
-  net.ring = { ids, arcs, closed, poly, age, members: order }
+  net.ring = { ids, arcs, closed, poly, age, members: order, reachR: Math.max(...poly.map(([x, z]) => Math.hypot(x - H[0], z - H[2]))) + 0.15 }
   // (Which nodes lie within it: on a path from the hub, before the ring's age.)
   for (const nd of nodes) nd.inRing = false
   const mark = (k) => {
@@ -391,7 +391,11 @@ export function networkFields(net, W) {
       const fill = net.ring?.fill ?? 1
       if (W.body && net.ring && fill > 0) {
         let b = sdPoly(x, z, net.ring.poly)
-        if (fill < 1) b = Math.max(b, dB - fill * 0.8)
+        if (fill < 1 && net.ring.fillFrom === 'hub') {
+          // (From where the trunk meets the hub, outward, as far as it has spread.)
+          const H = net.nodes[net.hub].p0
+          b = Math.max(b, Math.hypot(x - H[0], z - H[2]) - fill * (net.ring.reachR ?? 2))
+        } else if (fill < 1) b = Math.max(b, dB - fill * 0.8)
         f = smin(f, b, W.blend ?? 0.18)
       }
       // (104: where it has dissolved, beyond its giving front, nothing remains.)
@@ -1044,9 +1048,11 @@ export function applyLife(net, sched, L) {
   if (ring) {
     const Lr = whenBorn(ring.age * maxBorn + sched.ringDelay * maxBorn)
     ringGrow = smooth(Lr, Lr + sched.ringSpan, L)
-    fill = smooth(Lr + sched.ringSpan, Lr + sched.ringSpan + sched.fillSpan, L)
+    // (105, fillFrom 'hub': the membrane spreads out from the hub while the ring forms, not after it closes.)
+    fill = sched.fillFrom === 'hub' ? smooth(Lr - 0.04, Lr + sched.ringSpan + 1.4 * sched.fillSpan, L) : smooth(Lr + sched.ringSpan, Lr + sched.ringSpan + sched.fillSpan, L)
     ring.grow = ringGrow
     ring.fill = fill
+    ring.fillFrom = sched.fillFrom ?? 'veins'
   }
   net.give = give
   for (let i = 0; i < nodes.length; i++) {
@@ -1178,7 +1184,7 @@ ORGS.lobedLife = {
  * Representational: nothing here moves matter. C2 gathers from every band cell at once, so the network's growth order
  * is not a record of where it gathered first.
  */
-export const ECO = { devAt: 0.55, devTo: 0.8, dissolveMax: 0.9, life: { ...LIFE, spent: null, give: null } }
+export const ECO = { devAt: 0.55, devTo: 0.8, dissolveMax: 0.9, life: { ...LIFE, spent: null, give: null, fillFrom: 'hub' } }
 export function applyEco(net, eco, drv) {
   const Ldev = eco.devTo * Math.min(1, drv.gathered / eco.devAt)
   const st = applyLife(net, eco.life, Ldev)
@@ -1225,4 +1231,12 @@ ORGS.lobedEco = {
     ...ORGS.lobedLife.memb,
     pressure: (q) => 0.001 * q.body * (q.fill ?? 1) * (q.full ?? 1),
   },
+  // (105: the body's own ribs broaden into membrane as they mature, so the network passes into the body without a gap.)
+  web: {
+    ...ORGS.lobedLife.web,
+    width: (sg) => (sg.inRing && sg.role === 'branch' ? 0.05 + 0.14 * smooth(0.2, 1, sg.mat ?? 1) : ORGS.lobedLife.web.width(sg)),
+  },
 }
+
+/** (105) Whether a point of the ground plane lies within the body its ring encloses (< 0 inside). */
+export const sdPolyOf = (net, x, z) => (net.ring ? sdPoly(x, z, net.ring.poly) : 1)

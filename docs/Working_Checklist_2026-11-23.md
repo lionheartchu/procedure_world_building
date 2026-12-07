@@ -1224,6 +1224,8 @@
 There is no presentation deadline. ahab9 stays the public release, and experiments stay on the research branch.
 Performance, reproducibility and simulation integrity are considered throughout. Order: C04 → C05 → C06 / C07 → C08 → C09.
 
+- [x] **FREEZE-A — Local ecological morphology freeze** *(accepted 2026-12-06: Study 105, with its documented
+  limitations).* The gathering tissue's morphology and its relationship to gathering, giving and new life.
 - [ ] **FREEZE — Course submission freeze milestone** *(recorded 2026-12-06, Study 104).* A convincing, observable
   ecological relationship between material gathering, procedural tissue development, giving and new life.
   - **Scope:**
@@ -1232,8 +1234,11 @@ Performance, reproducibility and simulation integrity are considered throughout.
     - Post-review developments are documented as subsequent research, with completed experiments, current limitations
       and future directions kept distinct.
     - The README is not redesigned, and the final submission is not prepared, until asked.
-  - **Current candidate:** Study 104's live foraging body. Colony 9's actual C2 episode (seed 0, nurse) drives it, behind
-    an opt-in route. Awaiting review.
+  - **Current candidate:** Study 104's live foraging body (now the *gathering tissue*). Colony 9's actual C2 episode
+    (seed 0, nurse) drives it, behind an opt-in route.
+  - **Study 105's assessment (awaiting review):** the five conditions are substantially met; it recommends freezing
+    local ecological morphology research at Study 105's checkpoint. Limitations: live for colony 9 only, the other
+    colonies as recorded-input studies; representational constants; quiet in the film.
 
 - [ ] **C04 — Weathering & material recycling.** How can the world recycle its matter without losing its memory? Not
   perpetual survival, the largest population, or simply removing the 15 % remnant.
@@ -1678,6 +1683,21 @@ Performance, reproducibility and simulation integrity are considered throughout.
     - **Clips:** a 36 s Habitat clip and its labelled copy.
     - **Weak:** the body is quiet in the film; there is little asynchrony from the record's even drawdown.
     - **Next (needs your decision):** whether this is the freeze milestone's relationship, and what is still missing.
+  - *2026-12-06: C06, Study 105, living gathering tissue: ecological presence (doc 105). Accepted as the freeze point
+    for local morphological exploration (a freeze of the morphological direction, not of the ecology); Study 104
+    checkpointed first (`12920b5`).*
+    - **Identity:** "gathering tissue" in documentation (code and routes unchanged): a temporary functional extension of
+      the colony's collective body, not a resident.
+    - **Refinement (live route):** the membrane spreads from where the trunk meets the body as the ring forms; the ribs
+      broaden into membrane as they mature; a slow drawn swell of its own (vertex stage, no re-solve), as full as the
+      store. The growth rules and the dissolution by giving are unchanged.
+    - **Colonies 0, 10, 12** from recorded inputs (geometry studies, not live): a speck given away by 0:30; two lobes
+      and no body (no ring closes); an upright blade 1.7 m tall that never gives (not diagnosed).
+    - **Checks:** lint, build, stills of colony 9's states and the colony studies, a real-time motion check.
+    - **Weak:** its own motion (5 cm) reads as near-stillness at the visitor's distance, so no clip was made; colony
+      12's blade is an undiagnosed outlier.
+    - **Next (needs your decision):** whether to freeze local morphology research here; then world-scale ecological
+      conditions (emergence, abundance, decline, absence, renewal) and their atmospheric expression.
 - [ ] **C07 — Long-term spatial evolution.** Continues C02 (doc 75): the Habitat's spatial character over many
   generations, once C04 and C05 keep life and history going. Needs multi-day runs (drift, contour retirement).
 - [ ] **C08 — Historical visitor experience.** How a visitor reads a place's past in ordinary exploration, at walking
