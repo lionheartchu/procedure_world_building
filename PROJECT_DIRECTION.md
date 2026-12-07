@@ -251,6 +251,22 @@ ahab9 stays the final presentation and the video submission; everything after it
 It is close to the second milestone. The smallest remaining step is to test whether its recovery waves recur over two
 to three days, and to review its atmospheres.
 
+*Study 107 (2026-12-07, awaiting review)* consolidates the experimental world, accepted 2026-12-07 as a successful
+exploratory ecological direction:
+- **Recurrence:** over 48 h one colony recovers twice; the world returns to its old equilibrium while its usable
+  matter slowly declines.
+- **Tissue:** its form is calmer, lower and less cluttered.
+- **Observer:** it reads a post-flourishing afterglow, kept apart from decline.
+- **Atmospheres:** the four are distinct, staged and live.
+
+It recommends declaring FREEZE-B on that basis, with its limits recorded:
+- recurrence is local;
+- the tissue is not Study 103's bell;
+- decline and quiet have not been observed;
+- one seed only.
+
+Then public documentation and submission cleanup can begin.
+
 *Study 105 (2026-12-06, accepted as the local morphology freeze)* assessed the milestone as substantially met by the **gathering tissue**:
 colony 9's tissue gathers, holds and gives by C2's live ecology, and other colonies' records give it different forms.
 It recommends freezing local ecological morphology research there. The proposed next direction is **world-scale

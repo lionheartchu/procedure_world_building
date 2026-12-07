@@ -150,7 +150,13 @@ export function installC2(config, { Lifecycle, DORMANCY, RENEW, LIFECYCLE, place
         for (const o of lives) got += draw(o, b.cell, share)
         // (An episode begins when an empty store takes in again after standing empty `epGap` s; a store that gives as
         // fast as it gathers stays in one episode.)
-        if (got > 0 && S.held <= 1e-6 && (!S.ep || l.t - (S.emptySince ?? l.t) >= (C.epGap ?? 1800))) S.ep = { n: (S.ep?.n ?? 0) + 1, start: l.t, in0: S.in, out0: S.out }
+        if (got > 0 && S.held <= 1e-6 && (!S.ep || l.t - (S.emptySince ?? l.t) >= (C.epGap ?? 1800))) {
+          S.ep = { n: (S.ep?.n ?? 0) + 1, start: l.t, in0: S.in, out0: S.out }
+          S.took = new Map()
+        }
+        // (107, a record for the drawing only: what this episode has taken from each cell, so the tissue can grow
+        // toward its whole field even when first seen late in it.)
+        if (got > 0 && S.ep) S.took.set(b.cell, (S.took.get(b.cell) ?? 0) + got)
         S.held += got
         S.in += got
         S.minute.in += got
@@ -234,7 +240,7 @@ export function installC2(config, { Lifecycle, DORMANCY, RENEW, LIFECYCLE, place
     attach() {
       for (const l of lives) {
         const L = living(l)
-        l.c2 = { held: 0, cap: C.cap, in: 0, out: 0, next: 0, last: l.t, seen: new Set(L.map((r) => r.id)), pioneers: new Set(), prevLiving: L.length, seedAt: null, minute: { in: 0, out: {} }, hist: [], seeding: false, lastAlive: l.t, founding: false, pairSince: null, mateAt: null, ep: null, ownNow: false }
+        l.c2 = { held: 0, cap: C.cap, in: 0, out: 0, next: 0, last: l.t, seen: new Set(L.map((r) => r.id)), pioneers: new Set(), prevLiving: L.length, seedAt: null, minute: { in: 0, out: {} }, hist: [], seeding: false, lastAlive: l.t, founding: false, pairSince: null, mateAt: null, ep: null, ownNow: false, took: new Map() }
       }
     },
     /** Each colony's store and band now, and what moved this minute (then reset). */

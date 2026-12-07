@@ -25,8 +25,12 @@
  *   emergence    renewals and emergences after absence in the last 3 h, while occupancy rises
  *   flourishing  living matter above the equilibrium's range (`richFrom`–`richTo`), or life in more colonies than it
  *                holds (`wideFrom`–`wideTo`), births keeping pace with endings
- *   decline      living matter falling against its slow mean, or colonies emptying against theirs (`loseFrom`–
- *                `loseTo`), endings above births, persisting (the afterglow after abundance)
+ *   afterglow    (107) a contraction after abundance: colonies emptying or living matter falling against their slow
+ *                means (`fallFrom`–`fallTo`, `ebbFrom`–`ebbTo`), while the world still remembers flourishing (its
+ *                slow mean of the flourishing reading, `glowFrom`–`glowTo`). It fades as that memory and the slow
+ *                means settle; nothing here is a timer
+ *   decline      (107) a sustained decline below ordinary conditions: living matter or occupancy below the
+ *                equilibrium's floor (`floorL`, `floorO`) and still falling, persisting `persistLong` min
  *   quiet        few colonies occupied (`quietO`) or little activity (births + endings an hour below `quietRate`),
  *                persisting: latency, absence
  */
@@ -34,9 +38,10 @@ export const OBS = {
   fast: 30, slow: 360, persist: 45, arrival: 240, ease: 45,
   absent: 30, emerging: 120, established: 90, sustained: 180, grow: 0.12, decline: 0.15, dormant: 0.6,
   richFrom: 2.9, richTo: 3.8, wideFrom: 9, wideTo: 12, fallFrom: 0.06, fallTo: 0.2, loseFrom: 0.15, loseTo: 0.35, quietO: [5, 3], quietRate: [9, 4],
+  glowFrom: 0.02, glowTo: 0.1, ebbFrom: 0.1, ebbTo: 0.3, floorL: [2.4, 1.9], floorO: [5.5, 4], persistLong: 60,
 }
 export const COLONY_STATES = ['absence', 'emergence', 'renewal', 'decline', 'growth', 'dormancy', 'sustained', 'present']
-export const WORLD_STATES = ['emergence', 'flourishing', 'decline', 'quiet']
+export const WORLD_STATES = ['emergence', 'flourishing', 'afterglow', 'decline', 'quiet']
 
 const smooth = (a, b, x) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)))
@@ -47,7 +52,7 @@ const ema = (prev, x, tau) => (prev == null ? x : prev + (x - prev) / tau)
 export function createObserver(n, opts = {}) {
   const O = { ...OBS, ...opts }
   const C = Array.from({ length: n }, () => ({ fast: null, slow: null, dorm: null, absentSince: 0, presentSince: null, emergeAt: null, emergeCounted: false, bornSince: [], renewAt: null, declineFor: 0, growFor: 0, births60: [], endings60: [], state: 'present' }))
-  const W = { L: null, Lslow: null, O: null, Oslow: null, births: [], endings: [], renewals: [], emergences: [], w: { emergence: 0, flourishing: 0, decline: 0, quiet: 0 }, raw: null, persist: { decline: 0, quiet: 0, flourishing: 0 } }
+  const W = { L: null, Lslow: null, O: null, Oslow: null, flSlow: 0, births: [], endings: [], renewals: [], emergences: [], w: { emergence: 0, flourishing: 0, afterglow: 0, decline: 0, quiet: 0 }, raw: null, persist: { decline: 0, quiet: 0, flourishing: 0, afterglow: 0 } }
   let last = null
   const win = (arr, m, span) => {
     while (arr.length && arr[0][0] <= m - span) arr.shift()
@@ -142,14 +147,18 @@ export function createObserver(n, opts = {}) {
     const raw = {
       emergence: arrival ? 0 : Math.min(1, smooth(0, 1, (emg + 2 * ren) / 3) * (W.O >= W.Oslow - 0.05 ? 1 : 0.5)),
       flourishing: arrival ? 0 : Math.max(smooth(O.richFrom, O.richTo, W.L), smooth(O.wideFrom, O.wideTo, W.O)) * (b60 >= 0.8 * e60 ? 1 : 0.5),
-      decline: arrival ? 0 : Math.max(smooth(O.fallFrom, O.fallTo, fall), smooth(O.loseFrom, O.loseTo, W.Oslow > 1e-6 ? 1 - W.O / W.Oslow : 0)) * (e60 > b60 ? 1 : 0.4),
+      // (107) A contraction after abundance, while the world remembers it.
+      afterglow: arrival ? 0 : smooth(O.glowFrom, O.glowTo, W.flSlow) * Math.max(smooth(O.fallFrom, O.fallTo, fall), smooth(O.ebbFrom, O.ebbTo, W.Oslow > 1e-6 ? 1 - W.O / W.Oslow : 0)),
+      // (107) A decline below ordinary conditions, still falling.
+      decline: arrival ? 0 : Math.max(smooth(O.floorL[0], O.floorL[1], W.L), smooth(O.floorO[0], O.floorO[1], W.O)) * Math.max(smooth(0.04, 0.15, fall), smooth(0.08, 0.25, W.Oslow > 1e-6 ? 1 - W.O / W.Oslow : 0)) * (e60 > b60 ? 1 : 0.5),
       quiet: arrival ? 0 : Math.max(smooth(O.quietO[0], O.quietO[1], W.O), smooth(O.quietRate[0], O.quietRate[1], b60 + e60)),
     }
-    for (const k of ['decline', 'quiet', 'flourishing']) W.persist[k] = raw[k] > 0.25 ? W.persist[k] + 1 : 0
+    for (const k of ['decline', 'quiet', 'flourishing', 'afterglow']) W.persist[k] = raw[k] > 0.25 ? W.persist[k] + 1 : 0
     const held2 = {
       emergence: raw.emergence,
       flourishing: W.persist.flourishing >= O.persist ? raw.flourishing : 0,
-      decline: W.persist.decline >= O.persist ? raw.decline : 0,
+      afterglow: W.persist.afterglow >= O.persist ? raw.afterglow : 0,
+      decline: W.persist.decline >= O.persistLong ? raw.decline : 0,
       quiet: W.persist.quiet >= O.persist ? raw.quiet : 0,
     }
     let sum = 0
@@ -158,6 +167,8 @@ export function createObserver(n, opts = {}) {
       sum += W.w[k]
     }
     const scale = sum > 1 ? 1 / sum : 1
+    // (The world's memory of flourishing, over the slow mean.)
+    W.flSlow = m < O.arrival ? 0 : ema(W.flSlow, W.w.flourishing * scale, O.slow)
     W.raw = raw
     last = {
       minute: m, arrival,

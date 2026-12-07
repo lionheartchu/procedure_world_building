@@ -459,34 +459,41 @@ export function applyWorldLook(scene, gl, name, t = 1) {
  *   QU quiet        latency: deeper and cooler, a low silver-lilac horizon kept as a possible beginning
  */
 const ECO_REF = { light: '#E2DEF4', sky: '#6E69AC', ground: '#3B3769' }
+/** (107) What an ecological atmosphere adds beyond colours: the basin mist's amount (1: as drawn); shared live. */
+export const ECO_OPTICS = { haze: 1 }
+// (107) Each condition distinct in its optics, not only its colours: how clear or deep the air is (fog, the basin
+// mist), how high and how warm the light, how the sky's horizon glows, and, at dusk and in latency, the first stars.
 export const ECO_ATMOSPHERES = {
   EM: {
-    label: 'Emergence', background: '#CCD6E8', haze: '#B4C4DC', fog: 0.013, exposure: 0.96, lightDir: [-0.6, 0.5, -0.55],
-    sky: { uHorizon: '#DCE6F0', uMid: '#A2B4D8', uZenith: '#5A6CA8', uGlow: '#EEF2F6', glowGain: 0.4 },
-    water: { uShallow: '#3E5A8E', uDeepWater: '#2C3E74', uHorizon: '#C4D2E4', uZenith: '#5A6CA8', uGlint: '#F2F6FA' },
-    light: { light: '#E6EEF6', sky: '#7488BC', ground: '#344878' },
+    label: 'Emergence', background: '#D6E2F0', haze: '#C4D4EA', fog: 0.007, exposure: 1.12, lightDir: [-0.6, 0.66, -0.55], mist: 0.3, stars: 0,
+    sky: { uHorizon: '#EAF2F8', uMid: '#B4C8E6', uZenith: '#6684C2', uGlow: '#F6FAFE', glowGain: 0.42 },
+    water: { uShallow: '#5078AE', uDeepWater: '#32548E', uHorizon: '#D8E6F2', uZenith: '#6684C2', uGlint: '#F8FCFF' },
+    light: { light: '#F2F8FC', sky: '#98AEDC', ground: '#46608E' },
   },
   FL: {
-    label: 'Flourishing', background: '#CCC2EA', haze: '#B2A8DE', fog: 0.015, exposure: 0.98, lightDir: [-0.6, 0.45, -0.55],
-    sky: { uHorizon: '#DCD2F0', uMid: '#9C92D8', uZenith: '#4A44A8', uGlow: '#F0E8F8', glowGain: 0.55 },
-    water: { uShallow: '#443C92', uDeepWater: '#302A7A', uHorizon: '#BEB4E2', uZenith: '#4A44A8', uGlint: '#F6F0FA' },
-    light: { light: '#ECE4FA', sky: '#7870BC', ground: '#403A74' },
+    label: 'Flourishing', background: '#C4B4EC', haze: '#9C88E0', fog: 0.021, exposure: 1.05, lightDir: [-0.6, 0.5, -0.55], mist: 1.4, stars: 0,
+    sky: { uHorizon: '#E2D0F6', uMid: '#9078DC', uZenith: '#3A26A8', uGlow: '#F8EAFA', glowGain: 0.68 },
+    water: { uShallow: '#5040B0', uDeepWater: '#30228C', uHorizon: '#CCB8F0', uZenith: '#3A26A8', uGlint: '#FCF2FF' },
+    light: { light: '#FFF2FF', sky: '#8A7AD6', ground: '#4C3E92' },
   },
   AG: {
-    label: 'Afterglow', background: WORLD_LOOKS.AG.background, haze: WORLD_LOOKS.AG.haze, fog: WORLD_LOOKS.AG.fog, exposure: WORLD_LOOKS.AG.exposure, lightDir: WORLD_LOOKS.AG.lightDir,
-    sky: { ...WORLD_LOOKS.AG.sky.set, glowGain: WORLD_LOOKS.AG.sky.glowGain },
-    water: { ...WORLD_LOOKS.AG.water.set },
-    light: { light: WORLD_LOOKS.AG.terrain.set.uLightColor, sky: WORLD_LOOKS.AG.terrain.set.uSkyAmbient, ground: WORLD_LOOKS.AG.terrain.set.uGroundAmbient },
+    // (Study 91's Residual Afterglow, deepened toward its dusk-to-first-stars: a warm residual horizon, a low light, the
+    // light going, a cool violet world, the first stars.)
+    label: 'Afterglow', background: '#76627E', haze: '#7E6684', fog: 0.03, exposure: 0.76, lightDir: [-0.6, 0.12, -0.55], mist: 1.5, stars: 0.9,
+    sky: { uHorizon: '#E8A07C', uMid: '#4C3E72', uZenith: '#14163E', uGlow: '#F4A878', glowGain: 0.85 },
+    water: { uShallow: '#2C2E62', uDeepWater: '#0E1236', uHorizon: '#E8A88A', uZenith: '#1C1E4C', uGlint: '#FFCCA8' },
+    light: { light: '#FFC09A', sky: '#384088', ground: '#121644' },
   },
   QU: {
-    label: 'Quiet', background: '#6C6A9A', haze: '#5C5C90', fog: 0.022, exposure: 0.88, lightDir: [-0.6, 0.28, -0.55],
-    sky: { uHorizon: '#A6A2CC', uMid: '#5C5894', uZenith: '#262654', uGlow: '#C4C4E2', glowGain: 0.3 },
-    water: { uShallow: '#2E2E66', uDeepWater: '#181A46', uHorizon: '#9894C0', uZenith: '#262654', uGlint: '#D8D8EE' },
-    light: { light: '#C6C4E4', sky: '#565AA0', ground: '#22224A' },
+    label: 'Quiet', background: '#4E5486', haze: '#40487E', fog: 0.009, exposure: 0.8, lightDir: [-0.6, 0.28, -0.55], mist: 0.45, stars: 0.5,
+    sky: { uHorizon: '#8A92C2', uMid: '#323A74', uZenith: '#0E1236', uGlow: '#B8C2E6', glowGain: 0.3 },
+    water: { uShallow: '#242C62', uDeepWater: '#0E1440', uHorizon: '#98A0CC', uZenith: '#12163E', uGlint: '#DCE2F4' },
+    light: { light: '#B8C0E4', sky: '#4A56A0', ground: '#181E4A' },
   },
 }
-/** Which condition each of the observer's world weights is drawn with. */
-export const ECO_OF = { emergence: 'EM', flourishing: 'FL', decline: 'AG', quiet: 'QU' }
+/** Which condition each of the observer's world weights is drawn with (107: a post-flourishing afterglow and a sustained
+ * decline both draw toward the Afterglow; the observer keeps them apart). */
+export const ECO_OF = { emergence: 'EM', flourishing: 'FL', afterglow: 'AG', decline: 'AG', quiet: 'QU' }
 
 const ECO_LIGHT = { uLightColor: 'light', uSkyAmbient: 'sky', uGroundAmbient: 'ground', uSky: 'sky', uGround: 'ground' }
 /**
@@ -502,12 +509,22 @@ export function applyEcoAtmosphere(scene, gl, weights = {}) {
     SCENE_ORIGINAL.exposure = gl?.toneMappingExposure
     SCENE_ORIGINAL.lights = []
   }
+  // (Per channel, both ways: THREE.Color.sub clamps at zero, so a blend through it could only brighten. Study 106's
+  // darker conditions (the Afterglow, the Quiet) were silently lost to that; found in Study 107.)
   const blendColor = (v, orig, pick) => {
-    v.copy(orig)
+    let r = orig.r
+    let g = orig.g
+    let b = orig.b
     for (const [A, w] of W) {
       const t = pick(A, orig)
-      if (t) v.add(t.clone().sub(orig).multiplyScalar(w))
+      if (!t) continue
+      r += (t.r - orig.r) * w
+      g += (t.g - orig.g) * w
+      b += (t.b - orig.b) * w
     }
+    v.r = Math.max(0, r)
+    v.g = Math.max(0, g)
+    v.b = Math.max(0, b)
   }
   const ref = Object.fromEntries(Object.entries(ECO_REF).map(([k, h]) => [k, L(h)]))
   const seen = new Set()
@@ -544,8 +561,10 @@ export function applyEcoAtmosphere(scene, gl, weights = {}) {
         const orig = remember(m, 'uGlowGain', { clone: () => m.uniforms.uGlowGain.value })
         m.uniforms.uGlowGain.value = orig + W.reduce((s, [A, w]) => s + (A.sky.glowGain - orig) * w, 0)
       }
+      if (kind === 'sky' && m.uniforms.uStars) m.uniforms.uStars.value = W.reduce((s, [A, w]) => s + (A.stars ?? 0) * w, 0)
     }
   })
+  ECO_OPTICS.haze = 1 + W.reduce((s, [A, w]) => s + ((A.mist ?? 1) - 1) * w, 0)
   // The ground descriptor's own light and haze (the terrain copies these into its uniforms every frame, so they are set
   // here, not on its material), relative as above; its haze toward the condition's.
   if (GROUND?.colours) {

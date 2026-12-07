@@ -1226,7 +1226,9 @@ Performance, reproducibility and simulation integrity are considered throughout.
 
 - [x] **FREEZE-A — Local ecological morphology freeze** *(accepted 2026-12-06: Study 105, with its documented
   limitations).* The gathering tissue's morphology and its relationship to gathering, giving and new life.
-- [ ] **FREEZE-B — Integrated ecology research freeze** *(recorded 2026-12-06, Study 106).* A coherent experimental world
+- [x] **FREEZE-B — Integrated ecology research freeze** *(recorded 2026-12-06, Study 106; completed 2026-12-07 at Study
+  107 as an exploratory research milestone, with its documented limitations: local recurrence, slowly declining usable
+  matter, the tissue not Study 103's bell, decline and quiet not observed, one seed).* A coherent experimental world
   showing meaningful material circulation, local ecological histories and, where supported, collective ecological
   conditions. It needs neither a validated ecosystem nor perfectly recurring seasons. ahab9 stays the final
   presentation and video submission.
@@ -1723,6 +1725,23 @@ Performance, reproducibility and simulation integrity are considered throughout.
       - the gathering tissue at every colony, episode by episode;
       - colony 12's blade bounded (a lift ceiling, from what the tissue holds).
     - **Next (needs your decision):** the atmospheres; whether the waves recur (a 2–3 day run); FREEZE-B.
+  - *2026-12-07: C06, Study 107, recurrence, morphological coherence and ecological atmosphere (doc 107). Accepted as
+    the integrated ecological research endpoint; FREEZE-B complete. Study 106 checkpointed first (`19a1777`).*
+    - **Long history:** the revised world rerun to 72 h (the runner cannot resume; its first 24 h match Study 106's
+      run exactly). Colony 9 recovers a second time from 30:29.
+    - **Tissue:**
+      - matter grouped into 1–3 regions;
+      - margins half as saddled;
+      - ribs and membrane bounded by what the tissue holds (colony 11: 1.31 m → 0.70 m).
+      - Study 106's form kept for comparison.
+    - **Observer:**
+      - a post-flourishing afterglow (the world's memory of abundance), apart from a sustained decline below
+        ordinary conditions;
+      - Study 92's five seeds still neutral.
+    - **Atmospheres:**
+      - a blend bug fixed (`Color.sub` clamped, so darker conditions were lost);
+      - distinct optics (fog, basin mist, light height, sky glow, first stars);
+      - staged at full strength and live at real strength.
 - [ ] **C07 — Long-term spatial evolution.** Continues C02 (doc 75): the Habitat's spatial character over many
   generations, once C04 and C05 keep life and history going. Needs multi-day runs (drift, contour retirement).
 - [ ] **C08 — Historical visitor experience.** How a visitor reads a place's past in ordinary exploration, at walking

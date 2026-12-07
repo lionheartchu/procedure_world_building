@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { AIR_GLSL } from '../lib/air'
 import { colonyAirUniforms } from '../lib/airColony'
+import { ECO_OPTICS } from '../lib/worldLook'
 import { mulberry32 } from '../lib/noise'
 
 /*
@@ -524,7 +525,8 @@ export default function AirHaze({ floor, floorTexture, time, drift, amount }) {
     u.uWaterY.value = floor.waterY
     // The floor's own extent: 26 units, or a wider world's (the Habitat's D).
     u.uFieldSize.value = floor.size ?? 26
-    u.uAmount.value = amount
+    // (Study 107) An ecological atmosphere may thin or thicken the basin mist (1: as drawn).
+    u.uAmount.value = amount * ECO_OPTICS.haze
     u.uInvProj.value.copy(camera.projectionMatrixInverse)
     u.uCamWorld.value.copy(camera.matrixWorld)
     u.uEye.value.setFromMatrixPosition(camera.matrixWorld)

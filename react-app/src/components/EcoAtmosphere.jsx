@@ -19,7 +19,9 @@ export default function EcoAtmosphere({ staged = null, ease = 20 }) {
     const target = () => {
       if (mode.staged) return Object.fromEntries(Object.keys(drawn).map((k) => [k, k === mode.staged ? (mode.amount ?? 1) : 0]))
       const w = window.__ecology?.state()?.weights ?? {}
-      return Object.fromEntries(Object.entries(ECO_OF).map(([cond, k]) => [k, w[cond] ?? 0]))
+      const out = { EM: 0, FL: 0, AG: 0, QU: 0 }
+      for (const [cond, k] of Object.entries(ECO_OF)) out[k] = Math.min(1, out[k] + (w[cond] ?? 0))
+      return out
     }
     const tick = (instant = false) => {
       const now = performance.now()

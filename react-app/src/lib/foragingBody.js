@@ -507,7 +507,20 @@ export function solveSkeleton(net, S, ground, opt = {}) {
   })
   const prev = Float32Array.from(x)
   const inv = new Float32Array(n).fill(1)
-  const g = nodes.map((nd) => S.grow(nd))
+  // (107) With a ceiling, a rib's lengthening is bounded by it: a rib held at both ends across the ring's span c must
+  // arch, a parabola of height h for an added length of about 8/3·(h/c)² of c; so it lengthens at most that much for
+  // h = the ceiling. A small body's ribs are unchanged; a wide one (Study 106's colony 11, ~3 m across) no longer stands
+  // about 1.2 m tall.
+  let emax = Infinity
+  if (S.ribCap && S.ceiling && net.ring?.poly?.length) {
+    const H = nodes[net.hub].p
+    const R = net.ring.poly.reduce((m, [x, z]) => m + Math.hypot(x - H[0], z - H[2]), 0) / net.ring.poly.length
+    emax = (8 / 3) * (S.ceiling(net) / Math.max(0.3, 2 * R)) ** 2
+  }
+  const g = nodes.map((nd) => {
+    const v = S.grow(nd)
+    return v > 1 && nd.inRing ? 1 + Math.min(v - 1, emax) : v
+  })
   const cons = []
   const ringFormed = (net.ring?.grow ?? 1) >= 1
   const anc = (i, k) => {
@@ -926,6 +939,9 @@ export function growBody(net, org, opt = {}) {
     lift,
     pressure,
     stiffOf: (p, q) => stiffMap.get(p * N + q),
+    // (107) The organ's ceiling bounds its membrane too (Study 106's colony 11: an open ring's membrane, not its veins,
+    // stood about 1 m).
+    ceiling: org.memb.ceiling && org.skel.ceiling ? org.skel.ceiling(net) : null,
   })
   smoothSheet(sheet, { passes: 2, ground: (x, z) => ground(x, z) })
   // The surface carried on past its kept region (harmonic: each unkept particle the mean of its neighbours), so the
@@ -1247,3 +1263,19 @@ ORGS.lobedEco = {
 
 /** (105) Whether a point of the ground plane lies within the body its ring encloses (< 0 inside). */
 export const sdPolyOf = (net, x, z) => (net.ring ? sdPoly(x, z, net.ring.poly) : 1)
+
+// (107) The live gathering tissue, simpler in its expression (complex rules, simple form): its lobes' margins saddle
+// and curl half as much as Study 103's, so the few major lobes read as broad, smooth surfaces rather than many folded
+// edges. Its structure, life, dissolution and ceiling are lobedEco's.
+// Its height is bounded by what it holds throughout: its ribs lengthen no more than the ceiling allows across the
+// ring's span (`ribCap`), and its membrane's lift and held air fade below it (`ceiling`), as its veins' lift already did.
+ORGS.lobedEco107 = {
+  ...ORGS.lobedEco,
+  skel: { ...ORGS.lobedEco.skel, ribCap: true },
+  memb: {
+    ...ORGS.lobedEco.memb,
+    lift: (q) => 0.5 * ORGS.lobedEco.memb.lift(q),
+    edgeAlong: (q) => 0.5 * ORGS.lobedEco.memb.edgeAlong(q),
+    ceiling: true,
+  },
+}

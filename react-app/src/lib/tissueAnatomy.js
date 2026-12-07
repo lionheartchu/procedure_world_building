@@ -5,6 +5,7 @@ import { chamber, ellipsoid, opening, openingsField } from './morphologyCellular
 import { createSheet, pin, solveSheet, smoothSheet, refineSheet, sheetNormals } from './sheetSolver'
 import { recordCells, cellPoints, forage, anastomose, growBody, growVelum, lifeOf, LIFE, applyEco, ECO, ORGS, sdPolyOf, roleOf } from './foragingBody'
 import { GATHERING_RECORDS } from './gatheringRecords'
+import { EPISODES_106 } from './episodes106'
 
 // (101) Direction A, the outgrowth: a region of the arch's own surface re-grown by the Habitat's sheet solver (Study 28K).
 // Laid on the arch, held across part of it (`attach`, an ellipse in the region's own coordinates a along, b up), it
@@ -126,6 +127,8 @@ const GRAMMAR = { area: 31, minLen: 0.5, nu: 52, nv: 150, remnant: 0.15 }
 // (99B, review only) Diagnostics: the generated tissue tinted (`tint`), or alone on a neutral ground in plain clay
 // with its attachment, source and release site marked (`isolate`); its surface exported for plan and side drawings.
 const TINT = new THREE.MeshBasicMaterial({ color: 0xff7f50, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false })
+// (107) Context drawn faintly behind a studied tissue.
+const CONTEXT = new THREE.MeshBasicMaterial({ color: 0xb8b4c8, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false })
 const CLAY = new THREE.ShaderMaterial({
   side: THREE.DoubleSide,
   vertexShader: `varying vec3 vN; varying vec3 vW;
@@ -2585,8 +2588,120 @@ export function installAnatomy(version = '1') {
   // gather has a small tissue or none. A colony is re-solved only when its drivers have moved, and at most one a second
   // (the one that has moved most), so the page never solves every colony at once.
   const T106 = new Map()
-  const W106 = { tint: false, solves: 0, ms: 0, on: true }
+  const W106 = { tint: false, solves: 0, ms: 0, on: true, mode: '107' }
   const lyingAt = (lives, cell) => lives.reduce((m, l) => m + Math.max(0, l.residual[cell]), 0)
+  // (107) The network an episode grows, from the cells it gathers ({ x, z, cell, m0 }), shared by the live world and the
+  // recorded studies. `mode` '106': up to 90 places, one a cell (Study 106). '107': the matter grouped into a few larger
+  // regions (weighted k-means, 1–4 by its spread), each represented by a handful of places spread over it, none in the
+  // colony's core; each place reads its own share of its region's cells, so every lobe still answers what remains where
+  // it collects. Complex rules, simple form: a body and a few major lobes, not a lobe for every patch.
+  function episodeNet(C, cells, land, mode, seedN) {
+    let pts
+    let pointCells
+    if (mode === '106') {
+      let pick = cells
+      if (cells.length > 90) {
+        let rs = 11 + seedN
+        const rnd = () => ((rs = (rs * 16807) % 2147483647) / 2147483647)
+        pick = cells.map((c) => ({ c, key: Math.pow(rnd(), 1 / Math.pow(c.m0, 0.7)) })).sort((a, b) => b.key - a.key).slice(0, 90).map((e) => e.c)
+      }
+      pts = pick.map((c) => [c.x + 0.05 * Math.sin(c.cell), land.groundAt(c.x, c.z), c.z + 0.05 * Math.cos(c.cell), c.m0])
+      pointCells = pick.map((c) => [c])
+    } else {
+      const M = cells.reduce((m, c) => m + c.m0, 0)
+      const cx = cells.reduce((m, c) => m + c.x * c.m0, 0) / M
+      const cz = cells.reduce((m, c) => m + c.z * c.m0, 0) / M
+      const rms = Math.sqrt(cells.reduce((m, c) => m + c.m0 * ((c.x - cx) ** 2 + (c.z - cz) ** 2), 0) / M)
+      const K = Math.max(1, Math.min(3, Math.round(rms / 0.75)))
+      // Farthest-point seeds (deterministic), then weighted k-means.
+      const cent = [cells.reduce((b, c) => (c.m0 > b.m0 ? c : b))].map((c) => [c.x, c.z])
+      while (cent.length < K) {
+        let best = null
+        for (const c of cells) {
+          const d = Math.min(...cent.map(([x, z]) => Math.hypot(c.x - x, c.z - z))) * Math.pow(c.m0, 0.3)
+          if (!best || d > best.d) best = { d, c }
+        }
+        cent.push([best.c.x, best.c.z])
+      }
+      let lab = new Array(cells.length).fill(0)
+      for (let it = 0; it < 10; it++) {
+        lab = cells.map((c) => cent.reduce((b, [x, z], r) => (Math.hypot(c.x - x, c.z - z) < Math.hypot(c.x - cent[b][0], c.z - cent[b][1]) ? r : b), 0))
+        for (let r = 0; r < K; r++) {
+          let w = 0
+          let x = 0
+          let z = 0
+          cells.forEach((c, i) => {
+            if (lab[i] !== r) return
+            w += c.m0
+            x += c.x * c.m0
+            z += c.z * c.m0
+          })
+          if (w > 0) cent[r] = [x / w, z / w]
+        }
+      }
+      pts = []
+      pointCells = []
+      const core = 0.55 * C.radius
+      for (let r = 0; r < K; r++) {
+        const mine = cells.filter((c, i) => lab[i] === r)
+        if (!mine.length) continue
+        const mr = mine.reduce((m, c) => m + c.m0, 0)
+        const n = Math.max(5, Math.min(14, Math.round(5 + 14 * (mr / M))))
+        // Places spread over the region (farthest-point, weighed by matter), so the lobe keeps the region's extent.
+        const chosen = [mine.reduce((b, c) => (c.m0 > b.m0 ? c : b))]
+        while (chosen.length < Math.min(n, mine.length)) {
+          let best = null
+          for (const c of mine) {
+            const d = Math.min(...chosen.map((q) => Math.hypot(c.x - q.x, c.z - q.z))) * Math.pow(c.m0, 0.25)
+            if (!best || d > best.d) best = { d, c }
+          }
+          if (!best || best.d <= 0) break
+          chosen.push(best.c)
+        }
+        const own = chosen.map(() => [])
+        for (const c of mine) own[chosen.reduce((b, q, i) => (Math.hypot(c.x - q.x, c.z - q.z) < Math.hypot(c.x - chosen[b].x, c.z - chosen[b].z) ? i : b), 0)].push(c)
+        chosen.forEach((q, i) => {
+          // (Out of the colony's core, where its own architecture stands.)
+          let x = q.x
+          let z = q.z
+          const dc = Math.hypot(x - C.x, z - C.z)
+          if (dc < core) {
+            const u = dc > 1e-6 ? [(x - C.x) / dc, (z - C.z) / dc] : [1, 0]
+            x = C.x + u[0] * core
+            z = C.z + u[1] * core
+          }
+          pts.push([x, land.groundAt(x, z), z, own[i].reduce((m, c) => m + c.m0, 0)])
+          pointCells.push(own[i])
+        })
+      }
+    }
+    let gx = 0
+    let gz = 0
+    let W = 0
+    for (const q of pts) {
+      gx += q[0] * q[3]
+      gz += q[2] * q[3]
+      W += q[3]
+    }
+    gx /= W
+    gz /= W
+    let dx = gx - C.x
+    let dz = gz - C.z
+    if (Math.hypot(dx, dz) < C.radius) {
+      const best = pts.reduce((b, q) => (q[3] > b[3] ? q : b))
+      dx = best[0] - C.x
+      dz = best[2] - C.z
+    }
+    const dl = Math.hypot(dx, dz) || 1
+    const root = [C.x + (dx / dl) * (C.radius + 0.3), 0, C.z + (dz / dl) * (C.radius + 0.3)]
+    root[1] = land.groundAt(root[0], root[2])
+    let rs2 = 7
+    const rng = () => ((rs2 = (rs2 * 16807) % 2147483647) / 2147483647)
+    const net = forage(root, pts, { step: 0.08, influence: 8, kill: 0.2, steps: 160, rng })
+    if (net) anastomose(net, ORGS.lobedEco.ring)
+    return { net, cells: pointCells.map((cs) => cs.map((c) => c.cell)), ref: pointCells.map((cs) => cs.reduce((m, c) => m + c.m0, 0)), dir: [dx / dl, dz / dl], points: pts.length }
+  }
+
   function worldEpisode(l, lives) {
     const k = l.colony.index
     const S = l.c2
@@ -2598,9 +2713,11 @@ export function installAnatomy(version = '1') {
     if (!cs) return null
     const land = lives[0]
     const C = l.colony
-    const all = (S.ownNow ? cs.band.concat(cs.ground) : cs.band).map((b) => ({ x: b.x, z: b.z, cell: b.cell, m0: lyingAt(lives, b.cell) })).filter((c) => c.m0 >= 2e-4)
-    const epIn = S.in - ep.in0
-    const M0 = all.reduce((m, c) => m + c.m0, 0) + epIn
+    // (107) Its field: what lies there now, and what this episode has already taken from each cell (C2's record), so a
+    // tissue first seen late in its episode still grows toward the whole field it gathered, not only the remainder.
+    const took = S.took ?? new Map()
+    const all = (S.ownNow ? cs.band.concat(cs.ground) : cs.band).map((b) => ({ x: b.x, z: b.z, cell: b.cell, m0: lyingAt(lives, b.cell) + (took.get(b.cell) ?? 0) })).filter((c) => c.m0 >= 2e-4)
+    const M0 = all.reduce((m, c) => m + c.m0, 0)
     const T = { ep: ep.n, k, M0, own: S.ownNow, net: null, mesh: null, last: null, warm: null, B: null }
     if (old?.mesh) {
       old.mesh.removeFromParent()
@@ -2609,40 +2726,8 @@ export function installAnatomy(version = '1') {
     }
     T106.set(k, T)
     if (all.length === 0 || M0 < 0.004) return T
-    // (At most 90 places, chosen by their matter: a whole ground's thin spread would make a thicket.)
-    let cells = all
-    if (all.length > 90) {
-      let rs = 11 + ep.n
-      const rnd = () => ((rs = (rs * 16807) % 2147483647) / 2147483647)
-      cells = all.map((c) => ({ c, key: Math.pow(rnd(), 1 / Math.pow(c.m0, 0.7)) })).sort((a, b) => b.key - a.key).slice(0, 90).map((e) => e.c)
-    }
-    let gx = 0
-    let gz = 0
-    for (const c of cells) {
-      gx += c.x * c.m0
-      gz += c.z * c.m0
-    }
-    const W = cells.reduce((m, c) => m + c.m0, 0)
-    gx /= W
-    gz /= W
-    let dx = gx - C.x
-    let dz = gz - C.z
-    if (Math.hypot(dx, dz) < C.radius) {
-      const best = cells.reduce((b, c) => (c.m0 > b.m0 ? c : b))
-      dx = best.x - C.x
-      dz = best.z - C.z
-    }
-    const dl = Math.hypot(dx, dz) || 1
-    const root = [C.x + (dx / dl) * (C.radius + 0.3), 0, C.z + (dz / dl) * (C.radius + 0.3)]
-    root[1] = land.groundAt(root[0], root[2])
-    const pts = cells.map((c) => [c.x + 0.05 * Math.sin(c.cell), land.groundAt(c.x, c.z), c.z + 0.05 * Math.cos(c.cell), c.m0])
-    let rs2 = 7
-    const rng = () => ((rs2 = (rs2 * 16807) % 2147483647) / 2147483647)
-    T.net = forage(root, pts, { step: 0.08, influence: 8, kill: 0.2, steps: 160, rng })
-    if (T.net) anastomose(T.net, ORGS.lobedEco.ring)
-    T.cells = cells.map((c) => c.cell)
-    T.ref = cells.map((c) => c.m0)
-    T.dir = [dx / dl, dz / dl]
+    const E = episodeNet(C, all, land, W106.mode, ep.n)
+    Object.assign(T, E)
     return T
   }
   function worldDrivers(T, l, lives) {
@@ -2650,7 +2735,7 @@ export function installAnatomy(version = '1') {
     const ep = S.ep
     const epIn = ep && ep.n === T.ep ? S.in - ep.in0 : 0
     const epOut = ep && ep.n === T.ep ? S.out - ep.out0 : 0
-    return { gathered: Math.min(1.5, epIn / T.M0), full: Math.min(1, S.held / (0.5 * T.M0)), given: epIn > 1e-9 ? Math.min(1, epOut / epIn) : 0, avail: T.cells.map((c, i) => lyingAt(lives, c) / Math.max(1e-9, T.ref[i])) }
+    return { gathered: Math.min(1.5, epIn / T.M0), full: Math.min(1, S.held / (0.5 * T.M0)), given: epIn > 1e-9 ? Math.min(1, epOut / epIn) : 0, avail: T.cells.map((cs, i) => cs.reduce((m, c) => m + lyingAt(lives, c), 0) / Math.max(1e-9, T.ref[i])) }
   }
   function worldTick() {
     const lives = window.__lives
@@ -2672,7 +2757,7 @@ export function installAnatomy(version = '1') {
       const t0 = performance.now()
       const { T, drv } = pick
       const state = applyEco(T.net, ECO, drv)
-      const B = growBody(T.net, ORGS.lobedEco, { ground, warm: T.warm })
+      const B = growBody(T.net, W106.mode === '106' ? ORGS.lobedEco : ORGS.lobedEco107, { ground, warm: T.warm })
       T.warm = { skel: { x: B.skel, on: Float32Array.from(T.net.nodes, (n) => n.on ?? 1) }, x: B.sheetX }
       T.last = { ...drv, avail: drv.avail.slice(), state }
       T.B = B
@@ -2707,6 +2792,83 @@ export function installAnatomy(version = '1') {
     for (const T of T106.values()) if (T.mesh) T.mesh.material = diag.iso ? CLAY : W106.tint ? TINT : T.mesh.geometry.attributes.aBreath ? breathingFilm() : pre.src.material
     return pick ? { solved: pick.T.k, ms: +W106.ms.toFixed(0) } : null
   }
+  // (107) Study 106's actual episodes for colonies 9 and 11, recorded (episodes106.js), staged with the same builder as
+  // the live world, so the form is refined and compared on its real inputs, `mode` '106' or '107'. The live tissues
+  // pause while one is shown (`stage({ live: true })` resumes them).
+  const rec107 = new Map()
+  function stageEpisode(st) {
+    const F = libFrame()
+    if (!F) return { error: 'no structure' }
+    W106.on = false
+    clear()
+    T106.clear()
+    const R = EPISODES_106[st.rec]
+    const lives = window.__lives
+    const land = lives[0]
+    const ground = (x, z) => land.groundAt(x, z)
+    const C = lives.find((l) => l.colony.index === st.rec).colony
+    const cs = 48 / 256
+    const cells = R.cells.split(';').map((t) => {
+      const [i, j, m0, a, b] = t.slice(1).split(',').map(Number)
+      return { x: (i + 0.5) * cs - 24, z: (j + 0.5) * cs - 24, cell: j * 256 + i, m0: m0 * 1e-5, at: [a * 1e-5, b * 1e-5], own: t[0] === 'g' }
+    })
+    const byCell = new Map(cells.map((c) => [c.cell, c]))
+    const mode = st.mode ?? W106.mode
+    const key = `${st.rec}:${mode}`
+    if (!rec107.has(key)) rec107.set(key, episodeNet(C, cells, land, mode, 1))
+    const E = rec107.get(key)
+    const mi = Math.max(0, R.moments.indexOf(st.moment))
+    const D = R.drivers[R.moments[mi]]
+    const M0 = cells.reduce((m, c) => m + c.m0, 0)
+    const drv = { gathered: D.epIn / M0, full: Math.min(1, D.held / (0.5 * M0)), given: D.epIn > 1e-9 ? D.epOut / D.epIn : 0, avail: E.cells.map((cl, i) => cl.reduce((m, c) => m + byCell.get(c).at[mi], 0) / Math.max(1e-9, E.ref[i])) }
+    const state = applyEco(E.net, ECO, drv)
+    const B = growBody(E.net, mode === '106' ? ORGS.lobedEco : ORGS.lobedEco107, { ground })
+    // (Diagnostic: where it stands tallest, and how far the ground falls away under it.)
+    let hi = null
+    let gmin = Infinity
+    let gmax = -Infinity
+    for (let q = 0; q < B.fine.x.length / 3; q++) {
+      if (B.s[q] <= 0) continue
+      const X = B.fine.x[3 * q]
+      const Z = B.fine.x[3 * q + 2]
+      const g = ground(X, Z)
+      gmin = Math.min(gmin, g)
+      gmax = Math.max(gmax, g)
+      const h = B.fine.x[3 * q + 1] - g
+      if (!hi || h > hi.h) hi = { h: +h.toFixed(2), y: +B.fine.x[3 * q + 1].toFixed(2), g: +g.toFixed(2) }
+    }
+    const geo = lifeGeo({ samples: [{ L: 0, x: B.fine.x, s: B.s, tube: B.tube, vein: B.vein }, { L: 1, x: B.fine.x, s: B.s, tube: B.tube, vein: B.vein }], fu: B.fu, fv: B.fv, tri: B.fine.tri, net: E.net }, 0, { densCanal: 0.2 })
+    if (geo) {
+      const mesh = new THREE.Mesh(geo, diag.iso ? CLAY : st.tint ? TINT : pre.src.material)
+      mesh.userData.anatomy = true
+      pre.src.parent.add(mesh)
+      meshes.push(mesh)
+    }
+    // (Isolated: the colony's own architecture as a faint ghost, so the tissue's own form reads.)
+    if (diag.iso)
+      window.__habitat.scene.traverse((o) => {
+        const a = o.isMesh && !o.userData.anatomy && o.geometry?.attributes?.aAnchor
+        if (!a || a.count < 200) return
+        if (Math.hypot(a.getX(0) - C.x, a.getZ(0) - C.z) > C.radius + 1.5) return
+        const m = new THREE.Mesh(o.geometry, CONTEXT)
+        m.matrix.copy(o.matrixWorld)
+        m.matrixAutoUpdate = false
+        m.userData.anatomy = true
+        m.userData.shared = true
+        pre.src.parent.add(m)
+        meshes.push(m)
+      })
+    // (Its views: from beside the line from its colony to it, low and raised.)
+    {
+      const [x0, z0, x1, z1] = E.net.box
+      const cx = (x0 + x1) / 2
+      const cz = (z0 + z1) / 2
+      pre.R107 = { c: [cx, ground(cx, cz), cz], diag: Math.hypot(x1 - x0, z1 - z0), dir: E.dir }
+    }
+    const tips = E.net.nodes.filter((n) => n.kids.length === 0 && !n.ring).length
+    return { tallest: hi, groundRange: +(gmax - gmin).toFixed(2), rec: st.rec, moment: R.moments[mi], mode, points: E.points, nodes: E.net.nodes.length, tips, lobes: E.net.lobes, ring: !!E.net.ring, closed: E.net.ring?.closed ?? null, top: +B.top.toFixed(2), gathered: +drv.gathered.toFixed(2), full: +drv.full.toFixed(2), given: +drv.given.toFixed(2), front: +state.front.toFixed(2) }
+  }
+
   /** (106) Each colony's tissue now: its episode, its drivers, its size. */
   function worldState() {
     const lives = window.__lives ?? []
@@ -2719,6 +2881,13 @@ export function installAnatomy(version = '1') {
 
   function stage(st = {}) {
     if (version === 'world' && st.col != null) return stageColony(st)
+    if (version === 'world' && st.rec != null) return stageEpisode(st)
+    if (version === 'world' && st.live) {
+      clear()
+      T106.clear()
+      W106.on = true
+      if (st.mode) W106.mode = st.mode
+    }
     if (version === 'world') {
       if (st.tint != null) W106.tint = !!st.tint
       if (st.on != null) W106.on = !!st.on
@@ -2731,7 +2900,13 @@ export function installAnatomy(version = '1') {
       }
       // (Asked explicitly: every colony that has moved is solved now, not one a second.)
       for (let k = 0; k < 14 && worldTick(); k++);
-      return { colonies: worldState(), ecology: window.__ecology?.state() ?? null, atmosphere: window.__ecoAtmosphere?.drawn() ?? null }
+      // (Diagnostic: what the sky's material holds now.)
+      let sky = null
+      window.__habitat?.scene?.traverse((o) => {
+        const u = o.material?.uniforms
+        if (u?.uMid && u.uGlow && u.uHorizon) sky = { mid: u.uMid.value.getHexString(), horizon: u.uHorizon.value.getHexString(), glow: +u.uGlowGain.value.toFixed(2), stars: +(u.uStars?.value ?? -1).toFixed(2), n: (sky?.n ?? 0) + 1 }
+      })
+      return { sky, colonies: worldState(), ecology: window.__ecology?.state() ?? null, atmosphere: window.__ecoAtmosphere?.drawn() ?? null }
     }
     if (version === 'live' && st.col != null) return stageColony(st)
     if (version === 'live') return stageLive(st)
@@ -2863,6 +3038,27 @@ export function installAnatomy(version = '1') {
           k11: cam(dir(0.8, 0.6), 3.8, -0.3, 0.25),
         }
       })(),
+      // (107) The atmosphere: at a visitor's height beyond colony 9, looking level toward the light's side (the sky's
+      // glow), the colony before it and the horizon across the middle of the frame.
+      ...(() => {
+        const l9 = (window.__lives ?? []).find((l) => l.colony.index === 9)
+        if (!l9) return {}
+        const c = l9.colony
+        const u = [0.74, 0.68]
+        const p = [c.x + u[0] * (c.radius + 3.2), 0, c.z + u[1] * (c.radius + 3.2)]
+        p[1] = l9.groundAt(p[0], p[2]) + 1.7
+        return { Atmo: { p, at: [c.x - u[0] * 16, p[1] + 0.9, c.z - u[1] * 16] } }
+      })(),
+      // (107) A recorded episode's tissue: from beside it, low (Rec) and raised (RecHigh).
+      ...(() => {
+        const G = pre.R107
+        if (!G) return {}
+        const [cx, cy, cz] = G.c
+        const px = -G.dir[1]
+        const pz = G.dir[0]
+        const D = 0.9 * G.diag + 1.6
+        return { Rec: { p: [cx + px * D - G.dir[0] * 0.8, cy + 1.1, cz + pz * D - G.dir[1] * 0.8], at: [cx, cy + 0.25, cz] }, RecHigh: { p: [cx + px * D * 0.8 - G.dir[0] * 1.4, cy + 2.6, cz + pz * D * 0.8 - G.dir[1] * 1.4], at: [cx, cy, cz] } }
+      })(),
       // (106) Every colony from beyond its edge, raised (C<k>); each live tissue's view (T<k>), from beside the line
       // from its colony to it, raised a little.
       ...Object.fromEntries(
@@ -2941,7 +3137,7 @@ export function installAnatomy(version = '1') {
   // (104) On the route, the living body keeps itself current as the world runs: re-staged once a second, re-solved only
   // when C2's quantities have moved.
   if (version === 'world') {
-    window.__anatomy.world = { state: worldState, tint: (on = true) => ((W106.tint = !!on), worldTick(), worldState()), on: (on = true) => (W106.on = !!on), stats: () => ({ ...W106 }) }
+    window.__anatomy.world = { state: worldState, tint: (on = true) => ((W106.tint = !!on), worldTick(), worldState()), on: (on = true) => (W106.on = !!on), mode: (m) => stage({ live: true, mode: m }), stats: () => ({ ...W106 }) }
     setInterval(() => {
       try {
         worldTick()

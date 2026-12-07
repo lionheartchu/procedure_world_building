@@ -43,7 +43,7 @@ if (outPath) fs.writeFileSync(outPath, JSON.stringify(out))
 // A summary: each world condition's share of time (weight > 0.3) after arrival, and each colony's time in each state.
 const after = rows.filter((r) => !r.arrival)
 const share = (k) => (after.filter((r) => r.w[k] > 0.3).length / Math.max(1, after.length)).toFixed(2)
-console.log(`${d.TAG}: ${end} min; after arrival, time with weight > 0.3: emergence ${share('emergence')}, flourishing ${share('flourishing')}, decline ${share('decline')}, quiet ${share('quiet')}; max ${['emergence', 'flourishing', 'decline', 'quiet'].map((k) => k + ' ' + Math.max(...after.map((r) => r.w[k])).toFixed(2)).join(', ')}`)
+console.log(`${d.TAG}: ${end} min; after arrival, time with weight > 0.3: emergence ${share('emergence')}, flourishing ${share('flourishing')}, afterglow ${share('afterglow')}, decline ${share('decline')}, quiet ${share('quiet')}; max ${['emergence', 'flourishing', 'afterglow', 'decline', 'quiet'].map((k) => k + ' ' + Math.max(...after.map((r) => r.w[k])).toFixed(2)).join(', ')}`)
 for (let k = 0; k < n; k++) {
   const counts = {}
   for (const r of after) counts[COLONY_STATES[r.c[k]]] = (counts[COLONY_STATES[r.c[k]]] ?? 0) + 1
