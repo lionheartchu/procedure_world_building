@@ -1788,7 +1788,27 @@ Performance, reproducibility and simulation integrity are considered throughout.
     - **Checks:** ahab9 and Explore unchanged; live drawing at arrival is Neutral; lint and build pass.
     - **Next:** your design review; if accepted, the final visual freeze (below), then public documentation and
       submission cleanup.
-  - [ ] **Final visual freeze** *(recommended by Study 107D, 2026-12-07; awaiting design review).* The four
+  - *2026-12-07: C06, Study 107E, Flourishing optical polish (doc 107E). Checkpointed as an exploratory optical
+    prototype, not visually approved: its movement, asynchrony and environmental resonance directionally approved; its
+    material too pink and plastic (a coating), refined in Study 107F.*
+    - **Flourishing as light moving through living matter:**
+      - pearlescent colour (lavender, rose-pearl, a little champagne, silver) separating with the viewing angle and
+        the films' flowing thickness, as a coloured filter rather than added light;
+      - regions of iridescence that develop, travel and dissipate (9 s and 12.3 s intervals, each body on its own
+        phase);
+      - pearlescent patches in the water and wet ground.
+    - **Candidates:** restrained, expressive, bold. **Bold selected:** at the record's real strength (0.55 with
+      Emergence 0.77) it reads clearly, without white patches or neon.
+    - **Mapping:** the shaders read strength^0.75 (a visual mapping only; the observer and `ecoDrawn` unchanged).
+    - **Fixed on the way:** white patches from added light against bright skies (crown pixels above 245: 12,691 → 2,648;
+      Emergence alone 1,182); per-pixel speckle from hashing an interpolated phase.
+    - **Evidence:** the three candidates; optics 0 / 0.55 / 1.0 and the recorded 15:17 combination; a 22 s real-time
+      visitor video at the recorded strength (previews).
+    - **Checks:** the approved identities, Explore and ahab9 unchanged; living films still answer more than remains;
+      lint and build pass.
+    - **Next:** your design review; then the final visual freeze, and public documentation.
+  - [ ] **Final visual freeze** *(recommended by Study 107D, 2026-12-07; the identities approved; awaiting approval of
+    Study 107E's Flourishing).* The four
     atmospheric identities, Flourishing's optics and the live mapping, with Study 107's tissue as the default. It would
     end atmospheric and material development for this semester.
 - [ ] **C07 — Long-term spatial evolution.** Continues C02 (doc 75): the Habitat's spatial character over many

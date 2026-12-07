@@ -271,7 +271,8 @@ refined in three passes:
 - **107D** (checkpointed; its identities and architecture approved) settles the architecture: four atmospheric
   identities (Neutral, Emergence, Afterglow, Quiet), with Flourishing drawn as the optical richness of living material
   rather than a palette.
-- **107E** (awaiting design review) gives Flourishing its final optical polish.
+- **107E** (checkpointed as an exploratory prototype) gave Flourishing its movement and environmental resonance;
+  **107F** (awaiting design review) refines its material toward transparent living tissue.
 - **References:** Emergence and Quiet were rebuilt from AI-generated (Gemini) design references, used only as
   references; every colour is a shader parameter.
 

@@ -45,6 +45,11 @@ export const WORLD_ZONE = {
   // and the water's highlights); y Emergence, crisper, cooler highlights on the films; z Quiet, the films' own light kept
   // in the dark (a moonlit rim); w unused. All zero (the default) changes nothing anywhere.
   uWZe: { value: new THREE.Vector4(0, 0, 0, 0) },
+  // (107E) Flourishing's expression, with uWZe.x: x its colour (the films' pearl iridescence), y its movement (regions of
+  // iridescence travelling through the films), z its resonance in the water and wet ground, w the champagne in its
+  // pearl; and uWZn: x the movement's interval (s), y a region's breadth (m). Nothing is drawn while uWZe.x is zero.
+  uWZp: { value: new THREE.Vector4(0, 0, 0, 0) },
+  uWZn: { value: new THREE.Vector4(10, 0.5, 0, 0) },
 }
 
 if (typeof window !== 'undefined') window.__worldZone = WORLD_ZONE
@@ -86,6 +91,18 @@ export const WZ_GLSL = /* glsl */ `
   uniform vec4 uWZq;
   uniform vec4 uWZd;
   uniform vec4 uWZe;
+  uniform vec4 uWZp;
+  uniform vec4 uWZn;
+  // (107E) Flourishing's pearl (lavender, rose-pearl, a little champagne, silver) at a phase, at unit luminance.
+  vec3 wzPearl(float ph, float champ) {
+    ph = fract(ph);
+    vec3 c0 = vec3(0.74, 0.62, 1.00);
+    vec3 c1 = vec3(1.00, 0.66, 0.82);
+    vec3 c2 = mix(c1, vec3(1.00, 0.88, 0.66), champ);
+    vec3 c3 = vec3(0.70, 0.86, 1.00);
+    vec3 c = ph < 0.3 ? mix(c0, c1, ph / 0.3) : ph < 0.45 ? mix(c1, c2, (ph - 0.3) / 0.15) : ph < 0.7 ? mix(c2, c3, (ph - 0.45) / 0.25) : mix(c3, c0, (ph - 0.7) / 0.3);
+    return c / dot(c, vec3(0.299, 0.587, 0.114));
+  }
   float wzHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float wzNoise(vec2 p) {
     vec2 i = floor(p), f = fract(p);

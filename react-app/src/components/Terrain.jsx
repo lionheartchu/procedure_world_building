@@ -639,6 +639,14 @@ function createTerrainMaterial({ far = false } = {}) {
           lit = mix(lit, lit * vec3(0.97, 0.95, 1.06), clamp(damp + bed, 0.0, 1.0));
           float graze = pow(1.0 - clamp(dot(ns, viewDir), 0.0, 1.0), 4.0) * smoothstep(0.95, 0.995, ns.y);
           emit += uWetSky * graze * sheen * uWet.z;
+          // (107E) Flourishing's resonance in the wet ground (uWZe.x, the ecological atmosphere only): its sheen takes a
+          // pearl's colours in soft drifting patches, and the damp ground holds a little of them.
+          if (uWZe.x > 0.0) {
+            float pfG = valueNoise(vWorldPos.xz * 0.18 + vec2(uTime * 0.012, -uTime * 0.009));
+            float rG = pow(uWZe.x, 0.75) * uWZp.z * smoothstep(0.3, 0.7, pfG);
+            vec3 pg = wzPearl(pfG * 1.7 + 0.004 * uTime, uWZp.w);
+            emit += pg * dot(uWetSky, vec3(0.299, 0.587, 0.114)) * (graze * sheen * uWet.z * 1.2 + damp * 0.03) * rG;
+          }
           // Ground the water never reaches is dry: a shade warmer, toward pearl.
           float dry = (1.0 - damp) * smoothstep(uWet.x, uWet.x * 4.0, aboveW);
           lit = mix(lit, lit * uDryTint, dry);
@@ -995,10 +1003,17 @@ function createWaterMaterial({ far = false, cue = null, exact = false, clear = f
         // a sharper, brighter glint, the light below a little fuller, and at grazing angles a pearl in the sky it
         // reflects (rose-pearl to silver, drifting slowly).
         if (uWZe.x > 0.0) {
+          float kW = pow(uWZe.x, 0.75);
           vec3 pearlW = mix(vec3(1.0, 0.86, 0.92), vec3(0.88, 0.91, 1.0), 0.5 + 0.5 * sin(p.x * 0.6 + p.y * 0.45 + uTime * 0.1));
-          col += pearlW * (pow(max(dot(nrm, halfDir), 0.0), 260.0) * 0.9 + pow(max(dot(nrm, halfDir), 0.0), 30.0) * 0.06) * uWZe.x;
-          col += uGlint * light * 0.1 * uWZe.x;
-          col = mix(col, col * mix(vec3(1.0), pearlW, 0.5) * 1.06, uWZe.x * fres);
+          col += pearlW * (pow(max(dot(nrm, halfDir), 0.0), 260.0) * 0.6 + pow(max(dot(nrm, halfDir), 0.0), 30.0) * 0.04) * kW;
+          col += uGlint * light * 0.1 * kW;
+          // (107E) Its resonance: soft pearlescent reflections drifting over the water at the colonies' scale (a few
+          // metres), in the sky it reflects; patches, never one tint over all of it.
+          float pfW = valueNoise(p * 0.18 + vec2(uTime * 0.012, -uTime * 0.009)) * 0.65 + valueNoise(p * 0.41 + vec2(-uTime * 0.018, uTime * 0.011)) * 0.35;
+          float rW = kW * uWZp.z * smoothstep(0.35, 0.72, pfW);
+          vec3 pw = wzPearl(pfW * 1.7 + 0.25 * fres + 0.004 * uTime, uWZp.w);
+          col = mix(col, pw * dot(col, vec3(0.299, 0.587, 0.114)) * 1.08, clamp(rW * (0.3 + 0.6 * fres), 0.0, 0.9));
+          col += pw * rW * 0.035 * (0.4 + fres);
         }
 
         // A veil over the ground rather than a sheet hiding it: even the
@@ -1199,7 +1214,13 @@ function createStreamWaterMaterial() {
         float glint = pow(max(dot(nrm, normalize(uLightDir + viewDir)), 0.0), 80.0);
         col += uHorizon * sheen * 0.35 + uGlint * glint * 0.25;
         // (107D) Flourishing (uWZe.x, the ecological atmosphere only): its bands of light and its glint fuller.
-        if (uWZe.x > 0.0) col += (uHorizon * sheen * 0.15 + vec3(0.96, 0.9, 1.0) * pow(max(dot(nrm, normalize(uLightDir + viewDir)), 0.0), 220.0) * 0.6) * uWZe.x;
+        if (uWZe.x > 0.0) {
+          float kS = pow(uWZe.x, 0.75);
+          col += (uHorizon * sheen * 0.15 + vec3(0.96, 0.9, 1.0) * pow(max(dot(nrm, normalize(uLightDir + viewDir)), 0.0), 220.0) * 0.4) * kS;
+          // (107E) Its bands of light take a pearl's colours, drifting downstream.
+          vec3 ps = wzPearl(0.4 * a + 0.3 * b + 0.003 * uTime, uWZp.w);
+          col = mix(col, ps * dot(col, vec3(0.299, 0.587, 0.114)), clamp(kS * uWZp.z * sheen * 0.6, 0.0, 0.8));
+        }
 
         // Depth here (from the vertex), so it thins toward its shore rather
         // than ending at a line, and vanishes where it would hang over a

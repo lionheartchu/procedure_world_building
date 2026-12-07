@@ -561,9 +561,19 @@ Object.assign(ECO_ATMOSPHERES, {
   AG: { ...ECO_CANDIDATES.AG2, label: 'Afterglow' },
   EM: { ...ECO_CANDIDATES.EM4, label: 'Emergence' },
   QU: { ...ECO_CANDIDATES.QU4, label: 'Quiet' },
-  // (No palette: `rich`, its weight drawn as uWZe.x. Study 107C's palette stays a candidate, FL1.)
-  FL: { label: 'Flourishing', rich: 1 },
 })
+// (107E, docs/107E) Flourishing's expression: no palette (`rich`, its weight drawn as uWZe.x), and how strongly it shows
+// in colour (the films' pearl iridescence), movement (regions of iridescence travelling through living films, every
+// `interval` s, `breadth` m wide) and environment (pearlescent patches in the water and wet ground); `champagne` the warm
+// part of its pearl. Three strengths for review, staged by key; FL is the selected one. (Study 107C's palette stays a
+// candidate, FL1.)
+Object.assign(ECO_CANDIDATES, {
+  FLr: { label: 'Flourishing, restrained', rich: 1, expr: { colour: 0.65, movement: 0.6, environment: 0.45, champagne: 0.35, interval: 10, breadth: 0.45 } },
+  FLe: { label: 'Flourishing, expressive', rich: 1, expr: { colour: 1.0, movement: 1.0, environment: 0.8, champagne: 0.5, interval: 10, breadth: 0.55 } },
+  FLb: { label: 'Flourishing, bold', rich: 1, expr: { colour: 1.5, movement: 1.6, environment: 1.3, champagne: 0.65, interval: 9, breadth: 0.7 } },
+})
+// (Bold selected: at the record's real strength, 0.55 with Emergence 0.77, it reads as expressive; colour, not added light.)
+ECO_ATMOSPHERES.FL = { ...ECO_CANDIDATES.FLb, label: 'Flourishing' }
 const ECO_PRESET = (k) => ECO_ATMOSPHERES[k] ?? ECO_CANDIDATES[k]
 
 /**
@@ -607,6 +617,14 @@ export function applyEcoAtmosphere(scene, gl, weights = {}) {
   // Quiet's kept rims.
   const rich = Object.entries(weights).reduce((s, [k, w]) => s + (ECO_PRESET(k)?.rich ?? 0) * Math.max(0, w), 0)
   WORLD_ZONE.uWZe.value.set(Math.min(1, rich), W.reduce((s, [A, w]) => s + (A.crisp ?? 0) * w, 0), W.reduce((s, [A, w]) => s + (A.rim ?? 0) * w, 0), 0)
+  // (107E) Flourishing's expression: of whichever of its presets is drawn (their average by weight, if several).
+  const ex = Object.entries(weights).filter(([k, w]) => ECO_PRESET(k)?.expr && w > 1e-4)
+  const ew = ex.reduce((s, [, w]) => s + w, 0)
+  if (ew > 0) {
+    const avg = (f) => ex.reduce((s, [k, w]) => s + ECO_PRESET(k).expr[f] * w, 0) / ew
+    WORLD_ZONE.uWZp.value.set(avg('colour'), avg('movement'), avg('environment'), avg('champagne'))
+    WORLD_ZONE.uWZn.value.set(avg('interval'), avg('breadth'), 0, 0)
+  }
   if (!SCENE_ORIGINAL.saved && scene) {
     SCENE_ORIGINAL.saved = true
     SCENE_ORIGINAL.background = scene.background?.isColor ? scene.background.clone() : null

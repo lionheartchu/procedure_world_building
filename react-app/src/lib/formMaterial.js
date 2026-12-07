@@ -2323,36 +2323,62 @@ const FILM_FRAGMENT = /* glsl */ `
       // of the normal showed the mesh's rows as fine bright striations.)
       float pathE = smoothstep(0.15, 0.85, fres);
       float nhE = max(dot(n, normalize(uLightDir + v)), 0.0);
-      // Flourishing: a living film more optically alive; an ended contour's remains only faintly (uEcoLive).
+      // Flourishing (107E): light moving through living matter, its strength in colour (uWZp.x) and movement (uWZp.y); a
+      // living film fully, a dormant one partly, an ended contour's remains only faintly (uEcoLive).
       float rkE = clamp(uWZe.x * uEcoLive, 0.0, 1.0) * presence;
       if (rkE > 0.0) {
-        // (A slow field over the film, continuous in space and time, so what it carries flows rather than sits.)
+        // (Read on a gentle curve, so the world's real readings, 0.55 at most, carry it: a visual mapping only.)
+        float kE = pow(rkE, 0.75);
+        // (Each body its own phase, so bodies answer asynchronously. A smooth function of its phase, not a hash: a hash
+        // of an interpolated value flips between neighbouring pixels and speckled the films.)
+        float seedE = fract(vPhase * 2.9 + 0.37);
+        // (A slow field over the film, continuous in space and time: what it carries flows rather than sits.)
         float flE = sin(dot(vWorld, vec3(1.7, 0.9, 1.3)) + 2.3 * vUv.y - 0.23 * uTime) + 0.6 * sin(dot(vWorld, vec3(-1.1, 2.1, 0.7)) * 1.4 + 3.1 * vUv.x + 0.17 * uTime);
-        // Its iridescence: a pearl's colours (lavender, rose-pearl, silver), turning with the angle it is seen at and
-        // drifting with the field, at the film's own brightness; most at grazing angles.
-        float phE = fract(0.6 * (1.0 - facing) + 0.12 * flE + 0.3 * vUv.y - 0.01 * uTime);
-        vec3 pAE = vec3(0.80, 0.70, 1.00);
-        vec3 pBE = vec3(1.00, 0.74, 0.86);
-        vec3 pCE = vec3(0.78, 0.88, 1.00);
-        vec3 pcE = phE < 0.333 ? mix(pAE, pBE, phE / 0.333) : phE < 0.667 ? mix(pBE, pCE, (phE - 0.333) / 0.334) : mix(pCE, pAE, (phE - 0.667) / 0.333);
-        pcE /= dot(pcE, W3e);
-        float irE = rkE * (0.28 + 0.6 * fres);
+        // Living movement: broad regions of iridescence that develop, travel up the film along its own length (arc
+        // length, vUv.y) and dissipate. Two at a time on different intervals (uWZn.x and 1.37 times it), each starting
+        // somewhere new, so never a repeating pulse; spaced 2.2 m apart along a long film; uneven across it.
+        float regE = 0.0;
+        for (int k = 0; k < 2; k++) {
+          float fk = float(k);
+          float TE = uTime / (uWZn.x * (1.0 + 0.37 * fk)) + seedE * 5.3 + 0.43 * fk;
+          float cycE = fract(TE);
+          // (Where each cycle starts: a golden-ratio sequence over the cycles, smooth in the body's phase; no hash, which
+          // amplified the phase's interpolation error into per-pixel speckle.)
+          float hidE = fract(0.618034 * floor(TE) + 1.7 * seedE + 0.31 * fk);
+          float yyE = vUv.y / 2.2 - cycE - hidE;
+          float dyE = (fract(yyE + 0.5) - 0.5) * 2.2 / max(uWZn.y, 0.05);
+          float acrossE = 0.5 + 0.5 * sin(vUv.x * 2.4 + hidE * 6.2832 + 0.6 * flE);
+          regE = max(regE, pow(sin(3.14159 * cycE), 1.5) * exp(-dyE * dyE) * (0.35 + 0.65 * acrossE));
+        }
+        // Pearlescent colour: a pearl's colours turning with the angle it is seen at and with the film's flowing
+        // thickness, so they separate across its curves and folds and differ in each layer seen through it; deeper in
+        // chroma as it strengthens, and carried further where a region passes. At the film's own brightness: a coloured
+        // filter over what lies behind it, never added white (against a bright sky added light only whitened).
+        float phE = 0.95 * (1.0 - facing) + 0.16 * flE + 0.25 * vUv.y + seedE + 0.35 * regE - 0.015 * uTime;
+        vec3 pcE = wzPearl(phE, uWZp.w);
+        pcE = max(mix(vec3(1.0), pcE, 1.0 + 0.6 * kE * uWZp.x), 0.0);
+        pcE /= max(dot(pcE, W3e), 1e-3);
+        float irE = clamp(kE * uWZp.x * (0.22 + 0.5 * fres) + kE * uWZp.y * 0.55 * regE, 0.0, 0.95);
         lit = mix(lit, pcE * dot(lit, W3e), irE);
-        layered = mix(layered, pcE * dot(layered, W3e), irE * 0.8);
-        // A broad pearlescent sheen travelling slowly up its length (its arc length, vUv.y), uneven across it and held to
-        // where it curves or turns from the eye: light moving through it, never a ruled line.
-        float wvE = 0.8 * vUv.y - 0.045 * uTime + 0.3 * flE + 0.5 * sin(2.6 * vUv.x + 0.4 * vWorld.x - 0.3 * vWorld.z);
-        float swE = 0.5 + 0.5 * sin(6.2832 * wvE);
-        float travelE = swE * swE * swE;
-        float shapeE = 0.3 + 0.7 * pathE;
-        emit += pcE * dot(uBright, W3e) * travelE * shapeE * rkE * 0.26;
-        layered += pcE * travelE * shapeE * rkE * 0.055;
-        // Its folds and thin faces further apart in light: fuller along its long paths, clearer face-on.
-        lit *= 1.0 + rkE * (0.26 * pathE - 0.08);
-        layered *= 1.0 + rkE * (0.34 * pathE - 0.1);
-        alpha *= 1.0 + rkE * (0.1 * pathE - 0.04);
-        // Its highlights fuller, the light's own in a pearl's colours (rose-pearl to lavender), never a white glare.
-        emit += mix(pBE, pAE, 0.5 + 0.5 * sin(0.7 * flE)) * (pow(nhE, 40.0) * 0.18 + pow(nhE, 9.0) * 0.04) * rkE;
+        layered = mix(layered, pcE * dot(layered, W3e), irE * 0.85);
+        // Within a region the film's own light takes its colour and fills a little, and the film is a little denser,
+        // so more of its colour lies over what is behind it: light inside the matter, not on it.
+        float inE = kE * uWZp.y * regE;
+        emit = mix(emit, pcE * dot(emit, W3e) * 1.12, clamp(inE, 0.0, 1.0)) + pcE * 0.04 * inE;
+        layered += pcE * inE * 0.012;
+        alpha *= 1.0 + 0.18 * inE;
+        // Its folds and thin faces a little further apart in light.
+        lit *= 1.0 + kE * uWZp.x * (0.12 * pathE - 0.05);
+        layered *= 1.0 + kE * uWZp.x * (0.16 * pathE - 0.06);
+        // Its highlights small and coloured (rose-pearl to lavender), never white.
+        emit += wzPearl(0.15 + 0.1 * sin(0.7 * flE), uWZp.w) * pow(nhE, 40.0) * 0.06 * kE;
+        // Held below white: above a knee its light is drawn in softly, its hue kept (also where films cross).
+        float lE = dot(lit + 0.8 * emit, W3e);
+        if (lE > 0.6) {
+          float sE = (0.6 + (lE - 0.6) / (1.0 + 4.0 * (lE - 0.6))) / lE;
+          lit *= sE;
+          emit *= sE;
+        }
       }
       // Emergence: crisper, cooler highlights, its edges clean: a young, crystalline film.
       float ekE = uWZe.y * presence;
