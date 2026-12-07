@@ -1807,8 +1807,25 @@ Performance, reproducibility and simulation integrity are considered throughout.
     - **Checks:** the approved identities, Explore and ahab9 unchanged; living films still answer more than remains;
       lint and build pass.
     - **Next:** your design review; then the final visual freeze, and public documentation.
+  - *2026-12-07: C06, Study 107F, Flourishing material refinement (doc 107F). Checkpointed as a REJECTED exploratory
+    study: it overcorrected 107E into a nearly colourless material. Study 107G returns to 107E and adjusts its colour
+    only.*
+    - **Material:** mother-of-pearl, nearly colourless. Silver-pearl, ice-periwinkle and pale lavender; rose and
+      champagne faint accents only; colour at folds, curves and grazing angles; face-on the film keeps its colour and
+      transparency.
+    - **Activity:** optical events (swells) travel through the tissue. They clear and brighten it, its edge light comes
+      to them, and their flanks bend light like a lens. Up to four run at once, more as the reading rises, each body
+      asynchronous; 107E's motion kept.
+    - **Environment:** water and wet-ground patches kept, now silver, ice and lavender.
+    - **At the recorded strength** (Emergence 0.77 + optics 0.55): the pink coating is gone. Activity is visible in
+      motion, more than 107E's (mean frame change 0.67 against 0.51; Emergence alone 0.21).
+    - **Fixed on the way:** a line across the film where wrapped Gaussian events met (now a compact bump).
+    - **Evidence:** Neutral, 107E and 107F at the recorded strength; recorded and full strength from two viewpoints; a
+      22 s real-time visitor video (previews).
+    - **Checks:** the approved identities, Explore and ahab9 unchanged; lint and build pass.
+    - **Next:** your design review; then the final visual freeze, and public documentation.
   - [ ] **Final visual freeze** *(recommended by Study 107D, 2026-12-07; the identities approved; awaiting approval of
-    Study 107E's Flourishing).* The four
+    Study 107F's Flourishing material).* The four
     atmospheric identities, Flourishing's optics and the live mapping, with Study 107's tissue as the default. It would
     end atmospheric and material development for this semester.
 - [ ] **C07 — Long-term spatial evolution.** Continues C02 (doc 75): the Habitat's spatial character over many

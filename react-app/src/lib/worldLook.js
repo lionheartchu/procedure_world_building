@@ -572,8 +572,13 @@ Object.assign(ECO_CANDIDATES, {
   FLe: { label: 'Flourishing, expressive', rich: 1, expr: { colour: 1.0, movement: 1.0, environment: 0.8, champagne: 0.5, interval: 10, breadth: 0.55 } },
   FLb: { label: 'Flourishing, bold', rich: 1, expr: { colour: 1.5, movement: 1.6, environment: 1.3, champagne: 0.65, interval: 9, breadth: 0.7 } },
 })
-// (Bold selected: at the record's real strength, 0.55 with Emergence 0.77, it reads as expressive; colour, not added light.)
-ECO_ATMOSPHERES.FL = { ...ECO_CANDIDATES.FLb, label: 'Flourishing' }
+// (107F, docs/107F) The material refined toward transparent living tissue: mother-of-pearl's nearly colourless pearl
+// at folds and grazing angles (rose and champagne only faint accents), and many optical events travelling through the
+// films as a flourishing world's activity. 107E's three strengths stay stageable, now drawn in this material.
+Object.assign(ECO_CANDIDATES, {
+  FLf: { label: 'Flourishing, tissue (107F)', rich: 1, expr: { colour: 1.0, movement: 2.0, environment: 1.0, champagne: 0.25, interval: 9, breadth: 0.7 } },
+})
+ECO_ATMOSPHERES.FL = { ...ECO_CANDIDATES.FLf, label: 'Flourishing' }
 const ECO_PRESET = (k) => ECO_ATMOSPHERES[k] ?? ECO_CANDIDATES[k]
 
 /**
