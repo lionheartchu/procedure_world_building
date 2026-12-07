@@ -121,7 +121,7 @@ let c1 = null
 let c2 = null
 const { DORMANCY } = await import(SRC + '/lib/lifecycle.js')
 // (`mode` 'cheapest', Study 97: the place needing the least matter to complete a newborn's share.)
-const place = (l, mode = 'ratio') => {
+const place = (l, mode = 'ratio', near = null) => {
     const R = l.renew
     const site = l.sites[0]
     const c = site.colony
@@ -133,6 +133,8 @@ const place = (l, mode = 'ratio') => {
       for (let x = c.x - reach; x <= c.x + reach + 1e-9; x += 0.3) {
         const rc = Math.hypot(x - c.x, z - c.z)
         if (rc > reach) continue
+        // (106) A companion's place: within a ring around its founder.
+        if (near && !(Math.hypot(x - near.x, z - near.z) >= near.min && Math.hypot(x - near.x, z - near.z) <= near.max)) continue
         if (l.sites.length > 1 && l.sites.some((o) => o !== site && Math.hypot(x - o.colony.x, z - o.colony.z) < rc)) continue
         const [u, v] = world.toUV(x, z)
         if (u < 0.02 || u > 0.98 || v < 0.02 || v > 0.98) continue

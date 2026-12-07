@@ -3,7 +3,7 @@ import { spaceColonize, foragingVeil, buddingChainField } from './tissueMorph'
 import { surfaceNets as isoNets } from './isosurface'
 import { chamber, ellipsoid, opening, openingsField } from './morphologyCellular'
 import { createSheet, pin, solveSheet, smoothSheet, refineSheet, sheetNormals } from './sheetSolver'
-import { recordCells, cellPoints, forage, anastomose, growBody, growVelum, lifeOf, LIFE, applyEco, ECO, ORGS, sdPolyOf } from './foragingBody'
+import { recordCells, cellPoints, forage, anastomose, growBody, growVelum, lifeOf, LIFE, applyEco, ECO, ORGS, sdPolyOf, roleOf } from './foragingBody'
 import { GATHERING_RECORDS } from './gatheringRecords'
 
 // (101) Direction A, the outgrowth: a region of the arch's own surface re-grown by the Habitat's sheet solver (Study 28K).
@@ -180,6 +180,12 @@ export const LIBRARY = {
 }
 
 export function installAnatomy(version = '1') {
+  // (106) The world's lifecycles: the Habitat's own (`window.__habitat.lifecycles`), unless a capture script set its own
+  // list; without this, an ordinary visit had none and the live tissue never formed.
+  if (!Object.getOwnPropertyDescriptor(window, '__lives')?.get) {
+    let own = window.__lives
+    Object.defineProperty(window, '__lives', { configurable: true, get: () => own ?? window.__habitat?.lifecycles, set: (v) => (own = v) })
+  }
   let pre = null
   let meshes = []
   const diag = { iso: false, saved: null }
@@ -2539,7 +2545,11 @@ export function installAnatomy(version = '1') {
     let top = 0
     if (S.net) {
       state = applyEco(S.net, ECO, drv)
-      const B = growBody(S.net, ORGS.lobedEco, { ground })
+      // (106, the blade: the body's constants varied, `org`: 'nolift' its ribs and ring not lifted; 'lowgrow' its ribs
+      // lengthened 1.15 rather than 1.4.)
+      const base = ORGS.lobedEco
+      const org = st.org === 'nolift' ? { ...base, skel: { ...base.skel, lift: () => 0 } } : st.org === 'lowgrow' ? { ...base, skel: { ...base.skel, grow: (nd) => 1 + (base.skel.grow(nd) - 1) * (nd.inRing && roleOf(nd) !== 'ring' && !nd.internal ? 0.375 : 1) } } : base
+      const B = growBody(S.net, org, { ground })
       top = B.top
       const geo = lifeGeo({ samples: [{ L: 0, x: B.fine.x, s: B.s, tube: B.tube, vein: B.vein }, { L: 1, x: B.fine.x, s: B.s, tube: B.tube, vein: B.vein }], fu: B.fu, fv: B.fv, tri: B.fine.tri, net: S.net }, 0, { densCanal: 0.2 })
       if (geo) {
@@ -2566,7 +2576,163 @@ export function installAnatomy(version = '1') {
     return { box: S.net?.box?.map((v) => +v.toFixed(2)), rootY: +S.root[1].toFixed(2), members: S.net?.ring?.members?.length ?? 0, closed: S.net?.ring?.closed ?? null, col: k, minute: st.minute, recorded: { cumIn: +rec.cumIn.toFixed(4), held: +rec.held.toFixed(4), cumOut: +rec.cumOut.toFixed(4) }, gathered: +drv.gathered.toFixed(2), full: +drv.full.toFixed(2), given: +drv.given.toFixed(2), points: S.pts.length, nodes: S.net?.nodes.length ?? 0, ring: !!S.net?.ring, Ldev: state ? +state.Ldev.toFixed(2) : null, top: +top.toFixed(2) }
   }
 
+  // (106) The gathering tissue across the world, live (`?eco=1`): every colony's own C2 tissue, episode by episode. An
+  // episode (C2's: from an empty store's first intake until it is empty again) grows its own network toward the matter
+  // lying where it gathers when it begins (its band beyond the colony's ground; the ground itself too while the colony
+  // stands empty), from the colony's edge facing that matter (representational, as Study 105's). Its drivers are that
+  // episode's: its intake over the matter there at its start (development), its store (fullness), its giving over its
+  // intake (dissolution), the residue left at each place it grew toward (its lobes). A colony with almost nothing to
+  // gather has a small tissue or none. A colony is re-solved only when its drivers have moved, and at most one a second
+  // (the one that has moved most), so the page never solves every colony at once.
+  const T106 = new Map()
+  const W106 = { tint: false, solves: 0, ms: 0, on: true }
+  const lyingAt = (lives, cell) => lives.reduce((m, l) => m + Math.max(0, l.residual[cell]), 0)
+  function worldEpisode(l, lives) {
+    const k = l.colony.index
+    const S = l.c2
+    const ep = S?.ep
+    if (!ep) return T106.get(k) ?? null
+    const old = T106.get(k)
+    if (old && old.ep === ep.n) return old
+    const cs = window.__c2?.cellsOf?.(k)
+    if (!cs) return null
+    const land = lives[0]
+    const C = l.colony
+    const all = (S.ownNow ? cs.band.concat(cs.ground) : cs.band).map((b) => ({ x: b.x, z: b.z, cell: b.cell, m0: lyingAt(lives, b.cell) })).filter((c) => c.m0 >= 2e-4)
+    const epIn = S.in - ep.in0
+    const M0 = all.reduce((m, c) => m + c.m0, 0) + epIn
+    const T = { ep: ep.n, k, M0, own: S.ownNow, net: null, mesh: null, last: null, warm: null, B: null }
+    if (old?.mesh) {
+      old.mesh.removeFromParent()
+      old.mesh.geometry.dispose()
+      meshes = meshes.filter((m) => m !== old.mesh)
+    }
+    T106.set(k, T)
+    if (all.length === 0 || M0 < 0.004) return T
+    // (At most 90 places, chosen by their matter: a whole ground's thin spread would make a thicket.)
+    let cells = all
+    if (all.length > 90) {
+      let rs = 11 + ep.n
+      const rnd = () => ((rs = (rs * 16807) % 2147483647) / 2147483647)
+      cells = all.map((c) => ({ c, key: Math.pow(rnd(), 1 / Math.pow(c.m0, 0.7)) })).sort((a, b) => b.key - a.key).slice(0, 90).map((e) => e.c)
+    }
+    let gx = 0
+    let gz = 0
+    for (const c of cells) {
+      gx += c.x * c.m0
+      gz += c.z * c.m0
+    }
+    const W = cells.reduce((m, c) => m + c.m0, 0)
+    gx /= W
+    gz /= W
+    let dx = gx - C.x
+    let dz = gz - C.z
+    if (Math.hypot(dx, dz) < C.radius) {
+      const best = cells.reduce((b, c) => (c.m0 > b.m0 ? c : b))
+      dx = best.x - C.x
+      dz = best.z - C.z
+    }
+    const dl = Math.hypot(dx, dz) || 1
+    const root = [C.x + (dx / dl) * (C.radius + 0.3), 0, C.z + (dz / dl) * (C.radius + 0.3)]
+    root[1] = land.groundAt(root[0], root[2])
+    const pts = cells.map((c) => [c.x + 0.05 * Math.sin(c.cell), land.groundAt(c.x, c.z), c.z + 0.05 * Math.cos(c.cell), c.m0])
+    let rs2 = 7
+    const rng = () => ((rs2 = (rs2 * 16807) % 2147483647) / 2147483647)
+    T.net = forage(root, pts, { step: 0.08, influence: 8, kill: 0.2, steps: 160, rng })
+    if (T.net) anastomose(T.net, ORGS.lobedEco.ring)
+    T.cells = cells.map((c) => c.cell)
+    T.ref = cells.map((c) => c.m0)
+    T.dir = [dx / dl, dz / dl]
+    return T
+  }
+  function worldDrivers(T, l, lives) {
+    const S = l.c2
+    const ep = S.ep
+    const epIn = ep && ep.n === T.ep ? S.in - ep.in0 : 0
+    const epOut = ep && ep.n === T.ep ? S.out - ep.out0 : 0
+    return { gathered: Math.min(1.5, epIn / T.M0), full: Math.min(1, S.held / (0.5 * T.M0)), given: epIn > 1e-9 ? Math.min(1, epOut / epIn) : 0, avail: T.cells.map((c, i) => lyingAt(lives, c) / Math.max(1e-9, T.ref[i])) }
+  }
+  function worldTick() {
+    const lives = window.__lives
+    if (!W106.on || !lives?.[0]?.c2 || !window.__habitat?.scene) return null
+    const F = libFrame()
+    if (!F) return null
+    const land = lives[0]
+    const ground = (x, z) => land.groundAt(x, z)
+    let pick = null
+    for (const l of lives) {
+      const T = worldEpisode(l, lives)
+      if (!T?.net) continue
+      const drv = worldDrivers(T, l, lives)
+      const L = T.last
+      const move = !L ? 10 : Math.max(Math.abs(drv.gathered - L.gathered) / 0.01, Math.abs(drv.full - L.full) / 0.02, Math.abs(drv.given - L.given) / 0.01, ...drv.avail.map((a, i) => Math.abs(a - L.avail[i]) / 0.05))
+      if (move >= 1 && (!pick || move > pick.move)) pick = { T, drv, move }
+    }
+    if (pick) {
+      const t0 = performance.now()
+      const { T, drv } = pick
+      const state = applyEco(T.net, ECO, drv)
+      const B = growBody(T.net, ORGS.lobedEco, { ground, warm: T.warm })
+      T.warm = { skel: { x: B.skel, on: Float32Array.from(T.net.nodes, (n) => n.on ?? 1) }, x: B.sheetX }
+      T.last = { ...drv, avail: drv.avail.slice(), state }
+      T.B = B
+      const H = T.net.nodes[T.net.hub].p0
+      const [bx0, bz0] = T.net.box
+      const breath = { amp: 0.05, k: 1.2, full: T.net.full ?? 1, hub: [H[0], H[2]], x0: bx0 - 0.7, z0: bz0 - 0.7, fh: 0.13 / 5, ground, inBody: (mx, mz) => (T.net.ring ? (sdPolyOf(T.net, mx, mz) < 0 ? 1 : 0) : 0) }
+      const geo = lifeGeo({ samples: [{ L: 0, x: B.fine.x, s: B.s, tube: B.tube, vein: B.vein }, { L: 1, x: B.fine.x, s: B.s, tube: B.tube, vein: B.vein }], fu: B.fu, fv: B.fv, tri: B.fine.tri, net: T.net }, 0, { densCanal: 0.2, breath })
+      if (T.mesh) {
+        T.mesh.geometry.dispose()
+        if (geo) T.mesh.geometry = geo
+        else {
+          T.mesh.removeFromParent()
+          meshes = meshes.filter((m) => m !== T.mesh)
+          T.mesh = null
+        }
+      } else if (geo) {
+        T.mesh = new THREE.Mesh(geo, pre.src.material)
+        T.mesh.userData.anatomy = true
+        T.mesh.userData.colony = T.k
+        pre.src.parent.add(T.mesh)
+        meshes.push(T.mesh)
+      }
+      if (T.k === 9) {
+        const [x0, z0, x1, z1] = T.net.box
+        const tips = T.net.nodes.filter((n) => n.kids.length === 0 && !n.ring)
+        const tc = tips.reduce((acc, n) => [acc[0] + n.p0[0] / tips.length, acc[1] + n.p0[2] / tips.length], [0, 0])
+        pre.F102 = { centre: [(x0 + x1) / 2, ground((x0 + x1) / 2, (z0 + z1) / 2), (z0 + z1) / 2], span: Math.max(x1 - x0, z1 - z0), axis: Math.atan2(tc[1] - T.net.root[2], tc[0] - T.net.root[0]), root: T.net.root.slice() }
+      }
+      W106.solves++
+      W106.ms = performance.now() - t0
+    }
+    for (const T of T106.values()) if (T.mesh) T.mesh.material = diag.iso ? CLAY : W106.tint ? TINT : T.mesh.geometry.attributes.aBreath ? breathingFilm() : pre.src.material
+    return pick ? { solved: pick.T.k, ms: +W106.ms.toFixed(0) } : null
+  }
+  /** (106) Each colony's tissue now: its episode, its drivers, its size. */
+  function worldState() {
+    const lives = window.__lives ?? []
+    return lives.map((l) => {
+      const T = T106.get(l.colony.index)
+      const S = l.c2
+      return { colony: l.colony.index, held: +(S?.held ?? 0).toFixed(4), ep: S?.ep?.n ?? 0, own: !!S?.ownNow, founding: !!S?.founding, tissue: T?.net ? { M0: +T.M0.toFixed(3), points: T.cells.length, nodes: T.net.nodes.length, ring: !!T.net.ring, top: T.B ? +T.B.top.toFixed(2) : null, drawn: !!T.mesh, ...(T.last ? { gathered: +T.last.gathered.toFixed(2), full: +T.last.full.toFixed(2), given: +T.last.given.toFixed(2) } : {}) } : null }
+    })
+  }
+
   function stage(st = {}) {
+    if (version === 'world' && st.col != null) return stageColony(st)
+    if (version === 'world') {
+      if (st.tint != null) W106.tint = !!st.tint
+      if (st.on != null) W106.on = !!st.on
+      // (A staged atmosphere for review, `atmo`: a condition's key, or 'live' to give it back to the ecology.)
+      if (st.atmo !== undefined) window.__ecoAtmosphere?.stage(st.atmo === 'live' ? null : st.atmo, st.amount ?? 1)
+      // (A recording's frame, `quick`: at most one colony re-solved, as the route's own timer does.)
+      if (st.quick) {
+        worldTick()
+        return { quick: true }
+      }
+      // (Asked explicitly: every colony that has moved is solved now, not one a second.)
+      for (let k = 0; k < 14 && worldTick(); k++);
+      return { colonies: worldState(), ecology: window.__ecology?.state() ?? null, atmosphere: window.__ecoAtmosphere?.drawn() ?? null }
+    }
     if (version === 'live' && st.col != null) return stageColony(st)
     if (version === 'live') return stageLive(st)
     if (version === 'F') return stageF(st)
@@ -2697,6 +2863,26 @@ export function installAnatomy(version = '1') {
           k11: cam(dir(0.8, 0.6), 3.8, -0.3, 0.25),
         }
       })(),
+      // (106) Every colony from beyond its edge, raised (C<k>); each live tissue's view (T<k>), from beside the line
+      // from its colony to it, raised a little.
+      ...Object.fromEntries(
+        (window.__lives ?? []).map((l) => {
+          const c = l.colony
+          const gy = l.groundAt(c.x, c.z)
+          const D = c.radius + 4.2
+          return [`C${c.index}`, { p: [c.x + D * 0.6, gy + 2.6, c.z + D * 0.8], at: [c.x, gy + 0.4, c.z] }]
+        }),
+      ),
+      ...Object.fromEntries(
+        [...T106.values()].filter((T) => T.net).map((T) => {
+          const [x0, z0, x1, z1] = T.net.box
+          const cx = (x0 + x1) / 2
+          const cz = (z0 + z1) / 2
+          const gy = window.__lives[0].groundAt(cx, cz)
+          const D = 1.1 * Math.hypot(x1 - x0, z1 - z0) + 2.2
+          return [`T${T.k}`, { p: [cx - T.dir[1] * D - T.dir[0] * 1.2, gy + 1.6, cz + T.dir[0] * D - T.dir[1] * 1.2], at: [cx, gy + 0.25, cz] }]
+        }),
+      ),
       // (105) A colony study's view: from beside the line from the colony to its matter, raised, so the colony and its
       // tissue are both in view.
       ...(() => {
@@ -2754,6 +2940,16 @@ export function installAnatomy(version = '1') {
   window.__anatomy = { stage, clear, cams, isolate, exportForm, info: () => pre && { side: pre.side, H: pre.H, y0: pre.y0, near: pre.near, c: [pre.cx, pre.cz] } }
   // (104) On the route, the living body keeps itself current as the world runs: re-staged once a second, re-solved only
   // when C2's quantities have moved.
+  if (version === 'world') {
+    window.__anatomy.world = { state: worldState, tint: (on = true) => ((W106.tint = !!on), worldTick(), worldState()), on: (on = true) => (W106.on = !!on), stats: () => ({ ...W106 }) }
+    setInterval(() => {
+      try {
+        worldTick()
+      } catch (e) {
+        W106.error = String(e?.message ?? e)
+      }
+    }, 1000)
+  }
   if (version === 'live') setInterval(() => {
     try {
       if (window.__habitat?.scene) stageLive({ auto: true })

@@ -231,7 +231,27 @@ new life**:
 - Developments after the review are documented as subsequent research, keeping completed experiments, current
   limitations and future directions distinct.
 
-*Study 105 (2026-12-06, awaiting review)* assesses the milestone as substantially met by the **gathering tissue**:
+*Two milestones (the author's direction, 2026-12-06, Study 106).*
+- **Local ecological morphology freeze: Study 105**, accepted with its documented limitations. It freezes the
+  morphological direction, not the ecology.
+- **Integrated ecology research freeze** (open): a coherent experimental world showing meaningful material circulation,
+  local ecological histories and, where supported, collective ecological conditions. It needs neither a scientifically
+  validated ecosystem nor perfectly recurring global seasons, and should be a clear endpoint for this semester's
+  research.
+
+ahab9 stays the final presentation and the video submission; everything after it is subsequent research.
+
+*Study 106 (2026-12-06, awaiting review)* is the first integrated experimental world (`/habitat/ahab12?eco=1`):
+- an empty colony's gathering tissue reclaims its own ground;
+- a lone founder is given a companion;
+- an observer reads conditions at three scales;
+- the atmosphere is drawn from the world's readings;
+- the tissue grows at every colony.
+
+It is close to the second milestone. The smallest remaining step is to test whether its recovery waves recur over two
+to three days, and to review its atmospheres.
+
+*Study 105 (2026-12-06, accepted as the local morphology freeze)* assessed the milestone as substantially met by the **gathering tissue**:
 colony 9's tissue gathers, holds and gives by C2's live ecology, and other colonies' records give it different forms.
 It recommends freezing local ecological morphology research there. The proposed next direction is **world-scale
 ecological conditions**: emergence, abundance, decline, absence and renewal across the whole Habitat, and how its

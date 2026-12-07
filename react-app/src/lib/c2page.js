@@ -13,6 +13,9 @@ export const C2_CONFIGS = {
   reach3: { name: 'reach3', seed: { target: 1.05, reserve: 0 } },
   // Study 97: fewer, better-supported attempts.
   nurse: { name: 'nurse', seed: { target: 1.0, reserve: 0, rate: 0.01, choose: 'cheapest' }, hold: { stall: 1800, grow: 0.003 } },
+  // Study 106 (docs/106): Study 97's, with an empty colony's own ground gathered, seeding only from a sufficient store,
+  // a companion seeded near a lone founder, and a living colony's edge left to it.
+  renew: { name: 'renew', seed: { target: 1.0, reserve: 0, rate: 0.01, choose: 'cheapest', min: 0.3 }, hold: { stall: 1800, grow: 0.003 }, own: { after: 1800 }, companion: { min: 1.5, max: 2.1, radius: 0.6 }, edge: 1.6 },
 }
 
 export function attachC2(lives, world, name) {
@@ -41,7 +44,7 @@ export function attachC2(lives, world, name) {
       })
     }
   // A colony's establishment place (C03's criterion, as the runner reads it).
-  const place = (l, mode = 'ratio') => {
+  const place = (l, mode = 'ratio', near = null) => {
     const R = l.renew
     const site = l.sites[0]
     const c = site.colony
@@ -53,6 +56,8 @@ export function attachC2(lives, world, name) {
       for (let x = c.x - reach; x <= c.x + reach + 1e-9; x += 0.3) {
         const rc = Math.hypot(x - c.x, z - c.z)
         if (rc > reach) continue
+        // (106) A companion's place: within a ring around its founder.
+        if (near && !(Math.hypot(x - near.x, z - near.z) >= near.min && Math.hypot(x - near.x, z - near.z) <= near.max)) continue
         if (l.sites.length > 1 && l.sites.some((o) => o !== site && Math.hypot(x - o.colony.x, z - o.colony.z) < rc)) continue
         const [u, v] = world.toUV(x, z)
         if (u < 0.02 || u > 0.98 || v < 0.02 || v > 0.98) continue
@@ -68,6 +73,6 @@ export function attachC2(lives, world, name) {
   }
   const c2 = installC2(config, { Lifecycle, DORMANCY, RENEW, LIFECYCLE, place, lives, cellColony, wet, res, size: world.size })
   c2.attach()
-  window.__c2 = { config, minute: () => c2.minute(), held: () => c2.held() }
+  window.__c2 = { config, minute: () => c2.minute(), held: () => c2.held(), cellsOf: (k) => c2.cellsOf(k) }
   return c2
 }

@@ -566,6 +566,11 @@ export function solveSkeleton(net, S, ground, opt = {}) {
       x[3 * i + 2] = x[q + 2]
     }
   const lift = nodes.map((nd) => S.lift(nd))
+  // (106) A ceiling (`S.ceiling(net)`, m above the ground): the lift fades out over its last quarter, so a lifted chain
+  // the ring does not close cannot stand up as far as its length allows (Study 105's upright blade): the height is
+  // bounded by what the body holds. Below it, the lift is as before.
+  const ceil = S.ceiling ? S.ceiling(net) : Infinity
+  const gy0 = isFinite(ceil) ? nodes.map((nd) => ground(nd.p[0], nd.p[2])) : null
   const steps = opt.steps ?? (warm ? 160 : 500)
   const C = cons.length / 4
   for (let step = 0; step < steps; step++) {
@@ -575,7 +580,7 @@ export function solveSkeleton(net, S, ground, opt = {}) {
       if (!inv[i]) continue
       const p = 3 * i
       const vx = (x[p] - prev[p]) * 0.9
-      const vy = (x[p + 1] - prev[p + 1]) * 0.9 - 0.0003 + lift[i]
+      const vy = (x[p + 1] - prev[p + 1]) * 0.9 - 0.0003 + (gy0 && lift[i] > 0 ? lift[i] * Math.min(1, Math.max(0, (ceil - (x[p + 1] - gy0[i])) / (0.25 * ceil))) : lift[i])
       const vz = (x[p + 2] - prev[p + 2]) * 0.9
       prev[p] = x[p]
       prev[p + 1] = x[p + 1]
@@ -1226,6 +1231,8 @@ ORGS.lobedEco = {
       if (nd.inRing) return 0.001 * (nd.mat ?? 1) * (nd.fillNow ?? 1) * (0.35 + 0.65 * full)
       return roleOf(nd) === 'branch' ? 0.0007 * (1 - fresh(nd.young)) * nd.remain * (nd.mat ?? 1) : 0
     },
+    // (106) Its lift's ceiling: 0.7 m above the ground when its store is full, 0.25 m when empty (what it holds).
+    ceiling: (net) => 0.25 + 0.45 * (net.full ?? 1),
   },
   memb: {
     ...ORGS.lobedLife.memb,

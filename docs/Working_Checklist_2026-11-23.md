@@ -1226,6 +1226,12 @@ Performance, reproducibility and simulation integrity are considered throughout.
 
 - [x] **FREEZE-A — Local ecological morphology freeze** *(accepted 2026-12-06: Study 105, with its documented
   limitations).* The gathering tissue's morphology and its relationship to gathering, giving and new life.
+- [ ] **FREEZE-B — Integrated ecology research freeze** *(recorded 2026-12-06, Study 106).* A coherent experimental world
+  showing meaningful material circulation, local ecological histories and, where supported, collective ecological
+  conditions. It needs neither a validated ecosystem nor perfectly recurring seasons. ahab9 stays the final
+  presentation and video submission.
+  - **Candidate:** Study 106's `/habitat/ahab12?eco=1`, awaiting review.
+  - **Smallest remaining step:** whether its recovery waves recur over 2–3 days; the atmospheres' review.
 - [ ] **FREEZE — Course submission freeze milestone** *(recorded 2026-12-06, Study 104).* A convincing, observable
   ecological relationship between material gathering, procedural tissue development, giving and new life.
   - **Scope:**
@@ -1698,6 +1704,25 @@ Performance, reproducibility and simulation integrity are considered throughout.
       12's blade is an undiagnosed outlier.
     - **Next (needs your decision):** whether to freeze local morphology research here; then world-scale ecological
       conditions (emergence, abundance, decline, absence, renewal) and their atmospheric expression.
+  - *2026-12-06: C06, Study 106, from local lifecycles to a living world (doc 106). Accepted 2026-12-07 as a successful
+    exploratory ecological direction: the recovery mechanism, neighbours' dependence and the colonies' different
+    histories. The mature tissue's aesthetics and the atmospheres' distinctness are weaker; continued in Study 107.*
+    - **Diagnosis:**
+      - about a quarter of the world's matter lies on empty colonies' grounds, too thin to found a newborn;
+      - lone pioneers cannot recycle their own spending;
+      - stores of colonies that never empty held their matter for good.
+    - **Changes** (C2 options, off by default; `renew` config):
+      - an empty colony's tissue reclaims its own ground (seeding from 0.3);
+      - a companion is seeded beside a lone founder;
+      - a living colony's edge is left to it.
+    - **Result** (seed 0, 24 h): five colonies recolonise; occupancy rises from 7 to 11 and living matter to 3.3, then
+      the wave contracts. Colony 0 stays absent. The nurse configuration still matches its record exactly.
+    - **Also:**
+      - the observer (`lib/ecologyObserver.js`) reads Study 92's five seeds as neutral throughout;
+      - the ecological atmosphere (four conditions; live and staged);
+      - the gathering tissue at every colony, episode by episode;
+      - colony 12's blade bounded (a lift ceiling, from what the tissue holds).
+    - **Next (needs your decision):** the atmospheres; whether the waves recur (a 2–3 day run); FREEZE-B.
 - [ ] **C07 — Long-term spatial evolution.** Continues C02 (doc 75): the Habitat's spatial character over many
   generations, once C04 and C05 keep life and history going. Needs multi-day runs (drift, contour retirement).
 - [ ] **C08 — Historical visitor experience.** How a visitor reads a place's past in ordinary exploration, at walking

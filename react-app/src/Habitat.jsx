@@ -45,6 +45,8 @@ import { Noticing } from './lib/notice'
 import { softLink, usePath } from './lib/route'
 import { applyHistoryPrototype, clearHistory } from './lib/historyField'
 import WorldLook from './components/WorldLook'
+import EcoAtmosphere from './components/EcoAtmosphere'
+import { installObserver } from './lib/ecologyObserver'
 import { registerWorldGround } from './lib/worldLook'
 import CollectiveDriver from './components/CollectiveDriver'
 import { enableCollective } from './lib/collectiveBody'
@@ -1115,10 +1117,18 @@ const COLLECTIVE_ASKED = QUERY.get('collective')
 if (COLLECTIVE_ASKED) enableCollective()
 // docs/97 (C06, Study 97, research only): `?reach=nurse|reach3` runs C2, the collective body as a reach
 // (lib/c2page.js), live in this world, from arrival on. Off unless asked.
-const REACH_ASKED = QUERY.get('reach')
+// docs/106 (C06, Study 106, research only, ahab12 only): `?eco=1`, the integrated experimental world, each part
+// switchable: C2 `renew` (an empty colony's ground reclaimed, a companion for a lone founder; `&circ=nurse` Study 97's,
+// `&circ=0` none), the ecology observer (lib/ecologyObserver.js, read-only, `window.__ecology`), the ecological
+// atmosphere drawn from it (`&atmo=0` none; `&atmo=EM|FL|AG|QU` one condition staged, for review), and the gathering
+// tissue across the world (`&tissue=0` none; `window.__anatomy.world`). Off unless asked.
+const ECO_ASKED = QUERY.get('eco') && /\/habitat\/ahab12(\/|$)/.test(window.location.pathname)
+const ECO_ATMO = ECO_ASKED && QUERY.get('atmo') !== '0' ? QUERY.get('atmo') ?? 'live' : null
+const REACH_ASKED = QUERY.get('reach') ?? (ECO_ASKED && QUERY.get('circ') !== '0' ? QUERY.get('circ') ?? 'renew' : null)
 // docs/98 (C06, Study 98, research only): `?anatomy=1` stages a material anatomy for colony 9's great arch
 // (lib/tissueAnatomy.js, window.__anatomy); `?anatomy=b`, Study 98B's growth and giving. Nothing unless asked.
 if (QUERY.get('anatomy')) installAnatomy(QUERY.get('anatomy'))
+else if (ECO_ASKED && REACH_ASKED && QUERY.get('tissue') !== '0') installAnatomy('world')
 // (Accreted Habitat review, docs/66: `?speed=` runs the simulation that many times faster after arrival; shown in a
 // corner with the simulation's time, as is `?at=` when given. Off unless asked.)
 const SPEED = Math.max(0, Number(QUERY.get('speed')) || 0)
@@ -1198,6 +1208,8 @@ function buildLifecycles({ H, world, scatter, history, field, streamLook, compos
   if (H.renew) for (const l of lives) l.renewFrom(H.renew)
   // (docs/97: C2 from arrival on, before any `?at=` stepping, as the headless runner attaches it.)
   if (REACH_ASKED) attachC2(lives, world, REACH_ASKED)
+  // (docs/106: the observer from arrival on, so `?at=` stepping is observed as the visitor's waiting would be.)
+  if (ECO_ASKED) installObserver(Lifecycle, lives)
   // `?at=`: on past arrival, the same world steps the visitor would have waited through.
   if (ahead > 0) {
     if (commons) for (let k = Math.round(ahead / LIFECYCLE.step); k > 0; k--) for (const l of lives) l.stepOnce()
@@ -1226,7 +1238,7 @@ export default function Habitat() {
   }, [H])
   // (docs/89: the world look lays its terrain and water colours on this descriptor, which the terrain copies each frame.)
   useEffect(() => {
-    if (WORLD_ASKED) registerWorldGround(ground)
+    if (WORLD_ASKED || ECO_ATMO) registerWorldGround(ground)
   }, [ground])
   // The slab's side: 26 units, or D's 48.
   const size = H.size ?? FIELD_SIZE
@@ -1638,6 +1650,7 @@ export default function Habitat() {
         {perception && <PerceptionProbe store={perception} lifecycles={lifecycles} accumulation={accumulation} encounter={residentEncounter} />}
         <PresenceCamera world={world} scatter={drawnScatter} lifecycle={null} air={presenceAir} inside arrival={arrival} withhold={metApart} contacts={contacts} formsRef={formsRef} smooth={(MOTION ?? H.motion) === 'smooth'} bound={H.bound} nearAir={size > FIELD_SIZE} unstick={!!H.unstick} />
         {WORLD_ASKED ? <WorldLook name={WORLD_ASKED} stage={WORLD_STAGE} /> : null}
+        {ECO_ATMO ? <EcoAtmosphere staged={ECO_ATMO === 'live' ? null : ECO_ATMO} /> : null}
         {COLLECTIVE_ASKED ? <CollectiveDriver lifecycles={lifecycles} /> : null}
         <Diagnostics lifecycles={lifecycles} membrane={membrane} composed={composed} ground={ground} commons={commons} encounter={residentEncounter} notice={noticing} remake={remake} pockets={pocketsDebug} residue={residue} core={corePreview} coreSite={coreSite?.site ?? null} armature={armature ? { stats: armature.stats, inputs: armature.inputs } : null} />
       </Scene>

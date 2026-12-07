@@ -444,3 +444,140 @@ export function applyWorldLook(scene, gl, name, t = 1) {
   if (gl && SCENE_ORIGINAL.exposure != null) gl.toneMappingExposure = SCENE_ORIGINAL.exposure + ((look?.exposure ?? SCENE_ORIGINAL.exposure) - SCENE_ORIGINAL.exposure) * t
   return look ? look.label : 'ref'
 }
+
+/**
+ * Study 106 (docs/106, research): the ecological atmosphere. Four conditions of the world as a whole, each only an
+ * atmosphere (sky, haze and fog, exposure, the light's height and colour, the sky and ground light every material is lit
+ * by, the water and what it reflects); never a body's own colours, and nothing of Study 91's per-body decline
+ * (`zone.decline`): local bodies keep expressing their own condition. Blended by weight (`applyEcoAtmosphere`), each
+ * from the Habitat as drawn toward its own values, so they can coexist and pass gradually. The light colours are
+ * relative: each material's own light is tinted by the condition's light over the Habitat's terrain light, so the
+ * materials' own differences are kept.
+ *   EM emergence    fresh, clear, pale and cool: silver, soft cyan, translucent blue; a higher, clearer light
+ *   FL flourishing  the Habitat's own violet-blue, fuller and brighter, clearer in depth
+ *   AG decline      Study 91's Residual Afterglow, its atmosphere only: dusk turning to the first stars
+ *   QU quiet        latency: deeper and cooler, a low silver-lilac horizon kept as a possible beginning
+ */
+const ECO_REF = { light: '#E2DEF4', sky: '#6E69AC', ground: '#3B3769' }
+export const ECO_ATMOSPHERES = {
+  EM: {
+    label: 'Emergence', background: '#CCD6E8', haze: '#B4C4DC', fog: 0.013, exposure: 0.96, lightDir: [-0.6, 0.5, -0.55],
+    sky: { uHorizon: '#DCE6F0', uMid: '#A2B4D8', uZenith: '#5A6CA8', uGlow: '#EEF2F6', glowGain: 0.4 },
+    water: { uShallow: '#3E5A8E', uDeepWater: '#2C3E74', uHorizon: '#C4D2E4', uZenith: '#5A6CA8', uGlint: '#F2F6FA' },
+    light: { light: '#E6EEF6', sky: '#7488BC', ground: '#344878' },
+  },
+  FL: {
+    label: 'Flourishing', background: '#CCC2EA', haze: '#B2A8DE', fog: 0.015, exposure: 0.98, lightDir: [-0.6, 0.45, -0.55],
+    sky: { uHorizon: '#DCD2F0', uMid: '#9C92D8', uZenith: '#4A44A8', uGlow: '#F0E8F8', glowGain: 0.55 },
+    water: { uShallow: '#443C92', uDeepWater: '#302A7A', uHorizon: '#BEB4E2', uZenith: '#4A44A8', uGlint: '#F6F0FA' },
+    light: { light: '#ECE4FA', sky: '#7870BC', ground: '#403A74' },
+  },
+  AG: {
+    label: 'Afterglow', background: WORLD_LOOKS.AG.background, haze: WORLD_LOOKS.AG.haze, fog: WORLD_LOOKS.AG.fog, exposure: WORLD_LOOKS.AG.exposure, lightDir: WORLD_LOOKS.AG.lightDir,
+    sky: { ...WORLD_LOOKS.AG.sky.set, glowGain: WORLD_LOOKS.AG.sky.glowGain },
+    water: { ...WORLD_LOOKS.AG.water.set },
+    light: { light: WORLD_LOOKS.AG.terrain.set.uLightColor, sky: WORLD_LOOKS.AG.terrain.set.uSkyAmbient, ground: WORLD_LOOKS.AG.terrain.set.uGroundAmbient },
+  },
+  QU: {
+    label: 'Quiet', background: '#6C6A9A', haze: '#5C5C90', fog: 0.022, exposure: 0.88, lightDir: [-0.6, 0.28, -0.55],
+    sky: { uHorizon: '#A6A2CC', uMid: '#5C5894', uZenith: '#262654', uGlow: '#C4C4E2', glowGain: 0.3 },
+    water: { uShallow: '#2E2E66', uDeepWater: '#181A46', uHorizon: '#9894C0', uZenith: '#262654', uGlint: '#D8D8EE' },
+    light: { light: '#C6C4E4', sky: '#565AA0', ground: '#22224A' },
+  },
+}
+/** Which condition each of the observer's world weights is drawn with. */
+export const ECO_OF = { emergence: 'EM', flourishing: 'FL', decline: 'AG', quiet: 'QU' }
+
+const ECO_LIGHT = { uLightColor: 'light', uSkyAmbient: 'sky', uGroundAmbient: 'ground', uSky: 'sky', uGround: 'ground' }
+/**
+ * The ecological atmosphere: `weights` { EM, FL, AG, QU } (each 0–1, their sum at most 1; the rest is the Habitat as
+ * drawn). Every value goes from the Habitat's own toward each condition's by its weight: v = v0 + Σ w (target − v0).
+ */
+export function applyEcoAtmosphere(scene, gl, weights = {}) {
+  const W = Object.entries(weights).filter(([k, w]) => ECO_ATMOSPHERES[k] && w > 1e-4).map(([k, w]) => [ECO_ATMOSPHERES[k], Math.min(1, w)])
+  if (!SCENE_ORIGINAL.saved && scene) {
+    SCENE_ORIGINAL.saved = true
+    SCENE_ORIGINAL.background = scene.background?.isColor ? scene.background.clone() : null
+    SCENE_ORIGINAL.fog = scene.fog ? { color: scene.fog.color.clone(), density: scene.fog.density } : null
+    SCENE_ORIGINAL.exposure = gl?.toneMappingExposure
+    SCENE_ORIGINAL.lights = []
+  }
+  const blendColor = (v, orig, pick) => {
+    v.copy(orig)
+    for (const [A, w] of W) {
+      const t = pick(A, orig)
+      if (t) v.add(t.clone().sub(orig).multiplyScalar(w))
+    }
+  }
+  const ref = Object.fromEntries(Object.entries(ECO_REF).map(([k, h]) => [k, L(h)]))
+  const seen = new Set()
+  scene.traverse((o) => {
+    const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []
+    for (const m of ms) {
+      if (seen.has(m) || !m.uniforms) continue
+      seen.add(m)
+      const kind = kindOf(m)
+      for (const [uname, uni] of Object.entries(m.uniforms)) {
+        const v = uni?.value
+        if (!v?.isColor) continue
+        if (kind === 'sky' && ['uHorizon', 'uMid', 'uZenith', 'uGlow'].includes(uname)) {
+          blendColor(v, remember(m, uname, v), (A) => L(A.sky[uname]))
+        } else if ((kind === 'water' || kind === 'stream') && ['uShallow', 'uDeepWater', 'uHorizon', 'uZenith', 'uGlint'].includes(uname)) {
+          blendColor(v, remember(m, uname, v), (A) => (A.water[uname] ? L(A.water[uname]) : null))
+        } else if (ECO_LIGHT[uname] && kind && kind !== 'sky') {
+          // (Relative: this material's own light, tinted as the condition's light differs from the Habitat's.)
+          const key = ECO_LIGHT[uname]
+          blendColor(v, remember(m, uname, v), (A, o) => {
+            const r = ref[key]
+            const a = L(A.light[key])
+            return new THREE.Color(Math.min(1.2, o.r * (a.r / Math.max(r.r, 0.02))), Math.min(1.2, o.g * (a.g / Math.max(r.g, 0.02))), Math.min(1.2, o.b * (a.b / Math.max(r.b, 0.02))))
+          })
+        }
+      }
+      if (m.uniforms.uLightDir?.value?.isVector3) {
+        const orig = remember(m, 'uLightDir', m.uniforms.uLightDir.value)
+        const v = m.uniforms.uLightDir.value.copy(orig)
+        for (const [A, w] of W) v.add(new THREE.Vector3(...A.lightDir).normalize().sub(orig).multiplyScalar(w))
+        v.normalize()
+      }
+      if (kind === 'sky' && m.uniforms.uGlowGain) {
+        const orig = remember(m, 'uGlowGain', { clone: () => m.uniforms.uGlowGain.value })
+        m.uniforms.uGlowGain.value = orig + W.reduce((s, [A, w]) => s + (A.sky.glowGain - orig) * w, 0)
+      }
+    }
+  })
+  // The ground descriptor's own light and haze (the terrain copies these into its uniforms every frame, so they are set
+  // here, not on its material), relative as above; its haze toward the condition's.
+  if (GROUND?.colours) {
+    for (const [name, c] of Object.entries(GROUND.colours)) {
+      if (!c?.isColor) continue
+      const key = ECO_LIGHT[name]
+      if (!key && name !== 'uHaze') continue
+      if (!GROUND_ORIGINAL.has(c)) GROUND_ORIGINAL.set(c, c.clone())
+      const orig = GROUND_ORIGINAL.get(c)
+      if (name === 'uHaze') blendColor(c, orig, (A) => L(A.haze))
+      else
+        blendColor(c, orig, (A, o) => {
+          const r = ref[key]
+          const a = L(A.light[key])
+          return new THREE.Color(Math.min(1.2, o.r * (a.r / Math.max(r.r, 0.02))), Math.min(1.2, o.g * (a.g / Math.max(r.g, 0.02))), Math.min(1.2, o.b * (a.b / Math.max(r.b, 0.02))))
+        })
+    }
+  }
+  // The ground descriptor's sky and water (the terrain and water copy them each frame).
+  if (GROUND) {
+    for (const [key, pick] of [['skyHorizon', (A) => A.sky.uHorizon], ['skyZenith', (A) => A.sky.uZenith], ['waterShallow', (A) => A.water.uShallow], ['waterDeep', (A) => A.water.uDeepWater]]) {
+      const c = GROUND[key]
+      if (!c?.isColor) continue
+      if (!GROUND_ORIGINAL.has(c)) GROUND_ORIGINAL.set(c, c.clone())
+      blendColor(c, GROUND_ORIGINAL.get(c), (A) => L(pick(A)))
+    }
+  }
+  if (scene.background?.isColor && SCENE_ORIGINAL.background) blendColor(scene.background, SCENE_ORIGINAL.background, (A) => L(A.background))
+  if (scene.fog && SCENE_ORIGINAL.fog) {
+    blendColor(scene.fog.color, SCENE_ORIGINAL.fog.color, (A) => L(A.haze))
+    scene.fog.density = SCENE_ORIGINAL.fog.density + W.reduce((s, [A, w]) => s + (A.fog - SCENE_ORIGINAL.fog.density) * w, 0)
+  }
+  if (gl && SCENE_ORIGINAL.exposure != null) gl.toneMappingExposure = SCENE_ORIGINAL.exposure + W.reduce((s, [A, w]) => s + (A.exposure - SCENE_ORIGINAL.exposure) * w, 0)
+  return W.map(([A, w]) => `${A.label} ${w.toFixed(2)}`).join(', ') || 'the Habitat as drawn'
+}
