@@ -17,7 +17,7 @@ geometry or a palette to copy.
 - **[Current Visual Direction](#current-visual-direction):** four material
   languages, in images.
 - **A. [External visual and conceptual references](#a-external-visual-and-conceptual-references):**
-  in this folder.
+  credited with links; their images are not reproduced in the repository.
 - **B. [AI-generated concept studies](#b-ai-generated-concept-studies):** in
   [`concept-studies/`](concept-studies/).
 - **[Session pastes](#session-pastes-references-shared-in-chat):** references shared in chat, by brief, in
@@ -35,26 +35,22 @@ languages, from the Material Languages & Trace Archive v2 (November 2026).
 <sub>Soft, translucent, folded living tissue that gathers and unfurls.</sub>
 
 <p>
-<img src="library/xenocells.jpg" alt="XenoCells: translucent folded layers rising in a column" width="32%">
-<img src="library/floraform.jpg" alt="Floraform: differential growth from a sphere to ruffled forms" width="32%">
 <img src="library/m3l-membrane.jpg" alt="A resident in the Habitat gathered into itself as a visitor comes near" width="32%">
 </p>
-<img src="library/labels-membrane.svg" alt="External: XenoCells, Alisa Andrasek; external: Floraform, Nervous System; app capture: M3L, a resident gathering" width="97%">
 
-<sub>Alisa Andrasek / Wonderlab, <a href="https://www.alisaandrasek.com/projects/xenocells"><i>XenoCells</i></a> · Nervous System, <a href="https://n-e-r-v-o-u-s.com/projects/floraform/"><i>Floraform</i></a> · Studio DRIFT, <a href="https://studiodrift.com/work/shylight/"><i>Shylight</i></a> (opening and cupping, link only) · study <a href="../25-living-membrane.md">25</a></sub>
+<sub>App capture: M3L, a resident gathering. External works, linked (their images are not reproduced here): Alisa Andrasek / Wonderlab, <a href="https://www.alisaandrasek.com/projects/xenocells"><i>XenoCells</i></a> · Nervous System, <a href="https://n-e-r-v-o-u-s.com/projects/floraform/"><i>Floraform</i></a> · Studio DRIFT, <a href="https://studiodrift.com/work/shylight/"><i>Shylight</i></a> (opening and cupping, link only) · study <a href="../25-living-membrane.md">25</a></sub>
 
 ### Tendril / Sheath
 
 <sub>Continuous organic appendages: quiet sensing, and a possible local material transfer.</sub>
 
 <p>
-<img src="library/plane-of-incidence-still.jpg" alt="Plane of Incidence: soft green conduits interwoven with plant-like growth" width="32%">
 <img src="../images/readme/ref-tendril-study.jpg" alt="Tendril morphology study: tapered arcs ending in teardrop bulbs" width="32%">
 <img src="library/m3s-tendril.jpg" alt="An anchor crest opening into a blade, then a tendril and bulb" width="32%">
 </p>
-<img src="library/labels-tendril.svg" alt="External: Plane of Incidence, Sabrina Ratté; concept study: tendril morphology, AI-assisted; app capture: M3S, a sheathed tendril" width="97%">
 
-<sub>Sabrina Ratté, <a href="https://sabrinaratte.com/PLANE-OF-INCIDENCE-2024"><i>Plane of Incidence</i></a> · Neri Oxman, <a href="https://www.oxman.com/projects/aguahoja"><i>Aguahoja</i></a> (skin to support) · <a href="https://commons.wikimedia.org/wiki/File:Comb_Jelly.jpg">comb jelly</a> iridescence (Kong of Lasers, CC BY 3.0) · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3746869/">Physarum peristalsis</a> (Alim et al., 2013), for a future transfer · <a href="Residual%20Ecology_%20Colony%20Encounter%20Study.png">colony encounter study</a> (concept) · studies <a href="../26-colony-motion.md">26</a>, <a href="../27-sheath-and-passage.md">27</a></sub>
+<sub>AI-generated concept study: tendril morphology · app capture: M3S, a sheathed tendril. External works, linked (their
+images are not reproduced here): Sabrina Ratté, <a href="https://sabrinaratte.com/PLANE-OF-INCIDENCE-2024"><i>Plane of Incidence</i></a> · Neri Oxman, <a href="https://www.oxman.com/projects/aguahoja"><i>Aguahoja</i></a> (skin to support) · <a href="https://commons.wikimedia.org/wiki/File:Comb_Jelly.jpg">comb jelly</a> iridescence (Kong of Lasers, CC BY 3.0) · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3746869/">Physarum peristalsis</a> (Alim et al., 2013), for a future transfer · <a href="Residual%20Ecology_%20Colony%20Encounter%20Study.png">colony encounter study</a> (concept) · studies <a href="../26-colony-motion.md">26</a>, <a href="../27-sheath-and-passage.md">27</a></sub>
 
 ### Residue / Trace
 
@@ -91,9 +87,7 @@ or a source was not recorded, none is given.
 
 ### Sabrina Ratté — *Plane of Incidence* (2024) · primary visual inspiration
 
-| Accumulated structures | Ambiguous materiality | Form and surroundings |
-|---|---|---|
-| ![Plane of Incidence 1\|210](Plane%20of%20Incidence1.jpg) | ![Plane of Incidence 2\|210](Plane%20of%20Incidence2.png) | ![Plane of Incidence 3\|210](Plane%20of%20Incidence3.png) |
+Images not reproduced here: [sabrinaratte.com/PLANE-OF-INCIDENCE-2024](https://sabrinaratte.com/PLANE-OF-INCIDENCE-2024).
 
 - **Translucent, ambiguous materiality.**
 - **Accumulated organic structures** and rich micro-detail.
@@ -102,11 +96,8 @@ or a source was not recorded, none is given.
 
 ### *Journey* and *ABZÛ* · atmosphere
 
-| *Journey*                    | *ABZÛ*                     | *ABZÛ*                     |
-| ---------------------------- | -------------------------- | -------------------------- |
-| ![Journey\|210](journey.jpg) | ![ABZÛ 1\|210](abzu1.jpeg) | ![ABZÛ 2\|210](abzu2.webp) |
-
-*Journey* by thatgamecompany (2012); *ABZÛ* by Giant Squid (2016).
+*Journey* by thatgamecompany (2012); *ABZÛ* by Giant Squid (2016). Images not reproduced here:
+[thatgamecompany.com/journey](https://thatgamecompany.com/journey/) · [abzugame.com](https://abzugame.com/).
 
 - **Dreamlike light and luminous colour.**
 - **Immersive environments** with spatial depth and a sense of wonder.
@@ -117,7 +108,7 @@ or a source was not recorded, none is given.
 
 ### Jakob Kudsk Steensen — *The Ephemeral Lake* (2024) · secondary conceptual and spatial reference
 
-![The Ephemeral Lake|480](The%20Ephemeral%20Lake.webp)
+Image not reproduced here: [jakobsteensen.com/theephemerallake](https://www.jakobsteensen.com/theephemerallake).
 
 - **Traces of time:** transformation and impermanence.
 - **A form and its environment**, read together.
@@ -125,7 +116,9 @@ or a source was not recorded, none is given.
 
 ### Philip Beesley — *Hylozoic Ground* (2010) · responsive environment
 
-Canada Pavilion, Venice Architecture Biennale. Image: [`Hylozoic Ground.png`](Hylozoic%20Ground.png) (added 2026-10-28).
+Canada Pavilion, Venice Architecture Biennale. Image not reproduced here:
+[en.wikipedia.org/wiki/Hylozoic_Ground](https://en.wikipedia.org/wiki/Hylozoic_Ground) ·
+[philipbeesleystudio.com](https://www.philipbeesleystudio.com).
 
 - **An environment that senses visitors and responds** through many small,
   distributed elements.

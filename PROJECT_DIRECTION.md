@@ -277,8 +277,9 @@ refined in three passes:
   existing water and wet-ground responses; **107J** (accepted) is the final atmospheric polish.
 - **107K and 107L** (documented exploratory studies, not adopted) tried chromatic air within the existing wisp system:
   colour alone did not read, and elongated wisps read as blurred surface streaks rather than a chromatic medium.
-- **References:** Emergence and Quiet were rebuilt from AI-generated (Gemini) design references, used only as
-  references; every colour is a shader parameter.
+- **References:** Emergence and Quiet were rebuilt from AI-generated design references, used only as references. The
+  generating tool is unconfirmed: the Emergence image carries Google SynthID markers, the Quiet image's metadata names
+  OpenAI/ChatGPT. Their colours are authored shader parameters.
 
 ### The final visual freeze (declared 2026-12-07)
 
