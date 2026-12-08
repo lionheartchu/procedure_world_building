@@ -126,7 +126,7 @@ growth), matter exchange B, the Accreted Habitat (ahab9, studies 64–74), Explo
 ## Extended Research
 
 <p>
-<img src="docs/booklet/figures/p02-ahab12_wide-recorded-strength.jpg" alt="ahab12 across the world at the record's strongest moment: pale membranes over violet water" width="32%">
+<img src="docs/booklet/figures/p12-destiny-recolonised-colony8-8h.jpg" alt="Colony 8, eight hours on: emptied, then founded again from what lay on its ground" width="32%">
 <img src="docs/booklet/figures/p13-recovery-colony9.jpg" alt="Colony 9 recovering: a new resident beside its arch, the gathering tissue low on the ground" width="32%">
 <img src="docs/booklet/figures/p14-ahab12_flourishing-107j.jpg" alt="Flourishing: light moving through the living membranes" width="32%">
 </p>
@@ -142,7 +142,7 @@ reads the world's condition every minute, and the **atmosphere** expresses it.
 
 <sub><b>Ecological atmosphere</b> &ensp;·&ensp; four restrained identities and an optical Flourishing make the ecology's condition perceptible in the air and light &ensp;·&ensp; <a href="docs/107D-final-atmospheric-identity.md">107D</a>, <a href="docs/107J-flourishing-final-polish.md">107J</a></sub>
 
-<sub>Left and right: replayed at the record's strongest moment (Study 107J). Centre: live, accelerated (Study 106). Open it at <a href="https://residual-ecology.web.app/habitat/ahab12?eco=1">/habitat/ahab12?eco=1</a>.</sub>
+<sub>Left: colony 8 recolonised, eight hours on (ahab11, Study 77). Centre: colony 9 recovering beside its gathering tissue, live and accelerated (Study 106). Right: Flourishing, replayed at the record's strongest moment (Study 107J). Open it at <a href="https://residual-ecology.web.app/habitat/ahab12?eco=1">/habitat/ahab12?eco=1</a>.</sub>
 
 <br><br>
 
