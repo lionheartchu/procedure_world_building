@@ -1247,6 +1247,64 @@ Performance, reproducibility and simulation integrity are considered throughout.
   - **Study 105's assessment (awaiting review):** the five conditions are substantially met; it recommends freezing
     local ecological morphology research at Study 105's checkpoint. Limitations: live for colony 9 only, the other
     colonies as recorded-input studies; representational constants; quiet in the film.
+  - *2026-12-07: submission documentation (implemented, awaiting review).* The primary submission is an illustrated
+    PDF booklet of about 16 pages; GitHub holds the depth.
+    - **Content draft and evidence:** `docs/booklet/booklet-draft.md`, with its figures, five diagrams and a source
+      manifest.
+    - **New captures:** Explore's parameter comparisons and the cue overlay.
+    - **Source document:** `docs/submission-booklet-plan-2026-12-07.md`.
+    - **Not yet done:** nothing merged, pushed or deployed. The regression and integration review comes first.
+  - *2026-12-08: booklet v2 (implemented, awaiting review).* Five diagrams redesigned in the author's editorial
+    reference style, with real geometry, real screenshots and raw data. Evidence corrected on p2, p6, p9, p13 and p14.
+    The six design turning points are woven into the draft (`docs/booklet/booklet-draft.md`). The first-round diagrams
+    are kept in `docs/booklet/diagrams/v1-2026-12-07/`.
+  - *2026-12-08: booklet v3, the author's personal input (implemented, awaiting review).*
+    - **Draft:** the cover, the original intention, the three transitions (an editorial reading), the reflection, the
+      influences and the AI disclosure, still 16 pages.
+    - **Evidence:**
+      - Study 03 for the thickened terrain;
+      - two new plates: F07, the world noticing a visitor; F08, how matter passes between lives.
+    - **GitHub:** `docs/guide/asset-and-reference-register.md` holds the asset and reference register, with licences
+      verified. Provenance and licensing questions are open there (§10).
+  - *2026-12-08: v3 approved as the basis; v4, the editorial revision for content freeze (implemented, awaiting
+    review).*
+    - **Pages:**
+      - p6: an input → operation → output table, with parameters verified in the code;
+      - the ecological claims corrected (formations, the tissue's store and its drawn geometry; Study 106's rules;
+        conditional recovery; reading 0.40 against optics 0.55);
+      - p9: the perception inspector added;
+      - p7 and p16 trimmed;
+      - p2: a contents line for each page.
+    - **Plates:** layout-ready versions in `docs/booklet/diagrams/layout/`.
+    - **Notices:** `react-app/public/third-party-notices.txt` lists the 24 bundled packages.
+    - **YouTube:** the soundtrack credit verified.
+    - **Register §11:** the replacements for external images are prepared, not applied.
+  - *2026-12-08: v4 approved for content freeze. Final layout implemented, awaiting visual review.*
+    - **The PDF:** `docs/booklet/layout/residual-ecology-booklet.pdf`, 16 pages, 13.33 × 7.5 in.
+    - **Edits:** the five final edits (pp. 5, 6, 11, 13, 16); cuts on the dense pp. 6 and 13.
+    - **Cleanup, applied uncommitted in the research tree:**
+      - external images replaced by links in the Atlas and `docs/references/README.md`;
+      - `PROJECT_DIRECTION.md`'s Gemini claim corrected;
+      - full generator parameters in `docs/guide/procedural-generators.md`.
+    - **Regression checks** (simulated integration via `git merge-tree`, no refs touched):
+      - ahab9 60 min headless, byte-identical on `main` and the research code;
+      - build and lint pass;
+      - routes as planned;
+      - ahab9 and Explore stills match the live site;
+      - JavaScript +7%.
+    - **Not done:** nothing merged, committed, pushed or deployed.
+  - *2026-12-08: layout visually approved. Final editorial and readability pass implemented, awaiting review.*
+    - **Prose:** about 21% shorter (2,929 → 2,299 words, captions included), mostly by removing repetition. P1, P10, P11,
+      P15 and P16 are unchanged.
+    - **Type:** body text 14.5 px (about 11 pt). Every diagram label prints at 8 pt or larger, measured per page by
+      `layout/build.py`.
+    - **Page edits:**
+      - P3: the turning-point list is gone and the timeline larger.
+      - P6: D3 has no duplicated numbers; 102 and 104 are marked "after the review"; the guide link is clickable.
+      - P8: the 9.47 total is scoped to the seed-0 world.
+      - P12: one chart, redrawn from the same runs.
+      - P13: about 112 words.
+    - **Still open:** the "after merge" and "after deploy" tags stay until the destinations are verified.
 
 - [ ] **C04 — Weathering & material recycling.** How can the world recycle its matter without losing its memory? Not
   perpetual survival, the largest population, or simply removing the 15 % remnant.
@@ -1727,7 +1785,7 @@ Performance, reproducibility and simulation integrity are considered throughout.
     - **Next (needs your decision):** the atmospheres; whether the waves recur (a 2–3 day run); FREEZE-B.
   - *2026-12-07: C06, Study 107, recurrence, morphological coherence and ecological atmosphere (doc 107). Accepted as
     the integrated ecological research endpoint; FREEZE-B complete. Study 106 checkpointed first (`19a1777`).*
-    - **Long history:** the revised world rerun to 72 h (the runner cannot resume; its first 24 h match Study 106's
+    - **Long history:** the revised world rerun to 48 h (the brief allowed 48–72; the runner cannot resume; its first 24 h match Study 106's
       run exactly). Colony 9 recovers a second time from 30:29.
     - **Tissue:**
       - matter grouped into 1–3 regions;
