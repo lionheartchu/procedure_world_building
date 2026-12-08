@@ -43,17 +43,15 @@ through.
 
 ## Final Review release · 2 December 2026
 
-| | |
-|---|---|
-| **The Habitat (featured: ahab9)** | [/habitat](https://residual-ecology.web.app/habitat): the course-final world, from arrival · [/habitat/ahab9?at=2400](https://residual-ecology.web.app/habitat/ahab9?at=2400): the same world arriving forty minutes on (its history is simulated first; about a minute to arrive) |
-| **Live site** | **[residual-ecology.web.app](https://residual-ecology.web.app)**: Explore, the Habitat, the Atlas and the studies |
-| **Video** | **[Residual Ecology: A World as a Living Organism](https://youtu.be/6wGCXQ0HwRg)** (3:30), the Final Review video |
-| **Course booklet** | **[Residual Ecology: design documentation](docs/booklet/layout/residual-ecology-booklet.pdf)** (16 pages, PDF): the learning journey, the generators, the living systems, the debug evidence and the research that followed |
-| **After the Final Review** | [ahab12](https://residual-ecology.web.app/habitat/ahab12?eco=1): [extended research](#extended-research) on the same world. ahab9 stays the course final at `/habitat` |
+**ahab9 is the course final:** the Accreted Habitat presented at the Final Review and shown in the video, released with
+Explore, the Atlas and the procedural studies. It brings together the generated world and its sediment history, the
+procedural colonies and their membrane families, perception, lifecycle A, matter exchange B and the accreted formations
+(studies 64–74). [`/habitat`](https://residual-ecology.web.app/habitat) opens it at arrival;
+[`/habitat/ahab9?at=2400`](https://residual-ecology.web.app/habitat/ahab9?at=2400) arrives forty minutes on, after
+simulating that history (about a minute).
 
-The release is the project shown in the video: the generated world and its sediment history, procedural colonies and
-membrane families, the environmental fields and perception, lifecycle A (release, drift, deposition, uptake, new
-growth), matter exchange B, the Accreted Habitat (ahab9, studies 64–74), Explore, the Atlas, and the procedural studies.
+Everything after the review is [extended research](#extended-research) on the same world (ahab10 to ahab12, studies
+75–107L), on its own routes. ahab9 stays the featured Habitat.
 
 <br>
 
@@ -79,7 +77,7 @@ growth), matter exchange B, the Accreted Habitat (ahab9, studies 64–74), Explo
 
 <img src="docs/images/readme/labels-world-2.svg" alt="Branching, residue, light, colonies" width="97%">
 
-<sub>A landform with its sediment record, water veins traced downhill, one flow of air, and colonies at different ages, whose matter settles as residue and holds light. Captures from Explore (dark) and the Habitat (pale).</sub>
+<sub>A landform cut by water veins traced downhill, the sediment record laid over it, one flow of air, and colonies at different ages, whose matter settles as residue and holds light. Captures from Explore (dark) and the Habitat (pale).</sub>
 
 <br><br>
 
@@ -152,7 +150,7 @@ reads the world's condition every minute, and the **atmosphere** expresses it.
 
 | Kind | In this project |
 |---|---|
-| **Seed-based generation (Explore)** | Explore generates the whole world from its parameters and two seeds: the world seed (the landform and its sediment record, with water veins traced downhill on it) and the colony seed (where colonies gather on that record). Change a parameter or a seed and the world is generated again. The morphology studies grow their membranes from a seed in the same way (New seed) |
+| **Seed-based generation (Explore)** | Explore generates the whole world from its parameters and two seeds: the world seed (the landform, with water veins traced downhill and carved into it, then its sediment record) and the colony seed (where colonies gather on that record). Change a parameter or a seed and the world is generated again. The morphology studies grow their membranes from a seed in the same way (New seed) |
 | **Selected and authored initial conditions (the featured Habitat)** | The Habitat is not a new random world on each visit. Its world seed, colony seed and parameters were chosen and are pinned in `lib/habitat.js`; colonies are moved, each as a whole, into authored pockets; each colony's age at arrival, where the visitor arrives and which ecological rules run are authored. Every visit starts from the same state |
 | **Procedurally generated geometry (within those conditions)** | the landform, water veins and sediment field; the colonies and their membrane families, grown by rule from where the colonies stand ([generators and their parameters](docs/guide/procedural-generators.md)); the accreted skin, glass bodies and crystals, grown from the consolidation record (deterministic per tile seed) |
 | **Dynamic simulation and record-driven accumulation** | lifecycles on a fixed 0.1 s step from their seeds: release, drift, deposition, uptake, dormancy, waking, birth; exchange B through the tissue; a conserved matter ledger. The consolidation record (matter × time, capped at 30 minutes per cell) builds up from the simulation, and the formations grow, recede and regrow with it. They are read-only: nothing in the simulation reads them |
@@ -205,26 +203,7 @@ materials to wireframe), not with a control in the study pages. In Explore, W sh
 | **[Working checklist](docs/Working_Checklist_2026-11-23.md)** | The decision record: tasks, reviews, acceptances and rejections in order |
 | **More** | [Project direction](PROJECT_DIRECTION.md) · [Aesthetic language](AESTHETIC_LANGUAGE.md) · [Reference library](docs/references/README.md) · [Presentation notes](docs/presentation/README.md) |
 
-**Phases:**
-1. **World and Explore** (studies 01–09): landform, sediment, water veins, colonies, light, air.
-2. **Habitat** (10–27): first person, lifecycles, sensing, morphology through M3S.
-3. **Membrane families** (28–28K).
-4. **Composition, perception and legibility** (29–35).
-5. **Material cycle, exchange and mutual support** (39–49): A, B, B01–B03, E01.
-6. **Persistence and the Core** (36, 50–63): monumental Core studies, archived as design development.
-7. **The Accreted Habitat** (64–74): accumulation as an ecological outcome, ahab to ahab9, the course final.
-8. **Continuity after the review** (75–85): long-term evolution, renewal, weathering, the farewell.
-9. **Historical identity and world look** (86–91).
-10. **Collective bodies and the gathering tissue** (92–105).
-11. **A living world and its atmosphere** (106–107L): recovery, recurrence and the final visual freeze.
-
-**Kept as research history, failures included:**
-- ahab2, ahab3 and ahab6 were rejected;
-- the Core studies were archived;
-- after the review, several directions were rejected or not adopted (among them 83, 86–88, 107F, 107H, 107K–107L), and
-  Study 95 was a negative result;
-- the soundscape study was suspended.
-
+Failures and rejected directions are kept as research history in the [study archive](docs/studies.md), by phase.
 The commit history is the development record as it happened.
 
 <br>
@@ -241,9 +220,12 @@ The commit history is the development record as it happened.
   throughout. Longer `?at=` values take several minutes.
 
 **The extended research (ahab12)**
-- **Recovery is local and conditional.** Over 48 hours on one seed, colony 9 recovers twice while usable matter slowly
-  declines; some colonies never reclaim enough to seed. It is not indefinitely self-sustaining.
-- **One equilibrium, no seasons.** The world as a whole settles into a mostly dormant equilibrium (Study 92).
+- **Local recurrence, finite circulation.** The extended ecology exhibits unequal colony histories, recovery and
+  post-flourishing contraction. In the recorded 48-hour run, one colony recovered twice, while the world's usable
+  matter gradually declined.
+- **Baseline and revised ecology.** Without the gathering tissue (the Study 92 baseline), the world settles into one
+  mostly dormant equilibrium, with no seasons. The revised ecology (studies 106–107, `?eco=1`) adds the local
+  recurrence above. Neither is indefinitely self-sustaining.
 - **Representation.** The gathering tissue's store is part of the matter ledger, but its veins and body represent
   quantities rather than simulating transport through them. Over the recorded 48 hours the atmosphere never reached
   its decline or quiet identities.
@@ -281,7 +263,7 @@ research runs are described in [research/README.md](research/README.md).
   [react-three-fiber](https://github.com/pmndrs/react-three-fiber) and [drei](https://github.com/pmndrs/drei),
   [Vite](https://vite.dev), [Firebase](https://firebase.google.com) (the Library and hosting), oxlint. Licence notices
   for the bundled packages: [third-party-notices.txt](react-app/public/third-party-notices.txt), also served by the
-  site. Fonts: Figtree and Syne from Google Fonts (SIL Open Font License 1.1).
+  site. Fonts from Google Fonts (SIL Open Font License 1.1): Figtree and Syne, and in the Atlas Cormorant Garamond.
 - **Assets:** the world itself (Explore, the Habitat, the studies) is generated by its code: no external models,
   textures or sounds. The Atlas also shows:
   - captures of the app;

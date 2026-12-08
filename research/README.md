@@ -12,7 +12,8 @@ drawing, for long and exact runs. None of this is part of the website. Each fold
 
 ## Setup
 
-- **Node 22 or later**, with ES modules. The scripts were run on Node 26.
+- **Node 22 or later**, with ES modules. The scripts were run on Node 26, which prints a harmless deprecation warning for
+  `module.register()`.
 - **Python 3** with numpy and matplotlib. Some analyses also need scipy, pandas, scikit-learn or Pillow.
 - **`npm install` in `react-app/` first.** The loader compiles the app's JSX with the rolldown that Vite installs.
 - **Run each Node script from its own folder, with the loader:** `node --import ./register.mjs <script>.mjs`.
@@ -26,6 +27,8 @@ drawing, for long and exact runs. None of this is part of the website. Each fold
 A headless run steps every colony together on the simulation's fixed 0.1 s step, as an `?at=` arrival does. The same
 script, seed and settings give the same record. A live page differs after arrival, where frame timing interleaves the
 colonies' steps (see [What is reproducible](../README.md#what-is-procedural-and-what-is-not)).
+
+A complete example, checked against its record: [Study 107's 48-hour run](c06/README.md#reproducing-study-107s-48-hour-run).
 
 ## Data
 

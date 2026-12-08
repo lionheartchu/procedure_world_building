@@ -12,7 +12,7 @@ the Habitat pins those, runs a live simulation on the world, and draws what the 
 
 | Part | What it does | Code |
 |---|---|---|
-| **World generation** | Landform, sediment history, water veins, colony sites and forms, in that order; deterministic for given parameters and seeds | `lib/deriveWorld.js` (the whole chain as one pure call), `lib/field.js`, `lib/sediment.js`, `lib/streams.js`, `lib/scatter.js` |
+| **World generation** | Base field, relief, water veins traced and carved in, sediment history, world data, then colony placement and forms, in that order; deterministic for given parameters and seeds | `lib/deriveWorld.js` (the whole chain as one pure call), `lib/field.js`, `lib/streams.js`, `lib/worldData.js` (with the sediment model, `lib/sediment.js`), `lib/scatter.js` |
 | **Explore** (`/`) | The whole world as a design tool: change a parameter or a seed and the chain runs again | `App.jsx`, `components/Scene.jsx` and the panels; from [Views](#views-explore-then-the-studies) to [Explore's panel](#explores-panel) |
 | **The Habitat** (`/habitat/<key>`) | The world in first person. Each space in `SPACES` pins the world and chooses which rules and layers run; `/habitat` opens `FEATURED` | `Habitat.jsx`, `lib/habitat.js`; [The Habitat](#the-habitat-habitat-v0-at-habitatv0) |
 | **Procedural generators** | Membrane and tissue form: blooms, sheets grown and tensioned by a solver, surface nets over implicit fields, grown membranes | `lib/morphology*.js`, `lib/sheetSolver.js`, `lib/isosurface.js`; the [procedural generators guide](guide/procedural-generators.md) and [Membrane morphology](#membrane-morphology-studies-2828k) |

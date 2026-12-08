@@ -38,7 +38,7 @@ What Residual Ecology publishes, where it comes from, and on what terms.
 | **Simulation-driven content** | Lifecycles, the material cycle, mutual support, renewal, weathering and the gathering tissue; headless runs and their figures | `react-app/src/lib/lifecycle.js` and others; [`research/`](../../research/README.md) |
 | **Authored parameters and mappings** | Seeds, colony sites, constants, palettes and the shader mappings that draw the simulation | `react-app/src/lib/habitat.js`, `lib/worldLook.js` and others |
 | **Made within the project** | The Atlas specimen drawings (SVG drawn in code), the site icon, the README's SVG labels and dividers | `react-app/src/atlas/specimens/`, `react-app/public/favicon.svg`, `docs/images/readme/*.svg` |
-| **AI-assisted code and documentation** | Much of the code and documentation was developed with Claude Code (Anthropic) under the author's direction and review; ChatGPT (OpenAI) assisted the documentation | across the repository |
+| **AI-assisted development** | Developed with AI tools under the author's direction. Each tool's role (ChatGPT, Claude Code, Gemini) is set out in one place: the README's [AI-assisted development](../../README.md#credits) credit | across the repository |
 | **Captures and presentation material** | Screenshots, clips, figures, the course booklet and the Final Review video | `docs/images/`, [`docs/booklet/`](../booklet/layout/residual-ecology-booklet.pdf), YouTube |
 
 ## 2. Assets in the published site
@@ -47,13 +47,14 @@ What Residual Ecology publishes, where it comes from, and on what terms.
 |---|---|---|---|---|
 | **Figtree** | The Figtree Project Authors (github.com/erikdkennedy/figtree) | Interface type | SIL Open Font License 1.1 | Loaded, not redistributed (Google Fonts) |
 | **Syne** | The Syne Project Authors (gitlab.com/bonjour-monde/fonderie/syne-typeface) | Display type | SIL Open Font License 1.1 | Loaded, not redistributed (Google Fonts) |
+| **Cormorant Garamond** | The Cormorant Project Authors (github.com/CatharsisFonts/Cormorant); designed by Christian Thalmann | The Atlas's serif | SIL Open Font License 1.1 | Loaded, not redistributed (Google Fonts, when the Atlas opens) |
 | **Atlas portal illustrations** (5) | AI-generated; the originals' content credentials (C2PA) record OpenAI and ChatGPT. How they were made is not otherwise recorded | The Atlas portal | The generating service's terms | Published, AI-generated. Shown without a provenance line on the page, by design; disclosed here and in the README |
 | **AI-generated concept and design studies** (11) | See §6 | The Atlas | The generating service's terms | Published, AI-generated; labelled "AI-generated concept study" or "AI-generated design study" on the page |
 | **External references** (5 works) | See §5 | The Atlas, Fragments chapter | No permission to redistribute recorded | Cited by link: each work's own page, no image |
 | **Captures and figures** (21) | The project | The Atlas | — | Published, own work |
 | **Third-party notices** | Generated from the production build | [`/third-party-notices.txt`](https://residual-ecology.web.app/third-party-notices.txt) | — | Published |
 
-Cormorant Garamond is named in one stylesheet (`MorphologyStudy.css`) but never loaded, so browsers use their own serif.
+The morphology study pages also name Cormorant Garamond; it is loaded only when the Atlas opens.
 
 ## 3. Software dependencies
 
