@@ -234,14 +234,14 @@ new life**:
 *Two milestones (the author's direction, 2026-12-06, Study 106).*
 - **Local ecological morphology freeze: Study 105**, accepted with its documented limitations. It freezes the
   morphological direction, not the ecology.
-- **Integrated ecology research freeze** (open): a coherent experimental world showing meaningful material circulation,
+- **Integrated ecology research freeze** (FREEZE-B, complete at Study 107): a coherent experimental world showing meaningful material circulation,
   local ecological histories and, where supported, collective ecological conditions. It needs neither a scientifically
   validated ecosystem nor perfectly recurring global seasons, and should be a clear endpoint for this semester's
   research.
 
 ahab9 stays the final presentation and the video submission; everything after it is subsequent research.
 
-*Study 106 (2026-12-06, awaiting review)* is the first integrated experimental world (`/habitat/ahab12?eco=1`):
+*Study 106 (2026-12-06, accepted as a successful exploratory direction)* is the first integrated experimental world (`/habitat/ahab12?eco=1`):
 - an empty colony's gathering tissue reclaims its own ground;
 - a lone founder is given a companion;
 - an observer reads conditions at three scales;
@@ -274,12 +274,36 @@ refined in three passes:
 - **107E** (checkpointed as an exploratory prototype) gave Flourishing its movement and environmental resonance;
   **107F** (rejected) made it nearly colourless; **107G** (approved) returns to 107E and adjusts only its colour
   balance; **107H** (rejected) added caustic patterns to the environment; **107I** (accepted) removes them and enriches only the
-  existing water and wet-ground responses; **107J** (accepted) is the final atmospheric polish; **107K**
-  (awaiting review) is a last optional experiment with iridescent air.
+  existing water and wet-ground responses; **107J** (accepted) is the final atmospheric polish.
+- **107K and 107L** (documented exploratory studies, not adopted) tried chromatic air within the existing wisp system:
+  colour alone did not read, and elongated wisps read as blurred surface streaks rather than a chromatic medium.
 - **References:** Emergence and Quiet were rebuilt from AI-generated (Gemini) design references, used only as
   references; every colour is a shader parameter.
 
-Once 107E is approved, the **final visual freeze** follows, then public documentation and submission cleanup.
+### The final visual freeze (declared 2026-12-07)
+
+**Study 107J is the final visual baseline.** Visual, morphological and ecological experiments end here for this
+semester. The project moves into public documentation and course-submission preparation.
+
+**Two experiences, kept distinct:**
+- **ahab9** (`/habitat/ahab9`, the Final Review release on `main`) is the original course-final experience and the
+  video submission.
+- **ahab12** (`/habitat/ahab12?eco=1`, the research branch) is the subsequent integrated ecological exploration:
+  Studies 92–107L, ending at 107J.
+
+**Its state:**
+- the gathering tissue (Study 107's form);
+- the ecology (C2 `renew`), the observer and its live mapping;
+- the four atmospheric identities (Neutral, Emergence, Afterglow, Quiet);
+- Flourishing as optics: 107G's membranes with 107J's correction, 107I's water and wet ground, 107J's slight
+  atmospheric enrichment.
+
+Experiments not adopted stay documented and switchable, inert by default.
+
+**A possible future research direction: chromatic atmospheric media.** The travelling colour in the air that 107K and
+107L sought (pearlescent atmospheric refraction, diluted ink, a very faint aurora) is not reachable through the current
+wisp system, which is a faint medium of fine strands in a pale world. It would need its own medium, designed as one,
+separate from the wisps. It is recorded here, not begun.
 
 *Study 105 (2026-12-06, accepted as the local morphology freeze)* assessed the milestone as substantially met by the **gathering tissue**:
 colony 9's tissue gathers, holds and gives by C2's live ecology, and other colonies' records give it different forms.

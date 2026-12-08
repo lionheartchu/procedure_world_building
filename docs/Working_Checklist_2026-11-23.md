@@ -1893,8 +1893,18 @@ Performance, reproducibility and simulation integrity are considered throughout.
     - **Assessment:** a meaningful change of form, but not the envisioned travelling colour. Closed by the user
       2026-12-07; 107J retained.
     - **Evidence:** the isolation and motion figure; a 3 × 2 real-time comparison (previews).
-  - [ ] **Final visual freeze** *(recommended by Study 107D, 2026-12-07; ready: the identities, 107G's membranes, 107I's
-    environment and 107J's polish accepted; 107K not adopted; 107L opt-in, awaiting your decision).* The four
+  - [x] **Final visual freeze** *(declared by the author 2026-12-07).* Study 107J is the final visual baseline:
+    - the four identities (107D);
+    - Flourishing as optics (107G's membranes, corrected in 107J);
+    - 107I's environment and 107J's atmospheric enrichment;
+    - Study 107's gathering tissue and ecology.
+
+    Not adopted: 107K and 107L (documented; inert). No further visual, morphological or ecological experiments; next:
+    public documentation and course-submission preparation.
+    - **ahab9:** the original course-final experience (the Final Review release, `main`).
+    - **ahab12** (`?eco=1`): the subsequent integrated ecological exploration.
+  - [ ] **Future research (not begun): chromatic atmospheric media.** Travelling colour in the air as its own medium,
+    separate from the existing wisp system (107K and 107L showed the wisps cannot carry it). The four
     atmospheric identities, Flourishing's optics and the live mapping, with Study 107's tissue as the default. It would
     end atmospheric and material development for this semester.
 - [ ] **C07 — Long-term spatial evolution.** Continues C02 (doc 75): the Habitat's spatial character over many
