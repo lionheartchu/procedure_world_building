@@ -1,9 +1,63 @@
 # Architecture and interface
 
-How the app is put together now that the weekly studies have become one
-world: what the views are, where the state lives, how the world is derived,
-how Explore keeps it consistent while it changes, and which spatial issues
-are known and deferred.
+How Residual Ecology is put together: its views, where state lives, how the world is derived, how the Habitat runs and
+draws its simulation, and which spatial issues are known. The sections grew study by study; this overview is the map.
+The learning journey is told in the [course booklet](booklet/layout/residual-ecology-booklet.pdf), and every study is
+listed in the [study archive](studies.md).
+
+## Overview
+
+Explore and the Habitat are one world entered two ways. Both derive it with the same code from parameters and seeds;
+the Habitat pins those, runs a live simulation on the world, and draws what the simulation does.
+
+| Part | What it does | Code |
+|---|---|---|
+| **World generation** | Landform, sediment history, water veins, colony sites and forms, in that order; deterministic for given parameters and seeds | `lib/deriveWorld.js` (the whole chain as one pure call), `lib/field.js`, `lib/sediment.js`, `lib/streams.js`, `lib/scatter.js` |
+| **Explore** (`/`) | The whole world as a design tool: change a parameter or a seed and the chain runs again | `App.jsx`, `components/Scene.jsx` and the panels; from [Views](#views-explore-then-the-studies) to [Explore's panel](#explores-panel) |
+| **The Habitat** (`/habitat/<key>`) | The world in first person. Each space in `SPACES` pins the world and chooses which rules and layers run; `/habitat` opens `FEATURED` | `Habitat.jsx`, `lib/habitat.js`; [The Habitat](#the-habitat-habitat-v0-at-habitatv0) |
+| **Procedural generators** | Membrane and tissue form: blooms, sheets grown and tensioned by a solver, surface nets over implicit fields, grown membranes | `lib/morphology*.js`, `lib/sheetSolver.js`, `lib/isosurface.js`; the [procedural generators guide](guide/procedural-generators.md) and [Membrane morphology](#membrane-morphology-studies-2828k) |
+| **Live simulation** | Lifecycles on a fixed 0.1 s step (release, drift, deposition, uptake, dormancy, waking, birth), cues in the air, exchange B through the tissue, a conserved matter ledger and the consolidation record | `lib/lifecycle.js`, `lib/morph.js`, `lib/support.js` |
+| **Rendering** | Draws the simulation's state each frame: membranes and films, the air, the tissue, the accreted formations, materials and optics. The formations and the residents' response to a visitor are drawn only; the simulation reads neither | `components/ScatterLayers.jsx`, `LifecycleLayer.jsx`, `AirWisps.jsx`, `SupportLayer.jsx`, `AccretedHabitat.jsx`; `lib/accretion*.js` |
+| **Headless research** | The same modules run in Node, without drawing, for long and exact runs | [`research/`](../research/README.md) |
+
+**The course final.** `/habitat` opens ahab9 ([Study 74](74-accreted-habitat-colour-harmony.md)): the Accreted
+Habitat in its final material, with lifecycle A and its material cycle (studies 40–45), exchange B through the tissue
+(B01–B03), and the accreted formations grown from the consolidation record (studies 64–74). Its parts are documented
+below, in the order they were built.
+
+**The extended research.** After the Final Review, on their own routes and never featured. Their mechanisms are
+documented in their studies rather than here.
+
+| Space | Adds | Code | Studies |
+|---|---|---|---|
+| ahab10 | A long-term hierarchy of formations | `accreted.kit: 8`, `lib/accretionV8.js` | [75](75-accreted-habitat-long-term.md) |
+| ahab11 | Renewal: new residents from what earlier lives left | `RENEW` in `lib/lifecycle.js` | [76](76-ecological-continuity-renewal.md), [77](77-ecological-continuity-ahab11.md) |
+| ahab12 | Renewal, with the remains of ended lives weathering back into the ground | `renew.weather`, `WEATHER` in `lib/lifecycle.js` | [78](78-weathering-material-recycling.md)–[85](85-farewell-in-ecological-time.md) |
+| ahab12 `?eco=1` | The living world: an empty colony reclaims its ground and seeds a founder and a companion; the gathering tissue across the world; an observer of the ecology's condition, and the atmosphere drawn from it | `lib/c2page.js` with `research/c06/c2reach.mjs`; `lib/tissueAnatomy.js`, `lib/foragingBody.js`; `lib/ecologyObserver.js`; `lib/worldLook.js` | [95](95-functional-collective-body-store.md)–[97](97-nurturing-tissue.md), [102](102-spatial-foraging-anatomy.md)–[106](106-living-world.md), [107](107-recurrence-coherence-atmosphere.md)–[107L](107L-air-morphology.md) |
+
+Other research views are off unless asked: `?world=` (world looks, studies 89–91), `?collective=live` (studies 93–94)
+and `?anatomy=` (Study 98).
+
+**Contents**
+- [Views: Explore, then the studies](#views-explore-then-the-studies)
+- [State](#state)
+- [The world, derived](#the-world-derived) · [What each Explore control does](#what-each-explore-control-does)
+- [Three processes that are easy to confuse](#three-processes-that-are-easy-to-confuse)
+- [Explore: consistent while it changes](#explore-consistent-while-it-changes) · [Explore's panel](#explores-panel)
+- [Study 10: the lifecycle demo](#study-10-the-lifecycle-demo-dev-flag) · [Study 11: first-person presence](#study-11-first-person-presence-dev-flag)
+- [The Habitat](#the-habitat-habitat-v0-at-habitatv0): routes and parts
+  - [Spatial studies and the M series (studies 13–27)](#spatial-studies-and-the-m-series-studies-1327)
+  - [Membrane morphology (studies 28–28K)](#membrane-morphology-studies-2828k)
+  - [Integration, legibility and hierarchy (studies 30–36)](#integration-legibility-and-hierarchy-studies-3036)
+  - [One real signal, E01 and B01–B03 (Study 39 on)](#one-real-signal-e01-and-b01b03-study-39-on)
+  - [The Core studies and the Accreted Habitat (studies 51–75)](#the-core-studies-and-the-accreted-habitat-studies-5175)
+  - [Lifecycle states, exchange and mutual support (studies 40–42)](#lifecycle-states-exchange-and-mutual-support-studies-4042)
+  - [The material cycle and demand–supply recovery (studies 43–45)](#the-material-cycle-and-demandsupply-recovery-studies-4345)
+  - [A01, E03 and A02](#a01-e03-and-a02)
+  - [Study 29: 28E in the Habitat](#study-29-28e-in-the-habitat)
+- [Saved configurations](#saved-configurations)
+- [Known limitations, deferred](#known-limitations-deferred) (Explore, measured in October 2026)
+- [How changes are verified](#how-changes-are-verified)
 
 ## Views: Explore, then the studies
 
@@ -297,6 +351,8 @@ All the shared components' new props are off by default, and each new
 shader block sits behind a define, so Explore and the studies compile and
 draw as before.
 
+### Spatial studies and the M series (studies 13–27)
+
 **Spatial studies** (`/habitat/a`, `/habitat/b`; [study 13](13-habitat-spaces.md)).
 `SPACES` in `lib/habitat.js` holds v0 and the two studies; `composeSpace`
 (`lib/habitatCompose.js`) applies a study's rule, thresholds or vessels
@@ -488,6 +544,8 @@ M3S (`/habitat/m3s`, [study 27](27-sheath-and-passage.md)) is M3C with:
   - Resident films compile the form shader's `PASSAGE`: the sheet's spring
     back and thin-film colour at a fresh release mark.
 
+### Membrane morphology (studies 28–28K)
+
 Study 28 (`/study/28`, [Morphology Range](28-morphology-range.md)) is its
 own page (`MorphologyStudy.jsx`, `isMorphologyStudy` in `lib/route.js`). It
 shares no state with the Habitat. It adds three opt-ins to shared code,
@@ -626,6 +684,8 @@ by `partsFilm`.
   worker (`grown02` jobs). M3Z opens on G5. The Habitat's `Formation` gains `kind: 'tension'` for D's
   structure.
 
+### Integration, legibility and hierarchy (studies 30–36)
+
 Study 30 ([Habitat integration and living perception](30-living-perception.md)) adds M4 and M4L.
 - **M4:** `tendencies` with both `cells` (04C′, `c4`) and `silks` (G5). `aim02` aims each 02 from its
   colony along where the commons' cue has passed before arrival (`aimAlongPassage` in
@@ -702,6 +762,8 @@ Study 36 ([The Core, mature](36-core-mature.md)) adds the Core study and M5R2C.
 - **`corePreview`:** `useCorePreview` and `CorePreview` in `Habitat.jsx` place one, its vertices added to the
   presence's forms. Not read by the simulation.
 
+### One real signal, E01 and B01–B03 (Study 39 on)
+
 Study 39 ([One real signal, followed](39-signal.md)) adds M5R2S. The simulation's rules are unchanged, apart from
 one opt-in rule.
 - **Drawn between steps (every space).** The simulation moves in steps of 0.1 s; what is drawn of it runs a step
@@ -722,7 +784,7 @@ one opt-in rule.
   - `filmTrack`: LifecycleLayer `filmTrack`, the film define `TRACK`. Films carrying matter hold a warm light.
 - **`cueAck`:** `acknowledging` through `ScatterLayers` to `LifecycleLayer`'s `Resident`, and the film option `ack`
   (define `CUE_ACK`): the arrival registered on the film in 02's opal, surface only. `?ackgather` adds a slight,
-  brief gathering, for review.
+  brief gathering (opt-in).
 - **`residentSense`** (E01 part 2, `/habitat/e01r`): `ScatterLayers` to `LifecycleLayer`'s `Resident` (`sense`,
   constants `SENSE`), and the film option `sense` (define `SENSE`). Read only: each frame it reads the simulation's
   own fields (`cue`, `dose`, `needCue`, `needDose`, `heard`, the stage and its time, `sentAt`/`gave`, `toGive`,
@@ -835,6 +897,14 @@ one opt-in rule.
   - It follows the ground's curvature; its ends go in flatter and wider, quiet at rest and present with matter.
   - It has a width floor and organic variation, a thicker section and less twist.
   - `uTideForce` (review only) holds the tide. **`residueDense`** (B02c): `ScatterLayers` to `SharedResidue` `dense` to `createPatchMaterial({ dense })` (define `DENSE`): a deposit counts only as far as it holds a share of its local peak (`peakAround`, filtered samples at fixed offsets: continuous). Its margin is torn by the ground's noise, it is fullest at its core, deeper and less silvered when dense, with no arrival flash.
+- **`cueOwnColony`:** the commons' opt-in `ownByColony` (`lib/morph.js`). A resident's own puffs are its own
+  colony's; `Lifecycle.gather` passes its colony to `cueAt`. Off everywhere else.
+- **`?signaldebug`:** `components/SignalDebug.jsx`. Paths, puffs, releases, arrivals and films are drawn and named,
+  each arrival given as received / behaviour / matter, with a panel.
+- **`?quietair`:** the air's decoration hidden, for checking (`Habitat.jsx`).
+
+### The Core studies and the Accreted Habitat (studies 51–75)
+
 - **C01** (`/habitat/c01s`, `c01r`, `c01f`; space field `coreSite`): HYPOTHETICAL Core formations, studies only (doc 51).
   - `hooks/useCoreSite.js` gathers the actual island from the page (ground on a 0.1 grid, residents' feet, colonies, joins and cords, residue at arrival) and builds in `lib/coreSiteWorker.js`.
   - `lib/coreSite.js`: kinds `strata`, `sanctuary`, `terraces`, each a distance field, sampled once on the mesh's grid, meshed by `surfaceNets`, and a volume (RGBA half floats: age, layer coordinate, height above ground, inside) with its band table (96 bands).
@@ -908,11 +978,8 @@ one opt-in rule.
 - **C01 from history** (`/habitat/c01hist`, `/habitat/c01hist1800`; `coreArmature.fromHistory`): the woven construction with its courses read from the pre-arrival record (doc 57 §5).
   - `lib/coreHistory.js`: `readRecord(lives, support)` copies at arrival each colony's settled films (from `films` and `log`: where each came away, its lift, where it settled, matter, world time), the B03 strands (pts, carried) and colony ages. `coursesFromRecord` makes a stream per colony and period (matter-weighted flight direction, extent, a damped quadratic bend, spread, age) and an arch per cord between colonies with a history; crossings separated (older above); maturity from age and meeting; `years` a declared extrapolation. Read only: no matter is moved or added.
   `window.__bloomLog` (with `__circLog`) holds the drawn values. **`supportLook: 'opticMineralR2Emerge'`**: F″ with `birth: 'emerge'`, born at full density, its lead taper scaled by the new attribute `aBirth` (0 leaving the root, 1 once `emergeLen` m out; `emergeMin` of its length at first). Every other look's shader ignores `aBirth`.
-- **`cueOwnColony`:** the commons' opt-in `ownByColony` (`lib/morph.js`). A resident's own puffs are its own
-  colony's; `Lifecycle.gather` passes its colony to `cueAt`. Off everywhere else.
-- **`?signaldebug`:** `components/SignalDebug.jsx`. Paths, puffs, releases, arrivals and films are drawn and named,
-  each arrival given as received / behaviour / matter, with a panel.
-- **`?quietair`:** the air's decoration hidden, for checking (`Habitat.jsx`).
+
+### Lifecycle states, exchange and mutual support (studies 40–42)
 
 Study 40 ([Lifecycle states](40-lifecycle-states.md)) adds M5L (`/habitat/m5l`): M5R2S with lifecycle states.
 Both parts are opt-in; M5R2 and M5R2S are unchanged.
@@ -990,6 +1057,8 @@ M5X, M5L2 and M5L are unchanged.
   translucent tissue, in place of the instanced film and its traced path.
 - The new layers write their colours as seen (`setStyle(hex, LinearSRGBColorSpace)`), as AirWisps' literals are.
 
+### The material cycle and demand–supply recovery (studies 43–45)
+
 Study 43 ([The cross-life material cycle](43-material-cycle.md)) adds M5A (`/habitat/m5a`): M5M4 with two opt-in
 rules on the Lifecycle. Off, as before.
 - **`inherit` (INHERIT):** two `travel` grids keep, per cell, the matter-weighted way its films came (from release
@@ -1064,6 +1133,8 @@ drawn, the simulation unchanged.
   - **The matter.** `bodyLength`, `pocketFloor`, `pocketDetail`, `veilFloor` and `veilWeight`.
   - **The skin.** Quieter, by `spec` and `rim`.
   - **The tissue.** Roused by the matter passing (`rouseByMatter`).
+
+### A01, E03 and A02
 
 A01 (`/habitat/a01`, [working checklist](Working_Checklist_2026-11-23.md)) is M5B8 with its films redrawn
 (`filmTrack: 'floc'`). The simulation's behaviour is unchanged; M5B8 and DriftSnow are kept.
@@ -1168,6 +1239,8 @@ residue reads as sediment; every other space keeps both.
 - **A01's landing:** a settled film's share still passing in is left out, as the Deposit's handoff did. If the ground
   loses that matter first (uptake, seep, transport), the film's floc passes in sooner by as much (`FLOC_AHEAD`,
   FlocSnow `ledgerCap`), so a floc is never drawn for matter the ground no longer holds.
+
+### Study 29: 28E in the Habitat
 
 Study 29 (`/habitat/m3t`, [28E in the Habitat](29-habitat-composition.md))
 places 28E's forms in M3S (`lib/habitatComposition.js`).

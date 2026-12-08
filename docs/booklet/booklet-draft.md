@@ -14,8 +14,7 @@
 >   - **Debug view.**
 > - **Sources:** figure sources are listed in `figures/MANIFEST.md`; assets and references in
 >   [`../guide/asset-and-reference-register.md`](../guide/asset-and-reference-register.md).
-> - **Links:** every link is written as its public URL. and mark the few that become valid
->   only after the submission is published.
+> - **Links:** every link is written as its public URL; all were verified in a logged-out browser on 8 December 2026.
 
 ---
 
@@ -165,8 +164,8 @@ Every parameter and its code: [docs/guide/procedural-generators.md](https://gith
 
 ![D3 · morphological grammar](diagrams/layout/d3-morphological-grammar.png)
 
-*Rules that grow forms. Studies 102 and 104 are research after the Final Review.* <sub>Diagram · the orange tint is a
-review aid</sub> *Influences: Nervous System's* Floraform*; Ernesto Neto and Ruth Asawa.*
+*Rules that grow forms. Studies 102 and 104 are research after the Final Review.* <sub>Diagram · orange marks a review
+tint, not a material</sub> *Influences: Nervous System's* Floraform*; Ernesto Neto and Ruth Asawa.*
 
 ![seed 28](layout/assets/p06-g5-seed28-view.jpg) ![seed 7](layout/assets/p06-g5-seed7-view.jpg) ![seed 101](layout/assets/p06-g5-seed101-view.jpg)
 
@@ -186,8 +185,7 @@ and translucent.
 
 ![F07 · a world that notices you](diagrams/layout/f07-noticing.png)
 
-*A world that notices you.* <sub>Live · Studies 24 and 26 · the plate states once that each resident answers a visitor
-by how full it is, and that the response is drawn and the simulation unchanged</sub>
+*A world that notices you.* <sub>Live · Studies 24 and 26</sub>
 
 *Influences: Philip Beesley's* Hylozoic Ground *(noticing a visitor without centring on them); Studio DRIFT's*
 Shylight *(staggered folds); Sabrina Ratté's* Plane of Incidence *(translucent material; one continuous world);*
@@ -233,8 +231,6 @@ on /habitat/m4c?cuedebug at 160 s</sub>
 
 ## 10 · From residue to architecture
 
-<sub>Layout: one small archived image; the five-step sequence as a strip.</sub>
-
 The world needed something that accumulates. My first answer was a monumental Core, generated from a synthetic history.
 After thirteen studies I abandoned it: it read as a sculpture placed on the world, not something the world had made. I
 decided that architecture should come only from accumulated history.
@@ -256,8 +252,6 @@ is a debug view (skin blue, rising violet, collective orange)</sub>
 ---
 
 ## 11 · ahab9: Course Final
-
-<sub>Layout: a showcase page, image-led.</sub>
 
 ahab9 is the version I presented at the Final Review on 2 December 2026, and the subject of the 3:30 video. It is the
 Accreted Habitat in its final glass: one substance whose colour runs from pearly rose at the foot, through lavender,
@@ -304,8 +298,8 @@ seasons.
 ![residents alive](layout/assets/p12-residents-alive-weathering_booklet.png)
 
 *Residents alive over 24 hours under each rule: with the remains weathering, the population holds; with the remnant kept
-(W0, ahab11), it declines.* <sub>Headless · Study 78, mean and range over three seeds · redrawn for the booklet from the
-same runs; Study 92's five-seed figures stay in the repository</sub>
+(W0, ahab11), it declines.* <sub>Headless · Study 78, mean and range over three seeds · redrawn from the
+same runs</sub>
 
 ---
 
@@ -355,8 +349,6 @@ reaches the screen.*
 
 ## 15 · Reflection, limitations and future directions
 
-<sub>Layout: text page; the reflection set larger.</sub>
-
 My understanding of procedural design changed considerably throughout this project. Initially, I approached it as a way
 to generate visual variations through parameters. As the world developed, I became more interested in how its
 underlying systems could operate together and sustain a life of their own.
@@ -387,8 +379,6 @@ visually finished world.
 ---
 
 ## 16 · AI and asset disclosure; further documentation
-
-<sub>Layout: two text columns; the link list as an index.</sub>
 
 **What is what**
 - **Procedural:** the world and its forms, generated from seeds and parameters.
@@ -426,14 +416,14 @@ final decisions. AI tools were substantial collaborators in implementation and e
 
 ---
 
-## Course requirements: checklist
+## Course requirements: where each is addressed
 
-| Requirement | Where | Status |
-|---|---|---|
-| Working public website and GitHub links | p2, p6, p11, p16 | Met: all 13 links verified on 2026-12-08 in a logged-out browser |
-| Procedural content, algorithms and key parameters | pp. 4–6 (D2, Explore grid, the input table, D3) | Met |
-| Images and diagrams | throughout; layout-ready plates in `diagrams/layout/` | Met |
-| A table of contents with a brief summary of each page | p2 | Met |
-| AI and downloaded-asset disclosure | p16; the asset and reference register on GitHub | Met |
-| Debug layers | p9 (F09), p10 frame 2, D3 | Met |
-| Learning journey: starting point, discoveries, failures, outcomes | p3 (start), p4 (thick terrain), p9 (discoveries), pp. 10 and 13 (Core and library failures), pp. 11–15 (outcomes) | Met |
+| Requirement | Where in the booklet |
+|---|---|
+| Working public website and GitHub links | pp. 2, 6, 11 and 16 |
+| Procedural content, algorithms and key parameters | pp. 4–6: D2, the Explore grid, the input table, D3 |
+| Images and diagrams | throughout; the plates in `diagrams/layout/` |
+| A table of contents with a brief summary of each page | p. 2 |
+| AI and downloaded-asset disclosure | p. 16, with the [asset and reference register](../guide/asset-and-reference-register.md) |
+| Debug layers | p. 9 (F09), p. 10 frame 2, D3 |
+| Learning journey: starting point, discoveries, failures, outcomes | p. 3 (the start), p. 4 (thick terrain), p. 9 (discoveries), pp. 10 and 13 (failures: the Core, the morphology library), pp. 11–15 (outcomes) |

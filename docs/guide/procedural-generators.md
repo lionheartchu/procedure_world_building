@@ -26,7 +26,8 @@ never the rule.
 - **Where ahab9 takes them:** `react-app/src/lib/habitat.js`, M4: "04 as Study 28J's 04C′ … 02 as Study 28K's G5".
 
 **Studies:**
-- [28B](../28b-expressive-morphology.md)
-- [28G](../28g-porous-accretive-membrane.md)
-- [28K](../28k-grown-membrane.md)
-- [Study index](../studies.md)
+- [28B](../28b-expressive-morphology.md): the sheet solver and surface nets introduced
+- [28G](../28g-porous-accretive-membrane.md), [28H](../28h-membrane-hierarchy.md), [28J](../28j-tissue-transmission.md): the porous membrane, 04C′
+- [28K](../28k-grown-membrane.md): grown membranes, genomes B and G5
+- [102](../102-spatial-foraging-anatomy.md), [105](../105-living-gathering-tissue.md): the gathering tissue's body
+- [Study archive](../studies.md)

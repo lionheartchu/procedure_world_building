@@ -1,9 +1,10 @@
 # Residual Ecology — Project Direction
 
-*The sections up to "Current Direction" are the original September framing,
-kept as written. The October sections say how far the implementation had
-come, and how the visual direction moved; the November section at the end is
-the current one.*
+*How the project's direction developed, in the order it was written. The sections up to "Current Direction" are the
+original September framing, kept as written. The October and November sections record how the implementation and the
+visual direction moved; the December sections record the research freeze and the final visual freeze, where the
+project now stands. For the finished project, start with the [README](README.md) and the
+[course booklet](docs/booklet/layout/residual-ecology-booklet.pdf).*
 
 ## One-line concept
 
@@ -241,6 +242,12 @@ new life**:
 
 ahab9 stays the final presentation and the video submission; everything after it is subsequent research.
 
+*Study 105 (2026-12-06, accepted as the local morphology freeze)* assessed the milestone as substantially met by the **gathering tissue**:
+colony 9's tissue gathers, holds and gives by C2's live ecology, and other colonies' records give it different forms.
+It recommends freezing local ecological morphology research there. The proposed next direction is **world-scale
+ecological conditions**: emergence, abundance, decline, absence and renewal across the whole Habitat, and how its
+atmosphere might express them. Global seasonality is not required for the freeze.
+
 *Study 106 (2026-12-06, accepted as a successful exploratory direction)* is the first integrated experimental world (`/habitat/ahab12?eco=1`):
 - an empty colony's gathering tissue reclaims its own ground;
 - a lone founder is given a companion;
@@ -287,10 +294,10 @@ refined in three passes:
 semester. The project moves into public documentation and course-submission preparation.
 
 **Two experiences, kept distinct:**
-- **ahab9** (`/habitat/ahab9`, the Final Review release on `main`) is the original course-final experience and the
-  video submission.
-- **ahab12** (`/habitat/ahab12?eco=1`, the research branch) is the subsequent integrated ecological exploration:
-  Studies 92–107L, ending at 107J.
+- **ahab9** (`/habitat`, featured) is the original course-final experience and the video submission. The Final
+  Review release is preserved by the tags `final-review-2026-12-02` and `final-review-2026-12-02-polish`.
+- **ahab12** (`/habitat/ahab12?eco=1`) is the subsequent integrated ecological exploration: Studies 92–107L, ending
+  at 107J. It is published on `main` and the live site as extended research, beside ahab9.
 
 **Its state:**
 - the gathering tissue (Study 107's form);
@@ -305,9 +312,3 @@ Experiments not adopted stay documented and switchable, inert by default.
 107L sought (pearlescent atmospheric refraction, diluted ink, a very faint aurora) is not reachable through the current
 wisp system, which is a faint medium of fine strands in a pale world. It would need its own medium, designed as one,
 separate from the wisps. It is recorded here, not begun.
-
-*Study 105 (2026-12-06, accepted as the local morphology freeze)* assessed the milestone as substantially met by the **gathering tissue**:
-colony 9's tissue gathers, holds and gives by C2's live ecology, and other colonies' records give it different forms.
-It recommends freezing local ecological morphology research there. The proposed next direction is **world-scale
-ecological conditions**: emergence, abundance, decline, absence and renewal across the whole Habitat, and how its
-atmosphere might express them. Global seasonality is not required for the freeze.

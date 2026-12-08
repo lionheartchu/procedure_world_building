@@ -17,7 +17,7 @@ python3 c02_analyse.py / plan.py
 - `renew.mjs` keeps doc 76's experiment as it was run: the birth rule replaced by patching `Lifecycle` in the script.
   `renewal.mjs` runs the same rules from the app (`lib/lifecycle.js` `RENEW`, `Lifecycle.renewFrom`), turned on at
   arrival as the Habitat does. Its `v2` and `v2w` reproduce doc 76's `seed` and `seedW` exactly, minute by minute;
-  `doc76_reference.json` holds doc 76's runs, digested, for that check (`c03_renewal_analyse.py` makes it).
+  `doc76_reference.json` holds doc 76's runs, digested, for that check (`c03_renewal_analyse.py` reads it).
 - `longrun.mjs`, `grow.mjs` and `renew.mjs` set `SRC` to an absolute path of `react-app/src`: change it to your
   checkout. `renewal.mjs` finds it relative to this folder (`SRC=` overrides).
 - `register.mjs` and `hooks.mjs` let Node resolve the app's extensionless imports and JSX (with the app's own rolldown).
