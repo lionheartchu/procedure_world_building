@@ -607,6 +607,16 @@ export function ecoDrawn(w = {}) {
 }
 
 const ECO_LIGHT = { uLightColor: 'light', uSkyAmbient: 'sky', uGroundAmbient: 'ground', uSky: 'sky', uGround: 'ground' }
+// (107J) Flourishing's parts, each switchable for review: window.__flourishReview = { membrane, atmo, wind } (membrane and
+// atmo on unless false; wind, the air's colour, off unless true).
+const REVIEW = () => (typeof window !== 'undefined' && window.__flourishReview) || {}
+// (A colour's chroma drawn out by s, its luminance kept.)
+const satur = (c, s) => {
+  const l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b
+  c.r = Math.max(0, l + (c.r - l) * (1 + s))
+  c.g = Math.max(0, l + (c.g - l) * (1 + s))
+  c.b = Math.max(0, l + (c.b - l) * (1 + s))
+}
 /**
  * The ecological atmosphere: `weights` { EM, FL, AG, QU } (each 0–1, their sum at most 1; the rest is the Habitat as
  * drawn). Every value goes from the Habitat's own toward each condition's by its weight: v = v0 + Σ w (target − v0).
@@ -616,6 +626,8 @@ export function applyEcoAtmosphere(scene, gl, weights = {}) {
   // (107D) The films' (and the water's and formations') optics: Flourishing's richness, Emergence's crisp highlights,
   // Quiet's kept rims.
   const rich = Object.entries(weights).reduce((s, [k, w]) => s + (ECO_PRESET(k)?.rich ?? 0) * Math.max(0, w), 0)
+  // (107J) Flourishing's atmospheric enrichment, an optical modifier over whichever identity is drawn (not a palette).
+  const enrichK = REVIEW().atmo === false ? 0 : Math.min(1, rich) ** 0.75
   WORLD_ZONE.uWZe.value.set(Math.min(1, rich), W.reduce((s, [A, w]) => s + (A.crisp ?? 0) * w, 0), W.reduce((s, [A, w]) => s + (A.rim ?? 0) * w, 0), 0)
   // (107E) Flourishing's expression: of whichever of its presets is drawn (their average by weight, if several).
   const ex = Object.entries(weights).filter(([k, w]) => ECO_PRESET(k)?.expr && w > 1e-4)
@@ -623,7 +635,10 @@ export function applyEcoAtmosphere(scene, gl, weights = {}) {
   if (ew > 0) {
     const avg = (f) => ex.reduce((s, [k, w]) => s + ECO_PRESET(k).expr[f] * w, 0) / ew
     WORLD_ZONE.uWZp.value.set(avg('colour'), avg('movement'), avg('environment'), avg('champagne'))
-    WORLD_ZONE.uWZn.value.set(avg('interval'), avg('breadth'), 0, 0)
+    // (107J: z, the membranes' colour correction: 0 107G exactly, 1 each body one phase (the stripes' cause), 2 that and
+    // a broader thickness-led colour field; for review window.__flourishReview.membrane = false | 'phase' | true.)
+    const mv = REVIEW().membrane
+    WORLD_ZONE.uWZn.value.set(avg('interval'), avg('breadth'), mv === false ? 0 : mv === 'phase' ? 1 : 2, 0)
   }
   if (!SCENE_ORIGINAL.saved && scene) {
     SCENE_ORIGINAL.saved = true
@@ -685,6 +700,17 @@ export function applyEcoAtmosphere(scene, gl, weights = {}) {
         m.uniforms.uGlowGain.value = orig + W.reduce((s, [A, w]) => s + (A.sky.glowGain - orig) * w, 0)
       }
       if (kind === 'sky' && m.uniforms.uStars) m.uniforms.uStars.value = W.reduce((s, [A, w]) => s + (A.stars ?? 0) * w, 0)
+      // (107J) Under Flourishing the sky's gradient a little richer in chroma (its middle toward periwinkle, its zenith
+      // deeper in its own hue), a pearl-lavender horizon and a warm opalescent undertone in its glow only.
+      if (kind === 'sky' && enrichK > 0) {
+        const u = m.uniforms
+        satur(u.uMid.value, 0.35 * enrichK)
+        u.uMid.value.lerp(L('#9AA2DA'), 0.1 * enrichK)
+        satur(u.uZenith.value, 0.25 * enrichK)
+        u.uHorizon.value.lerp(L('#E6DCF0'), 0.15 * enrichK)
+        u.uGlow.value.lerp(L('#F8E2D2'), 0.3 * enrichK)
+        if (u.uGlowGain) u.uGlowGain.value += 0.12 * enrichK
+      }
     }
   })
   ECO_OPTICS.haze = 1 + W.reduce((s, [A, w]) => s + ((A.mist ?? 1) - 1) * w, 0)
@@ -723,6 +749,11 @@ export function applyEcoAtmosphere(scene, gl, weights = {}) {
   if (scene.fog && SCENE_ORIGINAL.fog) {
     blendColor(scene.fog.color, SCENE_ORIGINAL.fog.color, (A) => L(A.haze))
     scene.fog.density = SCENE_ORIGINAL.fog.density + W.reduce((s, [A, w]) => s + (A.fog - SCENE_ORIGINAL.fog.density) * w, 0)
+    // (107J) Under Flourishing the distance a little clearer and pearl-lavender, so the mountains separate.
+    if (enrichK > 0) {
+      scene.fog.density *= 1 - 0.15 * enrichK
+      scene.fog.color.lerp(L('#BAB6E4'), 0.15 * enrichK)
+    }
   }
   if (gl && SCENE_ORIGINAL.exposure != null) gl.toneMappingExposure = SCENE_ORIGINAL.exposure + W.reduce((s, [A, w]) => s + (A.exposure - SCENE_ORIGINAL.exposure) * w, 0)
   const opt = WORLD_ZONE.uWZe.value.x > 1e-4 ? `Flourishing optics ${WORLD_ZONE.uWZe.value.x.toFixed(2)}` : ''

@@ -6,6 +6,7 @@ import { AIR_GLSL } from '../lib/air'
 import { SOURCE_GRAINS, WISP_CUE, WISPS, WISPS_GLSL } from '../lib/wisps'
 import { colonyAirUniforms, setColonyAir } from '../lib/airColony'
 import { mulberry32 } from '../lib/noise'
+import { WORLD_ZONE } from '../lib/worldZone'
 
 /*
  * Wisps — rework, phase 2.5: residue carried by moving air (lib/wisps.js).
@@ -1312,13 +1313,20 @@ const VERTEX = /* glsl */ `
     vec3 coolF = mix(vec3(0.76, 0.84, 0.99), vec3(0.84, 0.8, 0.99), 0.5 + 0.5 * sin(6.2832 * (0.37 * threadF + 0.5 * age)));
     coolF = mix(coolF, vec3(0.93, 0.93, 0.98), 0.3 * fract(tone * 3.3));
     float sparseF = smoothstep(0.55, 0.9, stain(p, uTime)) * smoothstep(0.2, 0.6, age);
-    vColor = mix(coolF, iridescentFine(bandF), 0.55 * sparseF);
+    // (107J) Under Flourishing (uFlourAir) its own iridescent passages a little fuller and a little more frequent where
+    // its stain rises: the same strands, more of their colour; never more air. Zero: as drawn.
+    float flourA = pow(uFlourAir, 0.75);
+    float sparseFF = clamp(sparseF + flourA * 0.5 * smoothstep(0.35, 0.8, stain(p, uTime)) * smoothstep(0.2, 0.6, age), 0.0, 1.0);
+    vColor = mix(coolF, iridescentFine(bandF), 0.55 * sparseFF);
+    vColor = mix(vec3(dot(vColor, vec3(0.2126, 0.7152, 0.0722))), vColor, 1.0 + 0.35 * flourA);
     #elif defined(MEDIUM)
     // E01: cloud iridescence, inherent to the medium: quiet almost everywhere (silver-blue, lavender, pearl); where
     // the air's own stain rises, soft passages through rose, pearl, mint and pale cyan; a little more colour and a
     // turn of hue toward the sun, as iridescence has.
     float sunward = max(0.0, dot(-view, normalize(vec3(-0.6, 0.42, -0.55))));
     vColor = mix(vec3(0.78, 0.83, 0.99), iridescent(hue + 0.1 * sunward), clamp(0.35 + 0.5 * stain(p, uTime) + 0.15 * sunward, 0.0, 1.0));
+    // (107J) Under Flourishing its colour a little fuller.
+    vColor = mix(vec3(dot(vColor, vec3(0.2126, 0.7152, 0.0722))), vColor, 1.0 + 0.35 * pow(uFlourAir, 0.75));
     #else
     vColor = mix(SILVER, palette(hue), 0.75 * stain(p, uTime));
     #endif
@@ -1562,6 +1570,7 @@ function airUniforms() {
   return {
     uTime: { value: 0 },
     uDrift: { value: 0.5 },
+    uFlourAir: { value: 0 },
     uCurl: { value: 0.5 },
     uFloor: { value: null },
     uFloorMin: { value: 0 },
@@ -1574,6 +1583,9 @@ function airUniforms() {
 
 function setAir(u, { t, drift, curl, floor, floorTexture, colonyData, colony }) {
   u.uTime.value = t
+  // (107J) Flourishing's strength in the air's colour. Disabled by default (in review it did not visibly improve the
+  // experience); on for review with window.__flourishReview.wind = true.
+  if (u.uFlourAir) u.uFlourAir.value = window.__flourishReview?.wind === true ? WORLD_ZONE.uWZe.value.x : 0
   u.uDrift.value = drift
   u.uCurl.value = curl
   u.uFloor.value = floorTexture

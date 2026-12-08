@@ -309,6 +309,8 @@ const curlGLSL = WAVES.map((w, i) => {
 export const AIR_GLSL = /* glsl */ `
   uniform float uTime;
   uniform float uDrift;
+  // (107J) Flourishing's strength in the air's colour (AirWisps; zero, as drawn, outside the ecological atmosphere).
+  uniform float uFlourAir;
   uniform float uCurl;
   uniform sampler2D uFloor;
   uniform float uFloorMin;

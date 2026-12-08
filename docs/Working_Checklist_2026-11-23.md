@@ -1858,8 +1858,22 @@ Performance, reproducibility and simulation integrity are considered throughout.
       (previews).
     - **Judgement:** a modest but clear improvement in the water; reverting is one file.
     - **Next:** your review; then the final visual freeze, and public documentation.
-  - [ ] **Final visual freeze** *(recommended by Study 107D, 2026-12-07; the identities and 107G's membrane colour
-    approved; awaiting review of Study 107I).* The four
+  - *2026-12-07: C06, Study 107J, Flourishing final atmospheric polish (doc 107J). Checkpointed; VISUALLY ACCEPTED
+    (membrane correction, atmospheric enrichment, environment). Study 107K: a last optional iridescent-air experiment.*
+    - **Membrane stripes:**
+      - cause: the per-body phase was taken per vertex anchor, which differs blade by blade (not the viewing angle, the
+        texture coordinates or the glass, each tested);
+      - corrected: one phase per body, from its base, and a broader thickness-led colour field;
+      - unchanged: palette, strength, motion and asynchrony.
+    - **Atmospheric enrichment** (on): an optical modifier, not a palette. A slightly richer sky gradient, a warm
+      opalescent glow undertone, a clearer pearl-lavender distance.
+    - **Coloured wind** (E01's iridescent medium, existing): richer passages tried; imperceptible (0.14–0.43 grey
+      levels); left disabled.
+    - **Evidence:** five-way comparisons (wide and visitor; one page session each, matched state and phase), the stripes
+      close up, a 16 s real-time wide video (previews).
+    - **Next:** your review; then the final visual freeze and public documentation.
+  - [ ] **Final visual freeze** *(recommended by Study 107D, 2026-12-07; the identities, 107G's membranes and 107I's
+    environment approved; awaiting review of Study 107J).* The four
     atmospheric identities, Flourishing's optics and the live mapping, with Study 107's tissue as the default. It would
     end atmospheric and material development for this semester.
 - [ ] **C07 — Long-term spatial evolution.** Continues C02 (doc 75): the Habitat's spatial character over many

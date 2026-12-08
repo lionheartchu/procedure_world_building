@@ -1013,6 +1013,10 @@ const FILM_FRAGMENT = /* glsl */ `
   ${HISTORY_GLSL}
   // (107D) How fully this film answers Flourishing's optics (uWZe.x): a living film 1, an ended contour's remains less.
   uniform float uEcoLive;
+  // (107J: the body's base, for its own phase; declared above only with RELEASE.)
+  #ifndef RELEASE
+  uniform vec3 uBase;
+  #endif
   #ifdef COLLECTIVE
   uniform vec4 uCBo;
   varying vec4 vCB;
@@ -2331,7 +2335,9 @@ const FILM_FRAGMENT = /* glsl */ `
         float kE = pow(rkE, 0.75);
         // (Each body its own phase, so bodies answer asynchronously. A smooth function of its phase, not a hash: a hash
         // of an interpolated value flips between neighbouring pixels and speckled the films.)
-        float seedE = fract(vPhase * 2.9 + 0.37);
+        // (107J, uWZn.z >= 1: one phase for the whole body, from its base. A vertex's own anchor differs blade by blade on
+        // a fan, so each blade sat at a different point of the colour cycle: vertical rainbow stripes, one per blade.)
+        float seedE = fract((uWZn.z >= 0.5 ? dot(uBase.xz, vec2(0.23, 0.17)) : vPhase) * 2.9 + 0.37);
         // (A slow field over the film, continuous in space and time: what it carries flows rather than sits.)
         float flE = sin(dot(vWorld, vec3(1.7, 0.9, 1.3)) + 2.3 * vUv.y - 0.23 * uTime) + 0.6 * sin(dot(vWorld, vec3(-1.1, 2.1, 0.7)) * 1.4 + 3.1 * vUv.x + 0.17 * uTime);
         // Living movement: broad regions of iridescence that develop, travel up the film along its own length (arc
@@ -2354,7 +2360,13 @@ const FILM_FRAGMENT = /* glsl */ `
         // thickness, so they separate across its curves and folds and differ in each layer seen through it; deeper in
         // chroma as it strengthens, and carried further where a region passes. At the film's own brightness: a coloured
         // filter over what lies behind it, never added white (against a bright sky added light only whitened).
-        float phE = 0.95 * (1.0 - facing) + 0.16 * flE + 0.25 * vUv.y + seedE + 0.35 * regE - 0.015 * uTime;
+        // (107J, uWZn.z 1: the colour's phase led by a broad, irregular thickness over the film's own surface, its angle
+        // only a gentle shift. At 107G's strong angle gain the hue cycled several times across a sheet curved across its
+        // width, which drew rainbow stripes along its length. Palette, strength, motion and asynchrony unchanged; uWZn.z
+        // 0 is 107G exactly.)
+        float thickE = wzFlow(vec2(vWorld.x + 0.7 * vWorld.y, vWorld.z - 0.6 * vWorld.y) * 1.1 + vec2(0.03, -0.02) * uTime + seedE * 4.0);
+        float thK = clamp(uWZn.z - 1.0, 0.0, 1.0);
+        float phE = mix(0.95, 0.5, thK) * (1.0 - facing) + thK * 0.7 * thickE + 0.16 * flE + 0.25 * vUv.y + seedE + 0.35 * regE - 0.015 * uTime;
         vec3 pcE = wzPearl(phE, uWZp.w);
         pcE = max(mix(vec3(1.0), pcE, 1.0 + 0.6 * kE * uWZp.x), 0.0);
         pcE /= max(dot(pcE, W3e), 1e-3);
