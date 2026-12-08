@@ -22,6 +22,7 @@ through.
 <p align="center"><i>How can a procedural world reveal its own history<br>through the traces its systems leave behind?</i></p>
 
 <p align="center">
+<a href="docs/booklet/layout/residual-ecology-booklet.pdf"><b>Course booklet</b></a> (PDF) &ensp;·&ensp;
 <a href="https://youtu.be/6wGCXQ0HwRg"><b>Final review video</b></a> (3:30) &ensp;·&ensp;
 <a href="https://residual-ecology.web.app"><b>Live site</b></a> &ensp;·&ensp;
 <a href="docs/architecture.md"><b>Architecture</b></a> &ensp;·&ensp;
@@ -39,7 +40,9 @@ through.
 | **The Habitat (featured: ahab9)** | [/habitat](https://residual-ecology.web.app/habitat): the approved world, from arrival · [/habitat/ahab9?at=2400](https://residual-ecology.web.app/habitat/ahab9?at=2400): the same world arriving forty minutes on (its history is simulated first; about a minute to arrive) |
 | **Video** | **[Residual Ecology: A World as a Living Organism](https://youtu.be/6wGCXQ0HwRg)** (3:30), the final review video |
 | **Technical documentation** | [Architecture](docs/architecture.md): modules, data flow and the simulation's rules · [Study index](docs/studies.md): every study, kept or rejected · [What is procedural, and what is not](#what-is-procedural-and-what-is-not), below |
-| **This version** | Tag `final-review-2026-12-02`: the release as first published. `main` and the branch `release/final-review-2026-12-02` add a presentation polish (the featured Habitat without its study controls, the site icon, this README). Experiments after the video live on separate branches (below) |
+| **Course booklet** | **[Residual Ecology: design documentation](docs/booklet/layout/residual-ecology-booklet.pdf)** (16 pages, PDF), with its [text and sources](docs/booklet/booklet-draft.md) and the [asset and reference register](docs/guide/asset-and-reference-register.md) |
+| **After the Final Review** | [/habitat/ahab12?eco=1](https://residual-ecology.web.app/habitat/ahab12?eco=1): ahab12, the research that followed (renewal, weathering, the gathering tissue, an atmosphere drawn from the ecology). ahab9 stays the course final at `/habitat` |
+| **This version** | Tag `final-review-2026-12-02`: the release as first published; tag `final-review-2026-12-02-polish`: with its presentation polish (the featured Habitat without its study controls, the site icon). `main` now adds the research after the review and the course booklet |
 
 The release is the project shown in the video: the generated world and its sediment history, procedural colonies and
 membrane families, the environmental fields and perception, lifecycle A (release, drift, deposition, uptake, new
@@ -124,7 +127,7 @@ growth), matter exchange B, the Accreted Habitat (ahab9, docs 64–74), Explore,
 | **Historical accumulation** | the sediment record, run before anything grows; each colony's pre-arrival history; `?at=` arrivals step the real simulation first, then grow the formations from the record at that moment |
 | **View-only animation and rendering** | the air's particles and wisps, membranes' breathing and sway, the residents' response to a visitor (presentation only: it writes nothing the simulation reads), materials and optics |
 | **Authored rules and parameters** | the generation and simulation rules themselves; their constants (rates, thresholds, reaches, the Accreted Habitat's calibration); palettes, materials and shading |
-| **Experimental or proposed** | studies kept as research history (each route below); post-review experiments on separate branches; proposals marked as such in the docs |
+| **Experimental or proposed** | studies kept as research history (each route below); the research after the Final Review (ahab10–12, studies 75–107), apart from the featured ahab9; proposals marked as such in the docs |
 
 **What is reproducible.** Generation is deterministic: the same seeds and parameters give the same world in Explore and
 the same membranes in a study. The featured Habitat starts from the same state on every visit, and an `?at=` arrival
@@ -207,13 +210,13 @@ The optional Library needs a Firebase project: copy `react-app/.env.example` to 
 [docs/tutorials/firebase.md](docs/tutorials/firebase.md). Everything else runs without it. Hosting is configured in
 `firebase.json` (project `residual-ecology`, serving `react-app/dist`, every route to `index.html`).
 
-**Branches:**
-- `main`: the reviewed releases.
-- `release/final-review-2026-12-02`: this release, with its presentation polish. Tag `final-review-2026-12-02`: the
-  release as first published.
+**Branches and tags:**
+- `main`: the Final Review release, then the research after it and the course booklet.
+- `release/final-review-2026-12-02`: the Final Review release with its presentation polish.
+- Tags:
+  - `final-review-2026-12-02`: the release as first published;
+  - `final-review-2026-12-02-polish`: the release with its polish.
 - `local-experiments`: development up to the previous checkpoint.
-- Post-review experiments (long-term spatial evolution, resident renewal) on their own branch, not part of this
-  release.
 
 <br>
 
@@ -221,16 +224,16 @@ The optional Library needs a Firebase project: copy `react-app/.env.example` to 
 
 - **Dependencies:** [React](https://react.dev), [three.js](https://threejs.org) through
   [react-three-fiber](https://github.com/pmndrs/react-three-fiber) and [drei](https://github.com/pmndrs/drei),
-  [Vite](https://vite.dev), [Firebase](https://firebase.google.com) (the Library and hosting), oxlint. Fonts from
-  Google Fonts (Figtree, Syne, Cormorant Garamond).
+  [Vite](https://vite.dev), [Firebase](https://firebase.google.com) (the Library and hosting), oxlint. Licence notices
+  for the bundled packages: [third-party-notices.txt](react-app/public/third-party-notices.txt), also served by the
+  site. Fonts: Figtree and Syne from Google Fonts (SIL Open Font License 1.1).
 - **Assets:** the world itself (Explore, the Habitat, the studies) is generated by its code: no external models,
   textures or sounds. The Atlas also shows:
   - captures of the app;
-  - AI-assisted concept studies;
-  - credited external references (below);
-  - five chapter illustrations on its portal: conceptual illustrations, labelled on the page as not screenshots or
-    simulation evidence, and not procedural output. Their exact provenance is still to be confirmed
-    ([atlas-content](docs/atlas-content.md#portal-illustrations-22-october-2026)).
+  - AI-generated concept studies and design boards, labelled as such;
+  - links to credited external references (below), not their images;
+  - five chapter illustrations on its portal: AI-generated conceptual illustrations, not screenshots, simulation
+    evidence or procedural output ([atlas-content](docs/atlas-content.md#portal-illustrations-22-october-2026)).
 - **Soundtrack (final video only):** 'Meanwhile' by Scott Buckley – released under CC-BY 4.0.
   [www.scottbuckley.com.au](http://www.scottbuckley.com.au) · [Source](https://www.scottbuckley.com.au/library/meanwhile/)
   · [License](https://creativecommons.org/licenses/by/4.0/). An excerpt is used in the video; the interactive
@@ -245,15 +248,18 @@ The optional Library needs a Firebase project: copy `react-app/.env.example` to 
   - thatgamecompany, *Journey*;
   - Giant Squid, *ABZÛ*.
 
-  References are study material, not output of this project. Images whose sources were not recorded are kept locally
-  and not published.
-- **AI-assisted development:** the project's direction, design decisions, evaluation and approvals were the
-  author's. AI tools assisted under that direction:
-  - **Claude Code (Anthropic):** implementation, debugging, testing and documentation assistance, each step reviewed
-    and accepted by the author. The working agreement is in [`CLAUDE.md`](CLAUDE.md); acceptances and rejections are
-    in the [working checklist](docs/Working_Checklist_2026-11-23.md).
-  - **ChatGPT (OpenAI):** conceptual development, research discussion, design critique, visual exploration,
-    iteration planning and final presentation preparation.
-  - Concept boards in the reference library are AI-assisted and marked *concept study*.
+  References are study material, not output of this project. Their images are not reproduced here: the
+  [reference library](docs/references/README.md) links each work, and the
+  [asset and reference register](docs/guide/asset-and-reference-register.md) records sources, licences and AI-generated
+  material.
+- **AI-assisted development:** the author set the project's intentions, aesthetic direction, priorities and evaluation
+  criteria, and made the final decisions. AI tools were substantial collaborators in implementation and exploration:
+  - **ChatGPT (OpenAI):** concept development, research discussion, design critique, visual exploration, evaluation of
+    experiments, iteration planning, presentation preparation, documentation assistance.
+  - **Claude Code (Anthropic):** implementation, code generation and modification, debugging, technical
+    experimentation, simulation testing, analysis, evidence capture, documentation. The working agreement is in
+    [`CLAUDE.md`](CLAUDE.md); acceptances and rejections are in the [working checklist](docs/Working_Checklist_2026-11-23.md).
+  - **Gemini (Google):** later visual refinement: creative synthesis, atmospheric colour exploration, visual reference
+    images.
 
 <p align="center"><img src="docs/images/readme/divider.svg" alt="" width="240"></p>
