@@ -638,7 +638,8 @@ function createTerrainMaterial({ far = false } = {}) {
           lit *= 1.0 - shade;
           lit = mix(lit, lit * vec3(0.97, 0.95, 1.06), clamp(damp + bed, 0.0, 1.0));
           float graze = pow(1.0 - clamp(dot(ns, viewDir), 0.0, 1.0), 4.0) * smoothstep(0.95, 0.995, ns.y);
-          emit += uWetSky * graze * sheen * uWet.z;
+          // (107I: under Flourishing, uWZe.x, its existing sheen fuller.)
+          emit += uWetSky * graze * sheen * uWet.z * (1.0 + 0.9 * pow(uWZe.x, 0.75));
           // (107E) Flourishing's resonance in the wet ground (uWZe.x, the ecological atmosphere only): its sheen takes a
           // pearl's colours in soft drifting patches, and the damp ground holds a little of them.
           if (uWZe.x > 0.0) {
@@ -650,20 +651,6 @@ function createTerrainMaterial({ far = false } = {}) {
           // Ground the water never reaches is dry: a shade warmer, toward pearl.
           float dry = (1.0 - damp) * smoothstep(uWet.x, uWet.x * 4.0, aboveW);
           lit = mix(lit, lit * uDryTint, dry);
-        }
-
-        // (107H) Flourishing at the colony scale (uWZe.x, the ecological atmosphere only): around each living colony the
-        // ground holds moving light, broad pearlescent reflections and soft caustics (wzFlourish), most at the water's
-        // edge and in its shallow beds, on flat ground more than on slopes. Light added in the pearl's colours, falling
-        // off away from the colony; the ground's own violet depth kept.
-        if (uWZe.x > 0.0) {
-          vec4 flG = wzFlourish(vWorldPos.xz, uTime, uWZp.w);
-          if (flG.a > 0.0) {
-            float abW = vWorldPos.y - uWaterY;
-            float atW = max(exp(-max(abW, 0.0) / 0.35), abW < 0.0 ? 0.7 : 0.0);
-            float flatG = smoothstep(0.8, 0.98, ns.y);
-            emit += flG.rgb * dot(uWetSky, vec3(0.299, 0.587, 0.114)) * flG.a * (0.45 + 0.55 * atW) * (0.55 + 0.45 * flatG) * pow(uWZe.x, 0.75) * uWZp.z * 0.42;
-          }
         }
 
         if (uCaustics > 0.0 && uMode > 0.5) {
@@ -967,7 +954,9 @@ function createWaterMaterial({ far = false, cue = null, exact = false, clear = f
         float e = 0.6;
         float s0 = swell(p);
         vec2 grad = vec2(swell(p + vec2(e, 0.0)) - s0, swell(p + vec2(0.0, e)) - s0) / e;
-        vec3 nrm = normalize(vec3(-grad.x * uSwell, 1.0, -grad.y * uSwell));
+        // (107I) Under Flourishing (uWZe.x, the ecological atmosphere only) its own slow swell a little livelier.
+        float swellF = uSwell * (1.0 + 0.6 * pow(uWZe.x, 0.75));
+        vec3 nrm = normalize(vec3(-grad.x * swellF, 1.0, -grad.y * swellF));
         #ifdef CLEAR
         {
           // A fine ripple near the eye only: at the visitor's feet the
@@ -1021,6 +1010,10 @@ function createWaterMaterial({ far = false, cue = null, exact = false, clear = f
           vec3 pearlW = mix(vec3(1.0, 0.86, 0.92), vec3(0.88, 0.91, 1.0), 0.5 + 0.5 * sin(p.x * 0.6 + p.y * 0.45 + uTime * 0.1));
           col += pearlW * (pow(max(dot(nrm, halfDir), 0.0), 260.0) * 0.6 + pow(max(dot(nrm, halfDir), 0.0), 30.0) * 0.04) * kW;
           col += uGlint * light * 0.1 * kW;
+          // (107I) Its existing optics fuller: its own broad glint brighter, and more of the sky in its reflection at
+          // grazing angles. No new pattern: the same surface, more responsive.
+          col += uGlint * glint * 0.35 * kW;
+          col = mix(col, sky, clamp(0.3 * kW * fres, 0.0, 0.3));
           // (107E) Its resonance: soft pearlescent reflections drifting over the water at the colonies' scale (a few
           // metres), in the sky it reflects; patches, never one tint over all of it.
           float pfW = valueNoise(p * 0.18 + vec2(uTime * 0.012, -uTime * 0.009)) * 0.65 + valueNoise(p * 0.41 + vec2(-uTime * 0.018, uTime * 0.011)) * 0.35;
@@ -1028,14 +1021,6 @@ function createWaterMaterial({ far = false, cue = null, exact = false, clear = f
           vec3 pw = wzPearl(pfW * 1.7 + 0.25 * fres + 0.004 * uTime, uWZp.w);
           col = mix(col, pw * dot(col, vec3(0.299, 0.587, 0.114)) * 1.08, clamp(rW * (0.3 + 0.6 * fres), 0.0, 0.9));
           col += pw * rW * 0.035 * (0.4 + fres);
-          // (107H) At the colony scale: near living colonies the water's reflections take broad moving pearl light and
-          // its shallows soft caustics, on each colony's own time (wzFlourish).
-          vec4 flW = wzFlourish(p, uTime, uWZp.w);
-          if (flW.a > 0.0) {
-            float kF = kW * uWZp.z * flW.a;
-            col = mix(col, flW.rgb * dot(col, vec3(0.299, 0.587, 0.114)) * 1.12, clamp(kF * (0.25 + 0.5 * fres), 0.0, 0.85));
-            col += flW.rgb * kF * (0.06 * fres + 0.15 * (1.0 - deep));
-          }
         }
 
         // A veil over the ground rather than a sheet hiding it: even the

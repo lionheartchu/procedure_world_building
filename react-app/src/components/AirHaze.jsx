@@ -4,7 +4,6 @@ import * as THREE from 'three'
 import { AIR_GLSL } from '../lib/air'
 import { colonyAirUniforms } from '../lib/airColony'
 import { ECO_OPTICS } from '../lib/worldLook'
-import { WORLD_ZONE } from '../lib/worldZone'
 import { mulberry32 } from '../lib/noise'
 
 /*
@@ -220,7 +219,6 @@ const FRAGMENT = /* glsl */ `
   uniform mat4 uCamWorld;
   uniform vec3 uEye;
   uniform float uAmount;
-  uniform float uFlour;
   varying vec2 vNdc;
 
   // The air's mean heading (lib/air.js), and across it.
@@ -369,13 +367,6 @@ const FRAGMENT = /* glsl */ `
       T *= 1.0 - a;
       if (T < 0.02) break;
     }
-    // (107H) Flourishing (the ecological atmosphere only): the mist's scattered light a little fuller and pearlescent,
-    // varying across the view and drifting slowly; nothing where there is no mist, the sky untouched.
-    if (uFlour > 0.0) {
-      float phM = 0.5 + 0.5 * sin(dir.x * 3.1 + dir.z * 2.3 + uTime * 0.05);
-      vec3 pearlM = mix(vec3(0.76, 0.86, 1.0), mix(vec3(0.86, 0.76, 1.0), vec3(1.0, 0.84, 0.92), smoothstep(0.55, 1.0, phM)), smoothstep(0.0, 0.55, phM));
-      L *= mix(vec3(1.0), pearlM / dot(pearlM, vec3(0.2126, 0.7152, 0.0722)), 0.35 * uFlour) * (1.0 + 0.3 * uFlour);
-    }
     // Light (screened over the scene) and veiling (dims it), both capped.
     float brightest = max(L.r, max(L.g, L.b));
     if (brightest > ${MAX_LIGHT}) L *= ${MAX_LIGHT} / brightest;
@@ -466,7 +457,6 @@ export default function AirHaze({ floor, floorTexture, time, drift, amount }) {
           uCamWorld: { value: new THREE.Matrix4() },
           uEye: { value: new THREE.Vector3() },
           uAmount: { value: 0.5 },
-          uFlour: { value: 0 },
         },
         vertexShader: VERTEX,
         fragmentShader: FRAGMENT,
@@ -537,8 +527,6 @@ export default function AirHaze({ floor, floorTexture, time, drift, amount }) {
     u.uFieldSize.value = floor.size ?? 26
     // (Study 107) An ecological atmosphere may thin or thicken the basin mist (1: as drawn).
     u.uAmount.value = amount * ECO_OPTICS.haze
-    // (107H) Flourishing's world scale: the mist's light (zero, as drawn, outside the ecological atmosphere).
-    if (u.uFlour) u.uFlour.value = WORLD_ZONE.uWZe.value.x
     u.uInvProj.value.copy(camera.projectionMatrixInverse)
     u.uCamWorld.value.copy(camera.matrixWorld)
     u.uEye.value.setFromMatrixPosition(camera.matrixWorld)

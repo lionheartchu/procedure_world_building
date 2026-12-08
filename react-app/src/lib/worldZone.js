@@ -50,9 +50,6 @@ export const WORLD_ZONE = {
   // pearl; and uWZn: x the movement's interval (s), y a region's breadth (m). Nothing is drawn while uWZe.x is zero.
   uWZp: { value: new THREE.Vector4(0, 0, 0, 0) },
   uWZn: { value: new THREE.Vector4(10, 0.5, 0, 0) },
-  // (107H) Flourishing's colony scale: each colony's centre (x, z), radius and living matter (0–1), set by EcoAtmosphere
-  // from the simulation's residents; zero (the default) draws nothing.
-  uWZc: { value: Array.from({ length: 16 }, () => new THREE.Vector4(0, 0, 1, 0)) },
 }
 
 if (typeof window !== 'undefined') window.__worldZone = WORLD_ZONE
@@ -96,7 +93,6 @@ export const WZ_GLSL = /* glsl */ `
   uniform vec4 uWZe;
   uniform vec4 uWZp;
   uniform vec4 uWZn;
-  uniform vec4 uWZc[16];
   // (107G) Flourishing's pearl at a phase, at unit luminance: 107E's, its colour rebalanced. Ice periwinkle and pale
   // cyan-blue, amethyst lavender and orchid pearl, rose pearl (still visible, about a third less of the cycle than in
   // 107E: 27% against 41%) and a pale champagne between rose and ice (champ, its strength). The hues are the review's
@@ -163,32 +159,5 @@ export const WZ_GLSL = /* glsl */ `
     vec3 c = mix(uWZw[0], uWZw[1], clamp(deep * 1.2 + 0.25 * (f - 0.5), 0.0, 1.0));
     c = mix(c, uWZw[2], smoothstep(0.55, 0.85, f) * (1.0 - clamp(deep, 0.0, 1.0)) * 0.7);
     return mix(body, c, uWZo.w);
-  }
-  // (107H) Flourishing around living colonies: broad pearlescent reflections drifting slowly (several metres across),
-  // and soft caustic light moving through them (filaments a metre or two apart, never a fine grid), each colony on its
-  // own time, its strength its living matter, falling off over about two and a half of its radii; summed where colonies
-  // meet, so there is no seam. rgb: its pearl (unit luminance); a: how much moving light is here.
-  vec4 wzFlourish(vec2 p, float t, float champ) {
-    vec3 col = vec3(0.0);
-    float sum = 0.0;
-    float lightF = 0.0;
-    for (int k = 0; k < 16; k++) {
-      vec4 c = uWZc[k];
-      if (c.w <= 0.0) continue;
-      float f = c.w * (1.0 - smoothstep(0.5, 2.6, length(p - c.xy) / max(c.z, 0.5)));
-      if (f < 0.01) continue;
-      float fk = float(k);
-      float tk = t + fk * 7.3;
-      float sh = wzFlow(p * 0.16 + vec2(0.021 * tk, -0.013 * tk) + fk * 3.1);
-      vec2 q = p * 0.6 + fk * 1.7;
-      float a = wzNoise(q + vec2(0.09 * tk, 0.05 * tk));
-      float b = wzNoise(q * 1.27 + vec2(-0.06 * tk, 0.08 * tk) + 3.7);
-      float caus = smoothstep(0.6, 1.0, 1.0 - abs(a - b) * 2.6);
-      col += f * wzPearl(sh * 1.6 + 0.02 * tk, champ);
-      sum += f;
-      lightF += f * (0.5 * smoothstep(0.35, 0.8, sh) + 1.1 * caus);
-    }
-    if (sum <= 0.0) return vec4(0.0);
-    return vec4(col / sum, lightF);
   }
 `

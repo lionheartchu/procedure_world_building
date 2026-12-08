@@ -1847,8 +1847,19 @@ Performance, reproducibility and simulation integrity are considered throughout.
     - **Checks:** Explore and ahab9 unchanged; lint and build pass.
     - **Known:** some caustic filaments close into soft rings; quieter in the close visitor view.
     - **Next:** your visual review; then the final visual freeze, and public documentation.
+  - *2026-12-07: C06, Study 107I, Flourishing through existing materials only (doc 107I). Checkpointed; ACCEPTED as
+    the current environmental baseline. Continued in Study 107J.*
+    - **Subtractive:** 107H's caustics, filaments, rings, colony-centred ground light and mist change are removed. Only
+      `Terrain.jsx` differs from 107G.
+    - **Under Flourishing,** only existing responses strengthen: the water's swell (up to +60%), its glint, its grazing
+      sky reflection (up to +30%), and the wet ground's sheen (up to +90%). No patterns, no spatial modulation.
+    - **The mist change:** compared directly (0.45 grey levels, not visible), so not kept.
+    - **Evidence:** 107G, 107H and 107I, wide view, matched phase, recorded strength; a 15 s real-time wide video
+      (previews).
+    - **Judgement:** a modest but clear improvement in the water; reverting is one file.
+    - **Next:** your review; then the final visual freeze, and public documentation.
   - [ ] **Final visual freeze** *(recommended by Study 107D, 2026-12-07; the identities and 107G's membrane colour
-    approved; awaiting approval of Study 107H's environmental Flourishing).* The four
+    approved; awaiting review of Study 107I).* The four
     atmospheric identities, Flourishing's optics and the live mapping, with Study 107's tissue as the default. It would
     end atmospheric and material development for this semester.
 - [ ] **C07 — Long-term spatial evolution.** Continues C02 (doc 75): the Habitat's spatial character over many

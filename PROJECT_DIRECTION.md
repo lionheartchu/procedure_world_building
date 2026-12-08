@@ -273,8 +273,8 @@ refined in three passes:
   rather than a palette.
 - **107E** (checkpointed as an exploratory prototype) gave Flourishing its movement and environmental resonance;
   **107F** (rejected) made it nearly colourless; **107G** (approved) returns to 107E and adjusts only its colour
-  balance; **107H** (rejected) added caustic patterns to the environment; **107I** (awaiting review) removes them and enriches
-  only the existing water, wet-ground and mist responses.
+  balance; **107H** (rejected) added caustic patterns to the environment; **107I** (accepted) removes them and enriches only the
+  existing water and wet-ground responses; **107J** (awaiting review) is the final atmospheric polish.
 - **References:** Emergence and Quiet were rebuilt from AI-generated (Gemini) design references, used only as
   references; every colour is a shader parameter.
 
