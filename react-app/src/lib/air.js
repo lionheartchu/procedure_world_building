@@ -311,6 +311,10 @@ export const AIR_GLSL = /* glsl */ `
   uniform float uDrift;
   // (107J) Flourishing's strength in the air's colour (AirWisps; zero, as drawn, outside the ecological atmosphere).
   uniform float uFlourAir;
+  // (107L) Flourishing's air morphology, opt-in for review (AirWisps): x length − 1, y diffusion, z thinning, w shared
+  // colour; uAirLift a few passages drawn higher (m). Zero: as drawn.
+  uniform vec4 uAirShape;
+  uniform float uAirLift;
   uniform float uCurl;
   uniform sampler2D uFloor;
   uniform float uFloorMin;

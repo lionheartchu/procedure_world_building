@@ -1872,8 +1872,29 @@ Performance, reproducibility and simulation integrity are considered throughout.
     - **Evidence:** five-way comparisons (wide and visitor; one page session each, matched state and phase), the stripes
       close up, a 16 s real-time wide video (previews).
     - **Next:** your review; then the final visual freeze and public documentation.
-  - [ ] **Final visual freeze** *(recommended by Study 107D, 2026-12-07; the identities, 107G's membranes and 107I's
-    environment approved; awaiting review of Study 107J).* The four
+  - *2026-12-07: C06, Study 107K, iridescent air (doc 107K). Checkpointed as a documented exploratory study, NOT
+    ADOPTED (a completed negative result; no code change).*
+    - **Inspected:** E01's fine medium (the existing coloured wind), its history and limits.
+    - **Isolated by subtraction:** the air adds 0.7 / 2.6 grey levels in the visitor / wide views.
+    - **Tried within E01's language** (moderate, expressive): passages shared along a travelling field, more chroma,
+      less pearl. No more or thicker wisps, no more opacity or matter.
+    - **Result:** imperceptible at the recorded strength, even at an extreme ×8 (0.99 grey levels). Chromatic air would
+      need more presence or a new system, both out of scope.
+    - **Evidence:** the isolation figure; a real-time 107J against expressive comparison (visitor and wide, previews).
+  - *2026-12-07: C06, Study 107L, air morphology (doc 107L). Checkpointed as a documented exploratory study, NOT
+    ADOPTED: the elongated wisps read as blurred surface streaks, not a chromatic medium. Its code stays opt-in and
+    inert; the experience is 107J's.*
+    - **Candidates:** restrained (×2 length, softer, 25% thinned, a shared colour field) and expressive (×4, softest,
+      45% thinned, a few higher passages). Ordinary air only; mist and cue signals untouched; scaled by Flourishing.
+    - **Isolated:** longer, softer, more continuous wisps.
+    - **In context:** faint in full frames. In motion, expressive replaces the near air's short white combs with long
+      diffuse drifting bands, but the passages stay nearly colourless, and long low streaks can cross the ground like
+      strokes.
+    - **Assessment:** a meaningful change of form, but not the envisioned travelling colour. Closed by the user
+      2026-12-07; 107J retained.
+    - **Evidence:** the isolation and motion figure; a 3 × 2 real-time comparison (previews).
+  - [ ] **Final visual freeze** *(recommended by Study 107D, 2026-12-07; ready: the identities, 107G's membranes, 107I's
+    environment and 107J's polish accepted; 107K not adopted; 107L opt-in, awaiting your decision).* The four
     atmospheric identities, Flourishing's optics and the live mapping, with Study 107's tissue as the default. It would
     end atmospheric and material development for this semester.
 - [ ] **C07 — Long-term spatial evolution.** Continues C02 (doc 75): the Habitat's spatial character over many
