@@ -14,7 +14,7 @@
 >   - **Debug view.**
 > - **Sources:** figure sources are listed in `figures/MANIFEST.md`; assets and references in
 >   [`../guide/asset-and-reference-register.md`](../guide/asset-and-reference-register.md).
-> - **Links:** every link is written as its public URL. ⟦after merge⟧ and ⟦after deploy⟧ mark the few that become valid
+> - **Links:** every link is written as its public URL. and mark the few that become valid
 >   only after the submission is published.
 
 ---
@@ -29,7 +29,7 @@ A World as a Living Organism
 Gloria Zhu
 DESIGN 6197/4197 · Procedural World Building · Fall 2026
 Instructor: Jose Sanchez
-December 12, 2026 ⟦provisional: update to the submission date⟧
+December 8, 2026
 
 *ahab9, the course-final Habitat, forty minutes after arrival.* <sub>Live · `/habitat/ahab9?at=2400`, held at 40:30</sub>
 
@@ -53,7 +53,7 @@ moment, 15:17.*
 **Links**
 - **Website (Explore, the Habitat, the Atlas):** https://residual-ecology.web.app
 - **ahab9 · Course Final:** https://residual-ecology.web.app/habitat
-- **ahab12 · After the Final Review:** https://residual-ecology.web.app/habitat/ahab12?eco=1 ⟦after deploy⟧
+- **ahab12 · After the Final Review:** https://residual-ecology.web.app/habitat/ahab12?eco=1
 - **Final Review video (3:30):** https://youtu.be/6wGCXQ0HwRg
 - **GitHub:** https://github.com/lionheartchu/procedure_world_building
 
@@ -162,7 +162,6 @@ come from the rule, not from posing.
 | **Analytic** | an 8.4–9.6 m course; a ply 1.03× (taut) to 1.38–1.52× its span | each section's bow solved as an arc → plies around a cup |
 
 Every parameter and its code: [docs/guide/procedural-generators.md](https://github.com/lionheartchu/procedure_world_building/blob/main/docs/guide/procedural-generators.md)
-⟦after merge⟧
 
 ![D3 · morphological grammar](diagrams/layout/d3-morphological-grammar.png)
 
@@ -350,7 +349,7 @@ parameters. Over the recorded 48 hours, the world never reached decline or quiet
 *Ecology in the air and light: staged identities (Study 107D) and replayed Flourishing (Study 107J), with how each
 reaches the screen.*
 
-**Visit:** https://residual-ecology.web.app/habitat/ahab12?eco=1 ⟦after deploy⟧
+**Visit:** https://residual-ecology.web.app/habitat/ahab12?eco=1
 
 ---
 
@@ -417,13 +416,13 @@ final decisions. AI tools were substantial collaborators in implementation and e
 
 **Further documentation (GitHub)**
 - **Asset and reference register:** https://github.com/lionheartchu/procedure_world_building/blob/main/docs/guide/asset-and-reference-register.md
-  ⟦after merge⟧
+ 
 - **Study archive:** https://github.com/lionheartchu/procedure_world_building/blob/main/docs/studies.md (studies after the
-  review ⟦after merge⟧)
+  review)
 - **Architecture:** https://github.com/lionheartchu/procedure_world_building/blob/main/docs/architecture.md
-- **Reproducibility:** https://github.com/lionheartchu/procedure_world_building/tree/main/research ⟦after merge⟧
+- **Reproducibility:** https://github.com/lionheartchu/procedure_world_building/tree/main/research
 - **Decisions:** https://github.com/lionheartchu/procedure_world_building/blob/main/docs/Working_Checklist_2026-11-23.md
-- **Third-party notices:** https://residual-ecology.web.app/third-party-notices.txt ⟦after deploy⟧
+- **Third-party notices:** https://residual-ecology.web.app/third-party-notices.txt
 
 ---
 
@@ -431,7 +430,7 @@ final decisions. AI tools were substantial collaborators in implementation and e
 
 | Requirement | Where | Status |
 |---|---|---|
-| Working public website and GitHub links | p2, p11, p16 | Website, ahab9, video and repository live; the register, `research/`, ahab12 and the notices go live with the submission |
+| Working public website and GitHub links | p2, p6, p11, p16 | Met: all 13 links verified on 2026-12-08 in a logged-out browser |
 | Procedural content, algorithms and key parameters | pp. 4–6 (D2, Explore grid, the input table, D3) | Met |
 | Images and diagrams | throughout; layout-ready plates in `diagrams/layout/` | Met |
 | A table of contents with a brief summary of each page | p2 | Met |

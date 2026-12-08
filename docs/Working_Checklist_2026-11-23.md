@@ -1293,6 +1293,16 @@ Performance, reproducibility and simulation integrity are considered throughout.
       - ahab9 and Explore stills match the live site;
       - JavaScript +7%.
     - **Not done:** nothing merged, committed, pushed or deployed.
+  - *2026-12-08: published (awaiting the course submission).*
+    - **`main`:** the research merged into the Final Review release, with the README and the booklet. Tag
+      `final-review-2026-12-02-polish` preserves the 2 December release.
+    - **Production:** deployed after the preview's checks.
+      - ahab9 60 min headless identical to the release;
+      - routes;
+      - stills against the live site.
+    - **Booklet:** the 13 PDF links verified in a logged-out browser. The final PDF, dated 8 December, is
+      `docs/booklet/layout/residual-ecology-booklet.pdf`.
+    - **Fallback:** the preview channel stays until 2027-01-07, never as a submission link.
   - *2026-12-08: layout visually approved. Final editorial and readability pass implemented, awaiting review.*
     - **Prose:** about 21% shorter (2,929 → 2,299 words, captions included), mostly by removing repetition. P1, P10, P11,
       P15 and P16 are unchanged.
