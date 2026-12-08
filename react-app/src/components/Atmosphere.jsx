@@ -89,6 +89,8 @@ function Sky({ colours = null }) {
           // How much of the glow is added (1 as authored; D1 less, so the
           // horizon on the light's side does not clip to white).
           uGlowGain: { value: colours?.glowGain ?? 1 },
+          // (Study 107) First stars, high on the dome: 0 (none) unless an ecological atmosphere asks.
+          uStars: { value: 0 },
         },
         vertexShader: `
           varying vec3 vWorld;
@@ -104,6 +106,7 @@ function Sky({ colours = null }) {
           uniform vec3 uGlow;
           uniform vec3 uGlowDir;
           uniform float uGlowGain;
+          uniform float uStars;
           varying vec3 vWorld;
           void main() {
             // View direction, so the haze band sits on the true horizon
@@ -118,6 +121,15 @@ function Sky({ colours = null }) {
             sky = mix(sky, uZenith, smoothstep(0.2, 0.8, h));
             float toward = max(dot(normalize(vec3(dir.x, 0.0, dir.z)), normalize(vec3(uGlowDir.x, 0.0, uGlowDir.z))), 0.0);
             sky += uGlow * uGlowGain * (pow(toward, 6.0) * 0.6 + pow(toward, 2.0) * 0.25) * (1.0 - smoothstep(0.0, 0.35, h));
+            if (uStars > 0.001) {
+              // (107) Sparse points, higher on the dome, away from the glow: the first stars of a dusk.
+              vec3 q = dir * 520.0;
+              vec3 cell = floor(q);
+              float r = fract(sin(dot(cell, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+              float pt = smoothstep(0.36, 0.0, length(fract(q) - 0.5));
+              float twinkle = 0.7 + 0.3 * fract(r * 13.7);
+              sky += vec3(0.95, 0.93, 1.0) * smoothstep(0.9965, 1.0, r) * pt * twinkle * uStars * smoothstep(0.03, 0.22, h) * (1.0 - 0.7 * pow(toward, 3.0));
+            }
             #else
             float t = smoothstep(-0.02, 0.5, y);
             vec3 sky = mix(uHorizon, uZenith, t);

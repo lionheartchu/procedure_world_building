@@ -13,9 +13,29 @@ Lifecycle_Transmission_Pack_v1/
 Material_Languages_Archive_v2/
 Visual_Research_Archive_v1/
 docs/references/session-pastes/
+# Others' artworks: kept locally for study, cited by link in docs/references/README.md and the Atlas, not redistributed
+docs/references/Plane of Incidence1.jpg
+docs/references/Plane of Incidence2.png
+docs/references/Plane of Incidence3.png
+docs/references/library/plane-of-incidence-still.jpg
+docs/references/journey.jpg
+docs/references/abzu1.jpeg
+docs/references/abzu2.webp
+docs/references/The Ephemeral Lake.webp
+docs/references/Hylozoic Ground.png
+docs/references/library/xenocells.jpg
+docs/references/library/floraform.jpg
+docs/images/readme/ref-plane-of-incidence.jpg
+docs/images/readme/ref-ephemeral-lake.jpg
 # Generated audio candidates (SND01, suspended)
 soundscape/out/
 # Local editor and OS state
 **/.DS_Store
 .obsidian/workspace.json
 .firebase/
+
+# C04 run outputs (about 10 MB each), kept locally as evidence; research/c04/c04_digest.json holds the numbers
+research/c04/runs/
+# Study 92 run outputs (per-resident records, 10-40 MB each), kept locally as evidence; docs/92 and research/c06 hold
+# the analysis
+research/c06/runs/

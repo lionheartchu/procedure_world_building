@@ -93,8 +93,12 @@ export function pin(sheet, n, p) {
  * `pressure`, per particle, a push along the sheet's normal each step, so a sheet held round its edges swells;
  * `stiffOf(p, q, kind)`, a constraint's own stiffness, or undefined for the default.)
  */
-export function solveSheet(sheet, { steps = 240, iterations = 6, gravity = 0, damping = 0.92, stretch = 1, bend = 0.3, growth = null, targets = null, growEvery = 10, ground = null, friction = 0.8, thickness = 0, selfEvery = 2, colliders = [], memory = null, lift = null, pressure = null, stiffOf = null }) {
+export function solveSheet(sheet, { steps = 240, iterations = 6, gravity = 0, damping = 0.92, stretch = 1, bend = 0.3, growth = null, targets = null, growEvery = 10, ground = null, friction = 0.8, thickness = 0, selfEvery = 2, colliders = [], memory = null, lift = null, pressure = null, stiffOf = null, ceiling = null }) {
   const { nu, N, x, a, b, kind, r0, rest, inv, target } = sheet
+  // (Study 107) `ceiling` (m above the ground): lift and held air fade over its last quarter, so what a sheet holds
+  // cannot raise it past it; below it, as before.
+  const g0 = ceiling && ground ? Float32Array.from({ length: N }, (_, n) => ground(x[3 * n], x[3 * n + 2])) : null
+  const under = (n, p) => (g0 ? Math.min(1, Math.max(0, (ceiling - (x[p + 1] - g0[n])) / (0.25 * ceiling))) : 1)
   const prev = Float32Array.from(x)
   const M = a.length
   const stiff = new Float32Array(M)
@@ -201,10 +205,11 @@ export function solveSheet(sheet, { steps = 240, iterations = 6, gravity = 0, da
       if (inv[n] === 0) continue
       const p = n * 3
       let vx = (x[p] - prev[p]) * damping
-      let vy = (x[p + 1] - prev[p + 1]) * damping - gravity + (lift ? lift[n] : 0)
+      const up = under(n, p)
+      let vy = (x[p + 1] - prev[p + 1]) * damping - gravity + (lift ? (lift[n] > 0 ? lift[n] * up : lift[n]) : 0)
       let vz = (x[p + 2] - prev[p + 2]) * damping
       if (normals) {
-        const f = pressure[n]
+        const f = pressure[n] * (normals[p + 1] > 0 ? up : 1)
         vx += normals[p] * f
         vy += normals[p + 1] * f
         vz += normals[p + 2] * f

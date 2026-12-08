@@ -142,6 +142,12 @@ const NOTICE = { cell: 2e-4, take: 0.006, give: 0.002 }
  * to its own ground, and only the existing rules can form from it. It is not
  * an arrival (it has lain longer than `rest` already), so it does not reset
  * the ground's rest. The remnant is the trace that stays.
+ *
+ * C04 (docs/78; opt-in, `slow`, seconds): the remnant weathers too, at its own,
+ * slower time constant. Two pools: what lies above `keeps` (labile) returns at
+ * `tau`, the remnant (stable, at most `keeps` of what it held at ending) at
+ * `slow`, both by the same way and to the same ground. `keeps: 0` is one pool.
+ * Without `slow` the remnant stays, as Study 32 left it.
  */
 export const WEATHER = { after: 30, tau: 150, keeps: 0.15, reach: 0.45 }
 
@@ -234,6 +240,28 @@ export const INHERIT = { lean: 0.85, least: 0.2 }
  * first minutes was 0.035–0.09, and nothing could form. `START` is about one release's films come down together.
  */
 export const START = 0.05
+
+/**
+ * C03's renewal (docs/76, 77; opt-in: `renewFrom`, which the Habitat calls at arrival, so the world before arrival is
+ * as without it; off, the lifecycle is exactly as before). It replaces the birth rule (`lookAt`) with establishment and
+ * a seedling's gathering:
+ *
+ *   - establishment  at each look (every LIFECYCLE.look s) a colony with fewer than LIFECYCLE.most standing and none
+ *                    forming, and `cool` s past its last establishment, tries with probability `p`. It takes the best
+ *                    place on its own ground where the raw residue within `reach` holds at least `share` of the
+ *                    newborn's need, `space` or more from any standing resident, on suitable ground (bloomFits,
+ *                    clear), whose matter has rested LIFECYCLE.rest. Older deposits are preferred (up to twice, at
+ *                    `ageFull` s), not required
+ *   - gathering      the newborn (a seedling) draws its body through the existing uptake at the forming rate, its
+ *                    reach widening as a dormant resident's does, for up to `time` s. After the forming time it stands
+ *                    once it holds `stand` of its need; when its time is up, with at least the dormancy threshold.
+ *                    Otherwise it ends, as any resident does: a contour holding what it gathered
+ *
+ * Nothing is made and no population is kept: a seedling's body is residue it took up, and whether one forms, stands
+ * or ends is what lies within its reach. `stand` 1 (a variant, docs/77): it gathers toward its whole need, as the
+ * founders began, and can then let its films go by the existing rule (DORMANCY.release).
+ */
+export const RENEW = { p: 0.05, cool: 240, share: 0.6, stand: 0.6, reach: 1.6, time: 300, space: 1.2, ageFull: 1800 }
 
 const deg = (a) => Math.round((a * 180) / Math.PI)
 
@@ -360,6 +388,8 @@ export class Lifecycle {
     /** Study 32 (opt-in): old contours weather back into the residue (WEATHER). None: as before. */
     this.weather = weather ? { ...WEATHER, ...(weather === true ? {} : weather) } : null
     this.weathered = 0
+    /** C03 (opt-in, from arrival: `renewFrom`): establishment and seedlings (RENEW). None: as before. */
+    this.renew = null
     /** Study 40 (opt-in): lifecycle states, dormancy and waking (DORMANCY). None: as before. */
     this.dormancy = dormancy ? { ...DORMANCY, ...(dormancy === true ? {} : dormancy) } : null
     this.nextShed = DORMANCY.every
@@ -535,6 +565,16 @@ export class Lifecycle {
 
   setWarm(variant) {
     this.warm = variant
+  }
+
+  /**
+   * C03 (docs/77): renewal (RENEW, over `rules`) from now on, and with `weather` Study 32's contour weathering
+   * (WEATHER). The Habitat calls it at arrival, so what came before is as without it.
+   */
+  renewFrom({ rules = {}, weather = false } = {}) {
+    this.renew = { ...RENEW, ...rules }
+    if (weather) this.weather = { ...WEATHER, ...(weather === true ? {} : weather) }
+    this.renewedAt = this.t
   }
 
   /** Run whole steps for `seconds` of simulated time (fractions carry over). */
@@ -757,6 +797,11 @@ export class Lifecycle {
    * before; holding spends and takes up, and may go dormant; a dormant one may wake or end.
    */
   liveStates(r, dt) {
+    // (C03, `renew`: a seedling gathers before it stands.)
+    if (r.seedling && r.stage === 'forming' && this.renew) {
+      this.gatherSeedling(r, dt)
+      return
+    }
     const L = LIFECYCLE
     const D = this.dormancy
     const fill0 = r.body / r.need
@@ -845,6 +890,31 @@ export class Lifecycle {
     // A record for the display: how fast its fill is changing (eased).
     const k = 1 - Math.exp(-dt / D.flowTau)
     r.flow = (r.flow ?? 0) + ((r.body / r.need - fill0) / dt - (r.flow ?? 0)) * k
+  }
+
+  /**
+   * C03 (`renew`, RENEW): a seedling forming. It gathers what lies round it through the existing uptake (never its own),
+   * at the forming rate, its reach widening as a dormant resident's does; after the forming time it stands once it
+   * holds `stand` of its need, or when its `time` is up with at least the dormancy threshold; else it ends there.
+   */
+  gatherSeedling(r, dt) {
+    const L = LIFECYCLE
+    const D = this.dormancy
+    const R = this.renew
+    if (r.body < r.need) {
+      const got = this.takeUp(r, Math.min(L.uptake * dt, r.need - r.body), reachOf(r, D))
+      r.taken += got
+      r.body += got
+    }
+    r.unfold = Math.min(r.taken / r.need, smoothstep(0, L.form * 0.8, r.stageTime))
+    const fill = r.body / r.need
+    // (Its whole need: by what is still missing, so rounding never keeps a full seedling gathering.)
+    const enough = R.stand >= 1 ? r.need - r.body < 1e-9 : fill >= R.stand
+    if ((r.stageTime >= L.form && enough) || (r.stageTime >= R.time && fill >= D.enter)) {
+      r.unfold = Math.min(1, r.taken / r.need)
+      this.to(r, 'holding')
+      r.hold = lerp(L.hold[0], L.hold[1], this.random())
+    } else if (r.stageTime >= R.time) this.endNow(r)
   }
 
   /**
@@ -1402,14 +1472,15 @@ export class Lifecycle {
    * Take up to `amount` of matter from the ground under a forming resident:
    * from the residual (each cell in proportion to what it holds and how
    * central it is) and from old contours whose place it stands on. Returns
-   * what it got; the ground keeps the rest.
+   * what it got; the ground keeps the rest. (`reach`: how far, if not its
+   * stage's: C03's seedling.)
    */
-  takeUp(r, amount) {
+  takeUp(r, amount, reach = null) {
     const { residual } = this
     const [x, , z] = r.desc.p
     // (Study 40, `dormancy`: standing it draws from a little further, dormant much further; never what it gave.)
     const D = this.dormancy
-    const R = D ? (r.stage === 'dormant' ? reachOf(r, D) : r.stage === 'holding' ? D.reach.standing : LIFECYCLE.footprint) : LIFECYCLE.footprint
+    const R = reach ?? (D ? (r.stage === 'dormant' ? reachOf(r, D) : r.stage === 'holding' ? D.reach.standing : LIFECYCLE.footprint) : LIFECYCLE.footprint)
     const own = D ? this.bySource.get(r.id) : null
     // A contour gives up only part of itself: its trace remains.
     const spare = (o) => Math.max(0, o.contour - LIFECYCLE.keeps * o.contour0)
@@ -1896,11 +1967,16 @@ export class Lifecycle {
   weatherContours(dt) {
     const W = this.weather
     const k = 1 - Math.exp(-dt / W.tau)
+    // (C04, `slow`) The remnant's own share each look; none without it.
+    const ks = W.slow ? 1 - Math.exp(-dt / W.slow) : 0
     let moved = false
     for (const r of this.residents) {
       if (r.stage !== 'ended' || r.stageTime < W.after) continue
-      const spare = r.contour - W.keeps * r.contour0
-      if (spare <= 1e-7) continue
+      // (C04) With `slow`, the remnant is kept apart from the first look on, and weathers by its own share.
+      const floor = W.slow ? (r.stable ??= Math.min(r.contour, W.keeps * r.contour0)) : W.keeps * r.contour0
+      const spare = r.contour - floor
+      const slowPart = floor * ks
+      if (spare <= 1e-7 && slowPart <= 1e-9) continue
       const d = r.desc
       // Where it lies: from its foot along its lean, about as far as it is tall.
       const along = 0.45 * d.height
@@ -1910,7 +1986,7 @@ export class Lifecycle {
       let sum = 0
       this.footprint(x, z, R, (c, w) => (sum += w))
       if (sum <= 0) continue
-      const a = spare * k
+      const a = Math.max(0, spare) * k + slowPart
       let mine = this.bySource.get(r.id)
       if (!mine) this.bySource.set(r.id, (mine = new Float32Array(this.residual.length)))
       this.footprint(x, z, R, (c, w) => {
@@ -1919,6 +1995,10 @@ export class Lifecycle {
         mine[c] += m
       })
       r.contour -= a
+      if (W.slow) {
+        r.stable = floor - slowPart
+        this.weatheredSlow = (this.weatheredSlow ?? 0) + slowPart
+      }
       r.weatheredAt = this.t
       if (!r.weatherBegan) {
         r.weatherBegan = this.t
@@ -1962,6 +2042,11 @@ export class Lifecycle {
 
   /** Look for a place in one of the lifecycle's colonies. */
   lookAt(site) {
+    // (C03, `renew`: establishment instead.)
+    if (this.renew) {
+      this.establish(site)
+      return
+    }
     const L = LIFECYCLE
     const c = site.colony
     const standing = this.residents.filter((r) => r.stage !== 'ended' && (r.desc.colony ?? 0) === c.index)
@@ -2021,6 +2106,62 @@ export class Lifecycle {
       site.lastWait = this.t
       this.event('wait', { at: [+waiting.x.toFixed(2), +waiting.z.toFixed(2)], matter: +waiting.m.toFixed(3), lain: +(this.t - waiting.since).toFixed(1) })
     }
+  }
+
+  /**
+   * C03 (`renew`, RENEW): establishment, in place of the birth rule above. Occasional, where enough residue and
+   * suitable ground coexist; the newborn is a seedling and gathers its body as it forms (`gatherSeedling`).
+   */
+  establish(site) {
+    const L = LIFECYCLE
+    const R = this.renew
+    const c = site.colony
+    if (this.t < (site.coolUntil ?? -1e9)) return
+    const standing = this.residents.filter((r) => r.stage !== 'ended' && (r.desc.colony ?? 0) === c.index)
+    if (standing.length >= L.most || standing.some((r) => r.stage === 'forming')) return
+    if (this.random() > R.p) return
+    const H = site.anchor?.height ?? 2.5
+    const reach = c.radius + L.margin
+    const d = {}
+    let best = null
+    for (let z = c.z - reach; z <= c.z + reach + 1e-9; z += 0.3) {
+      for (let x = c.x - reach; x <= c.x + reach + 1e-9; x += 0.3) {
+        const rc = Math.hypot(x - c.x, z - c.z)
+        if (rc > reach) continue
+        // Each colony looks only on its own ground: nearer it than any other.
+        if (this.sites.length > 1 && this.sites.some((o) => o !== site && Math.hypot(x - o.colony.x, z - o.colony.z) < rc)) continue
+        // What a newborn here would need (as `form` sizes it, before its own variation).
+        const need = L.bodyPerHeight * Math.max(0.6, H * lerp(0.48, 0.2, Math.min(1, rc / c.radius)))
+        const m = this.rawWithin(x, z, R.reach)
+        if (m < R.share * need) continue
+        if (this.residents.some((r) => r.stage !== 'ended' && Math.hypot(r.desc.p[0] - x, r.desc.p[2] - z) < R.space)) continue
+        const [u, v] = this.world.toUV(x, z)
+        if (u < 0.02 || u > 0.98 || v < 0.02 || v > 0.98) continue
+        this.world.sample(u, v, d)
+        d.trace = this.liveTrace(u, v, d.trace)
+        const suit = bloomFits(d, this.protocol)
+        if (suit < 0.2 || !this.clear(x, z, 0.3)) continue
+        let latest = -1e9
+        this.footprint(x, z, L.footprint, (cell) => (latest = Math.max(latest, this.arrived[cell])))
+        const age = this.t - latest
+        if (age < L.rest) continue
+        const g = this.gradient(x, z)
+        const edge = smoothstep(0.15, 0.6, (Math.hypot(g[0], g[1]) * L.footprint) / Math.max(m, 1e-6))
+        const score = suit * (m / need) * (0.5 + 0.5 * smoothstep(0, R.ageFull, age)) * (0.35 + 0.65 * edge)
+        if (!best || score > best.score) best = { x, z, m, suit, edge, g, score, fromPocket: 0, age }
+      }
+    }
+    if (!best) return
+    this.form(best, site)
+    site.coolUntil = this.t + R.cool
+    this.residents[this.residents.length - 1].seedling = true
+  }
+
+  /** (C03) All the residual within r of (x, z), unweighted: what a seedling gathering there can reach in time. */
+  rawWithin(x, z, r) {
+    let m = 0
+    this.footprint(x, z, r, (c) => (m += Math.max(0, this.residual[c])))
+    return m
   }
 
   /** The residual's gradient at (x, z), from its footprint-weighted matter. */

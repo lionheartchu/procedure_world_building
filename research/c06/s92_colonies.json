@@ -1,0 +1,272 @@
+{
+ "absences": {
+  "n": 127,
+  "n30": 57,
+  "minutes": {
+   "count": 127.0,
+   "mean": 341.2,
+   "std": 504.7,
+   "min": 1.0,
+   "50%": 12.0,
+   "90%": 1278.2,
+   "max": 1416.0
+  },
+  "long": [
+   {
+    "seed": 4,
+    "colony": 11,
+    "from": 25,
+    "minutes": 1416,
+    "open": true,
+    "potOkShare": 0.0,
+    "bestRatio": 0.916,
+    "endedByBirth": false
+   },
+   {
+    "seed": 3,
+    "colony": 11,
+    "from": 25,
+    "minutes": 1416,
+    "open": true,
+    "potOkShare": 0.0,
+    "bestRatio": 0.916,
+    "endedByBirth": false
+   },
+   {
+    "seed": 2,
+    "colony": 11,
+    "from": 25,
+    "minutes": 1416,
+    "open": true,
+    "potOkShare": 0.0,
+    "bestRatio": 0.916,
+    "endedByBirth": false
+   },
+   {
+    "seed": 1,
+    "colony": 11,
+    "from": 25,
+    "minutes": 1416,
+    "open": true,
+    "potOkShare": 0.0,
+    "bestRatio": 0.916,
+    "endedByBirth": false
+   },
+   {
+    "seed": 0,
+    "colony": 11,
+    "from": 25,
+    "minutes": 1416,
+    "open": true,
+    "potOkShare": 0.0,
+    "bestRatio": 0.916,
+    "endedByBirth": false
+   },
+   {
+    "seed": 0,
+    "colony": 7,
+    "from": 49,
+    "minutes": 1392,
+    "open": true,
+    "potOkShare": 0.0,
+    "bestRatio": 0.799,
+    "endedByBirth": false
+   },
+   {
+    "seed": 2,
+    "colony": 7,
+    "from": 49,
+    "minutes": 1392,
+    "open": true,
+    "potOkShare": 0.0,
+    "bestRatio": 0.799,
+    "endedByBirth": false
+   },
+   {
+    "seed": 4,
+    "colony": 7,
+    "from": 50,
+    "minutes": 1391,
+    "open": true,
+    "potOkShare": 0.0,
+    "bestRatio": 0.8,
+    "endedByBirth": false
+   },
+   {
+    "seed": 3,
+    "colony": 7,
+    "from": 50,
+    "minutes": 1391,
+    "open": true,
+    "potOkShare": 0.0,
+    "bestRatio": 0.8,
+    "endedByBirth": false
+   },
+   {
+    "seed": 1,
+    "colony": 7,
+    "from": 50,
+    "minutes": 1391,
+    "open": true,
+    "potOkShare": 0.0,
+    "bestRatio": 0.8,
+    "endedByBirth": false
+   },
+   {
+    "seed": 4,
+    "colony": 5,
+    "from": 110,
+    "minutes": 1331,
+    "open": true,
+    "potOkShare": 0.0,
+    "bestRatio": 0.913,
+    "endedByBirth": false
+   },
+   {
+    "seed": 1,
+    "colony": 5,
+    "from": 148,
+    "minutes": 1293,
+    "open": true,
+    "potOkShare": 0.0,
+    "bestRatio": 0.79,
+    "endedByBirth": false
+   }
+  ],
+  "longWithPotentialShare": 0.035
+ },
+ "occupancyByColony": {
+  "0": {
+   "occupied": 0.045,
+   "meanAlive": 0.045,
+   "birthsPerHour": 0.1,
+   "starvingShare": 0.511
+  },
+  "1": {
+   "occupied": 1.0,
+   "meanAlive": 3.965,
+   "birthsPerHour": 2.41,
+   "starvingShare": 0.22
+  },
+  "2": {
+   "occupied": 0.025,
+   "meanAlive": 0.025,
+   "birthsPerHour": 0.05,
+   "starvingShare": 0.369
+  },
+  "3": {
+   "occupied": 0.972,
+   "meanAlive": 2.237,
+   "birthsPerHour": 2.16,
+   "starvingShare": 0.293
+  },
+  "4": {
+   "occupied": 1.0,
+   "meanAlive": 3.918,
+   "birthsPerHour": 2.4,
+   "starvingShare": 0.199
+  },
+  "5": {
+   "occupied": 0.016,
+   "meanAlive": 0.016,
+   "birthsPerHour": 0.04,
+   "starvingShare": 0.238
+  },
+  "6": {
+   "occupied": 0.328,
+   "meanAlive": 0.328,
+   "birthsPerHour": 0.73,
+   "starvingShare": 0.544
+  },
+  "7": {
+   "occupied": 0.0,
+   "meanAlive": 0.0,
+   "birthsPerHour": 0.0,
+   "starvingShare": 0.0
+  },
+  "8": {
+   "occupied": 1.0,
+   "meanAlive": 2.584,
+   "birthsPerHour": 2.35,
+   "starvingShare": 0.314
+  },
+  "9": {
+   "occupied": 0.026,
+   "meanAlive": 0.026,
+   "birthsPerHour": 0.06,
+   "starvingShare": 0.114
+  },
+  "10": {
+   "occupied": 1.0,
+   "meanAlive": 2.568,
+   "birthsPerHour": 2.47,
+   "starvingShare": 0.276
+  },
+  "11": {
+   "occupied": 0.0,
+   "meanAlive": 0.0,
+   "birthsPerHour": 0.0,
+   "starvingShare": 0.0
+  },
+  "12": {
+   "occupied": 1.0,
+   "meanAlive": 3.432,
+   "birthsPerHour": 2.58,
+   "starvingShare": 0.26
+  }
+ },
+ "occupancySpreadAcrossSeeds": {
+  "0": {
+   "min": 0.0,
+   "max": 0.093
+  },
+  "1": {
+   "min": 1.0,
+   "max": 1.0
+  },
+  "2": {
+   "min": 0.0,
+   "max": 0.09
+  },
+  "3": {
+   "min": 0.865,
+   "max": 1.0
+  },
+  "4": {
+   "min": 1.0,
+   "max": 1.0
+  },
+  "5": {
+   "min": 0.0,
+   "max": 0.059
+  },
+  "6": {
+   "min": 0.043,
+   "max": 0.719
+  },
+  "7": {
+   "min": 0.0,
+   "max": 0.0
+  },
+  "8": {
+   "min": 0.998,
+   "max": 1.0
+  },
+  "9": {
+   "min": 0.0,
+   "max": 0.13
+  },
+  "10": {
+   "min": 1.0,
+   "max": 1.0
+  },
+  "11": {
+   "min": 0.0,
+   "max": 0.0
+  },
+  "12": {
+   "min": 1.0,
+   "max": 1.0
+  }
+ }
+}

@@ -2,7 +2,7 @@
 
 **Version 2026-11-23; discussion status updated after G01 sign-off.** The full A+B audit is complete. G01 is signed off as a *design principle*, not a renderer change; all implementation items remain unaccepted. Mark implementation items `[x]` only after user review/acceptance, not just after Claude Code claims a build passed.
 
-**Current focus:** final video production (12-01): the media audit and production package (`docs/presentation/final/production/SHOTLIST.md`) await review; speculative morphology is paused. C01 as Accreted Habitat (decided 11-30): ahab (doc 66) chosen as the foundation; its refinement `/habitat/ahab4` (doc 69; 12-01) awaiting review, not approved; its final polish `/habitat/ahab5` (doc 70; 12-01) awaiting review, a partial improvement (mature formation, colour, crust) and not a clear one (rising sites read as leaves); an experiment with the residents' membrane surfaces as bodies (`/habitat/ahab6`, doc 71, two trial sites) judged not convincing and stopped; continued as free membranes (`/habitat/ahab7`, doc 72; 12-01), its morphology direction approved; its final material `/habitat/ahab8` (doc 73; 12-01) approved as the visual foundation; its colour harmony `/habitat/ahab9` (doc 74; 12-01) APPROVED, with Section 06's footage N1–N3 on it; C01 CLOSED (12-01); visual development stopped; Section 07's 60 s shortlist in the shot list; `/habitat/ahab2` and `/habitat/ahab3` (docs 67–68, reviewed: not improvements) kept as checkpoints; doc 65's prototype (`/habitat/acchab3`) kept as evidence; the monumental Core studies (docs 51–63) archived as design development; the large-Core candidates (doc 63: `/habitat/c01colf`, `/habitat/c01colxg`) kept; c01col (doc 62) the provisional working visual baseline; c01accr (doc 60) the fullness benchmark; structural volume (doc 61: `/habitat/c01vol`, `/habitat/c01volh`) not adopted, kept as research; the grown candidate (doc 59: `/habitat/c01grow`, `/habitat/c01growh`); earlier candidates (doc 57): `/habitat/c01acc4`, c01acc refined as a woven canopy (the visual candidate), and `/habitat/c01hist`, the same construction from the pre-arrival history (the procedural candidate; `/habitat/c01hist1800` a longer history). c01acc stays the working baseline and fallback. c01acc2 and c01field are archived. The first three Core studies (c01s, c01r, c01f) are archived. S01's balancing is deferred for the three-minute presentation. B03 is closed (`/habitat/b03final` the cumulative baseline).
+**Current focus:** final video production (12-01): the media audit and production package (`docs/presentation/final/production/SHOTLIST.md`) await review; speculative morphology is paused. C01 as Accreted Habitat (decided 11-30): ahab (doc 66) chosen as the foundation; its refinement `/habitat/ahab4` (doc 69; 12-01) awaiting review, not approved; its final polish `/habitat/ahab5` (doc 70; 12-01) awaiting review, a partial improvement (mature formation, colour, crust) and not a clear one (rising sites read as leaves); an experiment with the residents' membrane surfaces as bodies (`/habitat/ahab6`, doc 71, two trial sites) judged not convincing and stopped; continued as free membranes (`/habitat/ahab7`, doc 72; 12-01), its morphology direction approved; its final material `/habitat/ahab8` (doc 73; 12-01) approved as the visual foundation; its colour harmony `/habitat/ahab9` (doc 74; 12-01) APPROVED, with Section 06's footage N1–N3 on it; C01 CLOSED (12-01); visual development stopped; Section 07's 60 s shortlist in the shot list; C02 long-term spatial evolution (doc 75, `/habitat/ahab10`, a research extension) awaiting review; C03 resident renewal (doc 76, headless) awaiting review; `/habitat/ahab2` and `/habitat/ahab3` (docs 67–68, reviewed: not improvements) kept as checkpoints; doc 65's prototype (`/habitat/acchab3`) kept as evidence; the monumental Core studies (docs 51–63) archived as design development; the large-Core candidates (doc 63: `/habitat/c01colf`, `/habitat/c01colxg`) kept; c01col (doc 62) the provisional working visual baseline; c01accr (doc 60) the fullness benchmark; structural volume (doc 61: `/habitat/c01vol`, `/habitat/c01volh`) not adopted, kept as research; the grown candidate (doc 59: `/habitat/c01grow`, `/habitat/c01growh`); earlier candidates (doc 57): `/habitat/c01acc4`, c01acc refined as a woven canopy (the visual candidate), and `/habitat/c01hist`, the same construction from the pre-arrival history (the procedural candidate; `/habitat/c01hist1800` a longer history). c01acc stays the working baseline and fallback. c01acc2 and c01field are archived. The first three Core studies (c01s, c01r, c01f) are archived. S01's balancing is deferred for the three-minute presentation. B03 is closed (`/habitat/b03final` the cumulative baseline).
 
 **Progress reporting convention:** At the end of every Claude Code change report, include `Accepted / Implemented awaiting user review / In progress / Next / Deferred` and the relevant task IDs. Keep this checklist as the canonical source; do not silently mark any item complete or start the next one.
 
@@ -1189,6 +1189,24 @@
     - **Evidence:** `images/ahab9-vs-ahab8-same-camera.jpg`; five variants compared (doc 74); chroma kept (−1 % to +6 %), visibility over the ground within 10 %.
     - **Footage:** Section 06's N1–N3 refreshed on ahab9 with the same cameras, timings and frame counts (`presentation/final/media/ahab9_*`); the ahab8 versions kept.
     - **Weak (honest):** the few strongly ice-blue bodies were the most legible; at the close-up the glass stands out 9 % less; colour restrained at a distance.
+- [ ] **C02 — Long-term spatial evolution of Accreted Habitat (research extension).** How accumulated history transforms the Habitat's spatial character over generations; ahab9 stays the final version.
+  - *2026-12-01, implemented, awaiting review (doc 75): the 8-hour headless investigation and one experiment, `/habitat/ahab10` (kit 8, a hierarchy across tiles from the history's structure).*
+    - **Findings:** the colonies die out by about 4 h; the record's 1800 s cap stops age counting after 30 min; the spatial structure (14 cores, 5 regions) is set by 40 min; calibration and height limits do not bind; no cap would merge regions into carpets.
+    - **Evidence:** `images/lt-simulation-8h-series.png`, `lt-maturity-maps-arrival-to-8h.png`, `lt-plan-ahab9-vs-ahab10.png`, `lt-ahab9-same-camera-over-time.jpg`, `lt-ahab10-vs-ahab9-same-camera.jpg`, `lt-overhead-ahab9-vs-ahab10-4h.jpg`; `presentation/final/media/ahab10_experience_walk-colony12-to-9-at-4h_realtime.mp4`.
+    - **Weak (honest):** legible hierarchy per core but no distinct spatial conditions yet; identity by history thin (age invisible past 30 min); some primaries read as a crescent, hood or sail.
+    - **Next (needs approval):** recruitment from long-lain deposits, an ecological mechanism, so that life and the record continue past 4 h.
+- [ ] **C03 — Ecological continuity / resident renewal (experimental mechanism).** Can residual matter support successive generations, producing differentiated ecological histories? Headless first; ahab9 unchanged.
+  - *2026-12-01, investigated, awaiting review (doc 76): causes of extinction (starving births, short-range uptake, own rings, no releases after the founders, contour lock); V1 (footprint establishment) never fires; V2 (seedling gathering) 9–12 generations, declining; V2W (+ existing weathering) a cycling ecology (about 17–19 alive at 4–8 h) with persistent, flickering and never-renewed colonies; matter conserved exactly.*
+    - **Evidence:** `images/c03-population-base-vs-renewal.png`, `images/c03-colony-histories.png`; three seeds per variant.
+    - **Next (needs approval):** V2W as an opt-in `renew` option in `lib/lifecycle.js` and a separate route `/habitat/ahab11`, verifying ahab9 reproduces exactly.
+  - *2026-12-02, implemented, awaiting review (doc 77): V2W in the app, explorable at `/habitat/ahab11`.*
+    - **Code:** `lib/lifecycle.js` `RENEW`, `renewFrom`, `establish`, `gatherSeedling` (opt-in, from arrival; off everywhere else); `SPACES.ahab11`; `research/post-review/renewal.mjs` and `c03_renewal_analyse.py`.
+    - **Verified:** doc 76 reproduced exactly (V2, V2W, three seeds, every minute and birth); ahab9 unchanged headless and in the page (40 min: 37 residents, the same ledger, Σneed 12.04322); matter conserved (float noise only, as in ahab9); lint and build.
+    - **Findings:** a cycling ecology over 16–24 h (13–15 alive at 16 h, 11 at 24 h; 19–34 generations; newborns active in exchange B), slowly declining because weathering keeps a 15 % remnant locked; three kinds of ground from the simulation (persistent, recolonized, abandoned), with distinct records, fluctuation and formations.
+    - **Variant (seedlings gather to full):** newborns release, but the films land mostly on their own ground or water; no redistribution or new colonization; fewer residents. Not adopted.
+    - **Evidence:** `images/c03-ahab11-population.png`, `c03-ahab11-colonies-v2w.png`, `c03-ahab11-histories.png`, `c03-ahab11-elevated-sheet.jpg`, `c03-ahab11-visitor-sheet.jpg`, `c03-colony1-8h-ahab11-vs-ahab9.jpg`; media `ahab11_*` (an 8 h walkthrough and a ×60 recolonization at colony 8).
+    - **Weak (honest):** not stable; life is visually quiet (small, mostly dormant newborns); the histories read through change over time more than in a single view.
+    - **Next (needs approval):** let the remnant weather; shared ground for establishment; then a legibility study.
 - [ ] **SND01 — Habitat ambient soundscape (exploratory). *Suspended 2026-11-27*: both candidates rejected by the user; nothing integrated, no further audio for now.** An original, minimal background sound as an extension of the world's atmosphere: translucent, dreamlike, spacious, slightly unfamiliar, quietly alive; no beats, arpeggios, melodies, horror or cinematic scoring. **Acceptance:** the user has listened and chosen. Then a lightweight integration that starts through an existing interaction, fades in gently, has a discreet mute and stops on leaving Habitat, and a clean master kept for the final video.
   - *2026-11-27: two standalone candidates rendered, awaiting listening (not integrated).* `soundscape/generate.py` (numpy, scipy and ffmpeg; no new dependencies), notes in `soundscape/README.md`.
     - **The candidates:** A, harmonic atmosphere (three overlapping, cross-fading harmonic fields, pearlescent overtones, air); B, living atmosphere (breathing air, an open floor, sparse glass-like tones).
@@ -1198,6 +1216,761 @@
 
 - [ ] **Q01 — Integrated truthful visual verification.** In fixed seed, view synchronized A and B events at walking, macro and wide perspectives; compare before/after, check no visual double-counted material, enough clarity without labels, ledger conservation, build/lint, acceptable frame time, and no changes to Explore/Atlas/other variants. **Acceptance:** user walkthrough confirms, not just Claude rendered stills.
   - *Note 2026-11-23, updated after the user's second report ("still stutters"):* the stalls in the first minute came from grown 02/04 forms arriving from their workers. Each arrival rebuilt the visitor's whole collision body, which also stopped the visitor, and re-placed and re-uploaded every earlier 04 form. In development, React also cloned the camera's props. Fixed for every Habitat space without changing anything drawn: the colonies' collision part is built once, each form's part once, and placed 04 forms are kept. Measured in dev on `/habitat/a01`: each arrival now costs 0.10–0.17 s, down from 0.6–1.1 s, with no motion reset. Steady walking near colony 8 runs at about 72 fps (p99 17 ms). The 13 s initial load is unchanged.
+
+## Phase II — Ecological & temporal evolution (from 2026-12-02)
+
+*How does a living world develop its own history, spatial identity and atmosphere over time?*
+
+There is no presentation deadline. ahab9 stays the public release, and experiments stay on the research branch.
+Performance, reproducibility and simulation integrity are considered throughout. Order: C04 → C05 → C06 / C07 → C08 → C09.
+
+- [x] **FREEZE-A — Local ecological morphology freeze** *(accepted 2026-12-06: Study 105, with its documented
+  limitations).* The gathering tissue's morphology and its relationship to gathering, giving and new life.
+- [x] **FREEZE-B — Integrated ecology research freeze** *(recorded 2026-12-06, Study 106; completed 2026-12-07 at Study
+  107 as an exploratory research milestone, with its documented limitations: local recurrence, slowly declining usable
+  matter, the tissue not Study 103's bell, decline and quiet not observed, one seed).* A coherent experimental world
+  showing meaningful material circulation, local ecological histories and, where supported, collective ecological
+  conditions. It needs neither a validated ecosystem nor perfectly recurring seasons. ahab9 stays the final
+  presentation and video submission.
+  - **Candidate:** Study 106's `/habitat/ahab12?eco=1`, awaiting review.
+  - **Smallest remaining step:** whether its recovery waves recur over 2–3 days; the atmospheres' review.
+- [ ] **FREEZE — Course submission freeze milestone** *(recorded 2026-12-06, Study 104).* A convincing, observable
+  ecological relationship between material gathering, procedural tissue development, giving and new life.
+  - **Scope:**
+    - A successful global seasonal cycle is desirable, not a prerequisite.
+    - The ahab9 Final Review release is preserved separately.
+    - Post-review developments are documented as subsequent research, with completed experiments, current limitations
+      and future directions kept distinct.
+    - The README is not redesigned, and the final submission is not prepared, until asked.
+  - **Current candidate:** Study 104's live foraging body (now the *gathering tissue*). Colony 9's actual C2 episode
+    (seed 0, nurse) drives it, behind an opt-in route.
+  - **Study 105's assessment (awaiting review):** the five conditions are substantially met; it recommends freezing
+    local ecological morphology research at Study 105's checkpoint. Limitations: live for colony 9 only, the other
+    colonies as recorded-input studies; representational constants; quiet in the film.
+  - *2026-12-07: submission documentation (implemented, awaiting review).* The primary submission is an illustrated
+    PDF booklet of about 16 pages; GitHub holds the depth.
+    - **Content draft and evidence:** `docs/booklet/booklet-draft.md`, with its figures, five diagrams and a source
+      manifest.
+    - **New captures:** Explore's parameter comparisons and the cue overlay.
+    - **Source document:** `docs/submission-booklet-plan-2026-12-07.md`.
+    - **Not yet done:** nothing merged, pushed or deployed. The regression and integration review comes first.
+  - *2026-12-08: booklet v2 (implemented, awaiting review).* Five diagrams redesigned in the author's editorial
+    reference style, with real geometry, real screenshots and raw data. Evidence corrected on p2, p6, p9, p13 and p14.
+    The six design turning points are woven into the draft (`docs/booklet/booklet-draft.md`). The first-round diagrams
+    are kept in `docs/booklet/diagrams/v1-2026-12-07/`.
+  - *2026-12-08: booklet v3, the author's personal input (implemented, awaiting review).*
+    - **Draft:** the cover, the original intention, the three transitions (an editorial reading), the reflection, the
+      influences and the AI disclosure, still 16 pages.
+    - **Evidence:**
+      - Study 03 for the thickened terrain;
+      - two new plates: F07, the world noticing a visitor; F08, how matter passes between lives.
+    - **GitHub:** `docs/guide/asset-and-reference-register.md` holds the asset and reference register, with licences
+      verified. Provenance and licensing questions are open there (§10).
+  - *2026-12-08: v3 approved as the basis; v4, the editorial revision for content freeze (implemented, awaiting
+    review).*
+    - **Pages:**
+      - p6: an input → operation → output table, with parameters verified in the code;
+      - the ecological claims corrected (formations, the tissue's store and its drawn geometry; Study 106's rules;
+        conditional recovery; reading 0.40 against optics 0.55);
+      - p9: the perception inspector added;
+      - p7 and p16 trimmed;
+      - p2: a contents line for each page.
+    - **Plates:** layout-ready versions in `docs/booklet/diagrams/layout/`.
+    - **Notices:** `react-app/public/third-party-notices.txt` lists the 24 bundled packages.
+    - **YouTube:** the soundtrack credit verified.
+    - **Register §11:** the replacements for external images are prepared, not applied.
+  - *2026-12-08: v4 approved for content freeze. Final layout implemented, awaiting visual review.*
+    - **The PDF:** `docs/booklet/layout/residual-ecology-booklet.pdf`, 16 pages, 13.33 × 7.5 in.
+    - **Edits:** the five final edits (pp. 5, 6, 11, 13, 16); cuts on the dense pp. 6 and 13.
+    - **Cleanup, applied uncommitted in the research tree:**
+      - external images replaced by links in the Atlas and `docs/references/README.md`;
+      - `PROJECT_DIRECTION.md`'s Gemini claim corrected;
+      - full generator parameters in `docs/guide/procedural-generators.md`.
+    - **Regression checks** (simulated integration via `git merge-tree`, no refs touched):
+      - ahab9 60 min headless, byte-identical on `main` and the research code;
+      - build and lint pass;
+      - routes as planned;
+      - ahab9 and Explore stills match the live site;
+      - JavaScript +7%.
+    - **Not done:** nothing merged, committed, pushed or deployed.
+  - *2026-12-08: layout visually approved. Final editorial and readability pass implemented, awaiting review.*
+    - **Prose:** about 21% shorter (2,929 → 2,299 words, captions included), mostly by removing repetition. P1, P10, P11,
+      P15 and P16 are unchanged.
+    - **Type:** body text 14.5 px (about 11 pt). Every diagram label prints at 8 pt or larger, measured per page by
+      `layout/build.py`.
+    - **Page edits:**
+      - P3: the turning-point list is gone and the timeline larger.
+      - P6: D3 has no duplicated numbers; 102 and 104 are marked "after the review"; the guide link is clickable.
+      - P8: the 9.47 total is scoped to the seed-0 world.
+      - P12: one chart, redrawn from the same runs.
+      - P13: about 112 words.
+    - **Still open:** the "after merge" and "after deploy" tags stay until the destinations are verified.
+
+- [ ] **C04 — Weathering & material recycling.** How can the world recycle its matter without losing its memory? Not
+  perpetual survival, the largest population, or simply removing the 15 % remnant.
+  - *2026-12-02, investigated, awaiting review (doc 78).* The C03 checkpoint was committed first (`c1989d3`). Headless on
+    ahab11: W0 (unchanged), W1 (one pool: 150 s, 1 lifespan), W2 (the remnant at 2, 8, 32 lifespans), seeds 0–2, 24 h.
+    - **Code:** `lib/lifecycle.js` `WEATHER.slow` (opt-in, the remnant's own rate; no route uses it); `research/c04/`
+      (`weathering.mjs`, `c04_analyse.py`, `c04_digest.json`).
+    - **Verified:** W0 identical to C03's ahab11 runs every minute (24 h for seed 0, 16 h for seeds 1–2); matter
+      conserved to float32 drift (≤ 1.2 × 10⁻⁴ in W0, ≤ 1.1 × 10⁻³ in the variants); lint and build.
+    - **Findings:**
+      - Over 24 h the decline is the remnant: W0 falls to 10–11; every rule releasing it within 8 lifespans holds
+        16–23; 32 lifespans still declines (15).
+      - Memory survives recycling: the same places persist or are abandoned (class agreement with W0 72–87 %), and
+        newborns rise on the dead's ground (60–70 % of the residue under them; 0.3–0.4 m from remains against 1.8 m at
+        random). The record differs more between places (cv 0.35–0.68 against 0.28–0.34).
+      - The remnant (1.8 % of a body) is invisible in the drawing: every contour shows at the 0.2 floor.
+      - Recycling displaces matter into the band just beyond the colonies (1.5–2.3 against 1.2–1.5 in W0).
+    - **Evidence:** `images/c04-population.png`, `c04-pools.png`, `c04-sensitivity.png`, `c04-histories.png`,
+      `c04-record-maps.png`, `c04-contour-diagnostic.png`.
+    - **Recommendation:** W2 · 8 L (remnant at 5.3 h): holds as well as faster rules, keeps each death's material trace
+      for generations, and displaces least among the rules that hold.
+    - **Weak (honest):** 3 seeds, 24 h, one world; the extension (5 seeds, 48 h) was stopped at 16 h by choice;
+      stability past a day unproven; the visual consequences analysed, not rendered.
+    - **Next (needs approval):** choose the rule (then `/habitat/ahab12`); the long-run check, run lightly; a
+      displacement rule decision; a weathering diagnostic of one contour; 64-bit residue and contour retirement before
+      multi-day runs.
+  - *2026-12-02, later: W2 implemented and one contour studied, awaiting review (doc 79).* The C04 research was
+    committed first (`1d7446a`).
+    - **Code (uncommitted):** `SPACES.ahab12` = ahab11 + the remnant at 19 200 s (provisional); `formMaterial`
+      `WEATHERING` (opt-in define); `LifecycleLayer` `weatherLookOf` for one contour, from `?weatherLook=12:4` (ahab12
+      only; `window.__weatherLook.on` toggles today's drawing). ahab9, ahab11 and the release unchanged.
+    - **Look:** labile share → consolidated (milky, denser, holding light); remnant share → weathered (matte, pale,
+      withdrawing toward its foot, softer edges, toward the deposits' colour); the 0.2 floor replaced by a trace that
+      lasts while its matter is in it or under it.
+    - **Verified:** the page reproduces the headless W2 · 8 L contour (seed 0) to three figures; while alive the two
+      looks are pixel-identical; afterwards they differ only within the contour's bounds; lint and build.
+    - **Evidence:** `images/c04-weathering-stages.jpg` (six moments, one camera), `images/c04-weathering-context.jpg`,
+      `presentation/final/media/ahab12_technical_contour-weathering_colony12_accelerated120x-7200x{,_labelled}.mp4`
+      (×120 then ×7200), `…_context-1h30_still.jpg`.
+    - **Weak (honest):**
+      - one contour, camera and seed; not applied world-wide;
+      - from 4 h it converges with today's faint contour;
+      - from walking height only the consolidated state reads; the weathered one merges into its deposit;
+      - the fold at its foot goes last;
+      - consolidation is drawn denser than life (0.80 against 0.40).
+    - **Next (needs approval):** the look's constants, then every contour in ahab12 behind one flag and a walk check.
+  - *2026-12-02, later: the look not approved; three approaches studied, awaiting review (doc 80).* W2 provisionally
+    accepted; the doc 79 checkpoint committed first (`3938cd7`); this study uncommitted.
+    - **Approaches** (one contour, one phase φ: just ended → consolidated → weathering → incorporated, by a labelled visual
+      study clock): A pearl settling, B ice lace, C drape into the ground.
+    - **Findings:** B reads best (its outline breaks; legible at 1 m and from walking height) but its openings are hard-cut
+      and it ends as a holed patch; A belongs best but still reads mostly as fading; C barely shows (contours already lie
+      low). Recommended: B refined, with A's consolidation and end.
+    - **Perceptual time (proposed, not seen running):** weathering follows the labile matter (85 %, gone in ~15 min),
+      incorporation the remnant (hours); the rate unchanged.
+    - **Ground patches:** the Accreted Habitat's ground skins (hiding it removes them; ahab9 has them); not the contour
+      treatment or the residue skin. An earlier footprint hypothesis was wrong.
+    - **Evidence:** `images/c04v-approaches-states.jpg`, `c04v-approaches-visitor.jpg`, `c04v-ground-patches.jpg`; three
+      labelled previews in `presentation/final/media/` (`ahab12_technical_weathering-*_visualclock.mp4`).
+    - **Next (needs approval):** the direction; one refinement pass; the coupling in the running world; a walk check.
+  - *2026-12-02, later: the farewell, two directions, awaiting review (doc 81).* None of doc 80's approaches approved; a
+    bolder art-direction and motion pass on resident 12:2 (a founder that ends at 35:41), by a labelled visual study clock.
+    - **Directions:** the expressive farewell (last breath, surrender, a rib skeleton as it dissolves, a resting imprint
+      with one pulse) and the restrained mineral (frosted blush pearl, receding as one body).
+    - **Findings:** the expressive farewell reads without labels, close and from walking height; colour now flows through
+      the membrane's held light (earlier passes changed only its surface, which is why doc 79/80 read so weakly).
+    - **Evidence:** `images/c04f-farewell-sequences.jpg`, `c04f-farewell-visitor.jpg`; four previews (clean and labelled)
+      in `presentation/final/media/` (`ahab12_technical_farewell-*`).
+    - **Next (needs approval):** the direction; soften the resting imprint; bind it to ecological time on this resident;
+      a walk past a few deaths.
+  - *2026-12-02, later: the farewell refined as a quiet loss of light, awaiting review (doc 82).* Docs 80–81 committed
+    first as a checkpoint (`d20b46c`); this study uncommitted.
+    - **Changed:** no rise or glow (its breath slows to stillness); its light withdraws from its crest down, smoky and
+      muted, darker than the living; the inward curl and settling kept; soft, uneven recession as one material (no ribs,
+      combs or holes); one slow pearl lift of the existing residue where it lay (`RESIDUE_PULSE`, no matter added).
+    - **Weak (honest):** its disappearance is now quick (nearly gone by φ 2.85); the colour is subtle; the pulse is small
+      and reads in motion rather than in stills.
+    - **Evidence:** `images/c04q-quiet-farewell-board.jpg` (Study 81 and 82, stage by stage); two previews, side and
+      visitor distance, in `presentation/final/media/` (`ahab12_technical_farewell-quiet_*`).
+  - *2026-12-02, later: chromatic weathering (doc 83): not approved (muddy, yellowish, aged plastic); a rejected checkpoint.* Study 82 committed first as a checkpoint (`427ecb8`);
+    this study uncommitted.
+    - **Cause found:** a thin membrane shows mostly its added held light; Study 82 put its colour there and dimmed it.
+    - **Changed:** colour carried by its body (a darker, absorbing material of uneven density); three treatments (dark nacre,
+      smoky opal, weathered tissue); dark nacre chosen and refined; held longer through dissolution; a warmer pulse in the
+      residue (`RESIDUE_PULSE_TINT`).
+    - **Weak (honest):** at walking distance it reads mostly as a darker tinted veil; warm tones could drift toward brown.
+    - **Evidence:** `images/c04m-chromatic-weathering-board.jpg`; two dark-nacre previews (side, visitor distance) in
+      `presentation/final/media/`. Capture scripts kept in `research/c04/capture/`; temporary frames and browser profiles
+      removed from the scratch directory.
+  - *2026-12-03: the farewell's material reset to the approved optics (doc 84): glacial violet approved as the working visual direction.* Study 83 committed as a
+    rejected checkpoint (`2857e96`); this study uncommitted.
+    - **Changed:** ahab9's glass optics on the dying membrane (path-based depth, one continuous ramp, angle colour, light
+      through it, nacre luster), its own glow diminishing; no champagne, browns or greys; a lilac pulse.
+    - **Treatments:** glacial violet (selected, one preview), rose opal, deep chromatic tissue; on 12:2 and 5:3, close
+      and at visitor distance.
+    - **Weak (honest):** glacial violet's colour is gentle (cooling into glass); at 3 m these small residents show little
+      of any material; one resident family, a visual study clock.
+    - **Evidence:** `images/c04g-chromatic-farewell-board.jpg`; `presentation/final/media/ahab12_technical_farewell-glacial-violet_*`.
+  - *2026-12-03: the approved farewell in ecological time on ahab12 (doc 85), implemented, awaiting review.* Study 84
+    committed as approved (`16b7e70`); this work uncommitted. The visual study's approval is not validation of it.
+    - **Mapping:** every resident that ends: weakening (first 25 s after its end event), surrender (next 120 s),
+      dissolution as its labile matter leaves, one residue pulse, then a trace held by its remnant as W2 weathers it
+      (eight lifespans, unchanged); residents first seen later start where their matter stands; `?farewell=0` to compare.
+    - **Code (uncommitted):** `LifecycleLayer` `liveFarewellPhase`; `residuePatch` `setResiduePulse` (four slots);
+      `SPACES.ahab12.farewell`; `Habitat`/`ScatterLayers` pass-through. ahab9, ahab11 and the release unchanged.
+    - **Checked:** three natural endings (5:3, 12:2, 3:4; seed 0), close stills from +5 s to +2 h: weakening and
+      surrender read; dissolution quick (two gone by +5 min); the trace faint, close only; a newborn at 12:2's place by
+      +2 h; lint and build.
+    - **Weak (honest):** stills only, no walk; the pulse not evident in stills; the trace faint at visitor distance; many
+      simultaneous endings and their cost not measured.
+    - **Evidence:** `images/c04l-live-farewell-board.jpg`.
+- [ ] **C05 — Local historical identity.** Places that become distinct through what happened there. From C04: the
+  record's 30-minute cap and its erasure on uptake limit a place's memory; an information legacy per place, separate
+  from matter, is the proposed lever.
+  - *2026-12-03: art-direction study (doc 86): exploratory prototype, visual direction not approved.* Review: too
+    saturated (abandoned's vivid purple ground and pink glass made decline more spectacular than life), a coloured
+    heatmap from above, and the one-hour recolonization rule loses history; the shared field is kept as the technical
+    foundation (doc 87). Committed as an exploratory checkpoint; no new simulation runs (the stored C04 run, seed 0,
+    read at world 5 h).
+    - **Prototype:** one shared history field (`lib/historyField.js`) read by six materials (terrain, residue depth and
+      satin, ground skins, formation glass, living films); places read from each colony's population record
+      (`research/c05/classify_histories.py`: abandoned, recolonized within the last hour, persistent); zero changes
+      nothing; `?history=A|B|C|R|skins` with `&at=18000`.
+    - **Audit:** one register everywhere (history shows only as quantity); deposits a uniform pearl cloud; the ground
+      skins the hardest edges (jagged plates, a stipple close up); formations alike everywhere; one global light.
+    - **Treatments:** A deposits (mineral memory), B formations and membranes (living glass), C local light and air.
+      Recommended: integrated and matter-led (A + B, light gathering it), skins softened.
+    - **Weak (honest):** recolonized reads weakly (colony 0 had little old matter); persistent mostly bluer; the abandoned
+      sails' rose near pink plastic; C map-like from above; regions fixed at one moment; stills only.
+    - **Proposed mapping:** continuous per-place signals (continuity of life, youth on older ground, absence, turnover,
+      consolidation, maturity) held as a place's legacy with slow time constants (doc 86 §5).
+    - **Evidence:** `images/c05a-landscape-audit.jpg`, `c05b-three-histories-board.jpg`, `c05c-approaches-board.jpg`,
+      `c05d-ground-skins-board.jpg`.
+    - **Next:** superseded by doc 87 (material conditions, not regional tinting).
+  - *2026-12-03: Study 87, historical material (doc 87): research checkpoint, neither A nor B visually approved (the
+    differences almost imperceptible).* C04's live farewell (`ea97cce`) and Study 86 (`20c52e8`) committed first,
+    separately. No new runs (stored run, world 6 h).
+    - **Signals:** current vitality and historical memory kept apart (absence remembered, not fading when life returns;
+      silence now), per colony from the record (`research/c05/history_signals.py`); the renewed subject is colony 5
+      (renewed after 242 min). Correction: colonies 6 and 8 had one-to-two-minute handovers, not long absences (doc 86
+      corrected).
+    - **Look:** conditions, not hues: hydrated deposits and clearer glass where life circulates; frosted, faded old
+      deposits, glass and skins; quieter formations in silence; only where matter is; terrain tint and local air off.
+      A weathered continuity, B generational layering (recommended).
+    - **Weak (honest):** abandoned subtle (mostly bare ground); persistent barely changes; frosted deposits show their
+      outlines more; one moment, stills only.
+    - **Skins:** softened skins kept as approved; blending removes the dot pattern but sharpens inner contours (not
+      adopted).
+    - **Evidence:** `images/c05g-study87-renewed.jpg`, `c05h-study87-abandoned.jpg`, `c05i-study87-persistent.jpg`,
+      `c05j-study87-elevated.jpg`, `c05k-study87-skins.jpg`.
+    - **Next:** superseded by Study 88 (bold, staged endpoints first).
+  - *2026-12-03: Study 88, exaggerated historical landscapes (doc 88): exploratory, visual direction not approved* (a
+    grey overlay on the purple landscape; faded ground without depth, white membranes, no richness in the renewed
+    area). The audit and the vitality and memory signals kept. C05's visual development paused for Study 89 (C06-A).
+    Study 87 committed first as a checkpoint (`cdb7673`); ecological rules, W2 and the softened skins kept; no new runs.
+    - **Audit:** terrain 61–67 % of a visitor view, water, sky and air about 30 %, each colony's own architecture (bloom
+      films, bridgework, tissue, solids) 12–44 %; deposits, formations and residents together about a tenth, and only
+      these had read history, so an abandoned place looked over 90 % alive.
+    - **Endpoints (staged, exaggerated):** abandoned a silent ruin (ground, deposits, skins, formations and the
+      colony's architecture faded to pale lavender, cool grey-blue and weathered pearl, frosted, their own light gone);
+      renewed frosted old structures around clear glacial young growth (colony 2 at 6:20:30, its signals set);
+      persistent unchanged. Three visitor-height images and an elevated view.
+    - **Weak (honest):** frosted forms read quite white and the old sails like acrylic; the dead residents keep their
+      violet; the ground fades by region; stills only.
+    - **Evidence:** `images/c05l-study88-persistent.jpg`, `c05m-study88-renewed.jpg`, `c05n-study88-abandoned.jpg`,
+      `c05o-study88-elevated.jpg` (and `c05p-study88-as-it-is.jpg` for reference).
+    - **Next:** paused (after the world's chromatic exploration, Study 89).
+- [ ] **C06 — Ecological atmosphere.** The air and light carrying the ecology's state (E01's medium, the cues) over long
+  periods.
+  - *2026-12-03: C06-A, Study 89, world chromatic exploration (doc 89): exploratory checkpoint* (each direction still
+    too monochromatic; Opalescent Dusk, Nocturnal Bloom and Glacial Reverie's elevated view carried into Study 90;
+    Celadon Silence set aside). Study 88 committed first as
+    an exploratory checkpoint (`9e0fb0e`); C05's visual development paused; this study uncommitted. No new runs.
+    - **Method:** an experimental look (`?world=A|B|C|D`, `lib/worldLook.js`) sets the world's own colour sources element
+      by element (sky, fog, exposure, lights; terrain ramp and light; water and streams; membranes and tissue;
+      formations; skins; deposits; veins); shaders and optics unchanged; event colours (cue veil, signals, exchange
+      accents) kept. One snapshot (ahab12, world 6 h) and one primary camera for all four.
+    - **Directions:** A Glacial Reverie, B Opalescent Dusk (strongest), C Celadon Silence (most unfamiliar), D Nocturnal
+      Bloom.
+    - **Weak (honest):** B's near ground fairly even mauve and closest to today's family; A's ground a little flat,
+      sparse pink; C leans grey-sage; D flat at landscape scale, some saturated blue deposits; the pink cue veil
+      unchanged in all.
+    - **Evidence:** `images/c06a-study89-reference.jpg`, `c06b`–`c06e` (the four), `c06f`–`c06i` (B and A, from above and
+      close).
+    - **Next:** Study 90 (colour distribution, not dominant hues).
+  - *2026-12-03: C06-A, Study 90, chromatic complexity (doc 90): exploratory checkpoint.* Study 89 committed first as a
+    checkpoint (`3625733`); this study uncommitted; the private reference pack is not committed.
+    - **Method:** a switchable colour distribution (`lib/worldZone.js`) read from each element's own fields: ground
+      (height over the water, slope, sediment, warped flow; relief kept; a rim light in a dark world), water (depth,
+      flow), membranes (clear interior, zones, folds and thick paths, edges, a warm reflection, clearer bodies), glass
+      (zones, aged clouding), deposits (mineral layers); `?world=FO|AA|CE`.
+    - **Directions:** Fading Opal, Astral Abyss (strongest new world), Chromatic Estuary (richest chromatic system).
+    - **Weak (honest):** Astral Abyss's cyan edges near the limit of glow; Chromatic Estuary's estuary reads mostly from
+      above, its largest membrane bright; Fading Opal close to Study 89 at visitor height.
+    - **Evidence:** `images/c06r-study90-reference.jpg`, `c06j`–`c06q`.
+    - **Next:** Study 91 (Residual Afterglow) followed; these directions are not carried further for now.
+  - *2026-12-04: C06, Residual Afterglow, global ecological decline (doc 91): exploratory checkpoint, the preferred
+    Afterglow visual direction.* Your review: a promising direction (its twilight atmosphere, nuanced colour
+    relationships, the native Habitat preserved); no further major colour pass now. Its single staged decline across
+    the global and individual layers is not approved live behaviour. Not integrated into the live ecology; the Global
+    Vitality Index and live mapping not started.
+    - **Method:** one staged value (`?world=AG&decline=0..1`, `lib/worldLook.js` + `lib/worldZone.js`), staged for a
+      visual study, not simulated: a twilight sky and lower warm light held to the ground that faces it (cool sky light
+      elsewhere); deep indigo basins and water, lilac land, peach crests, pale weathered deposits, fine dust; structures
+      and formations less vital, thinner, dusted; living residents' light lower and their drawing quieter (softer
+      tension, shallower and slower breath, slower answer to the air, a little more bow); ended contours (113 checked)
+      and the farewell untouched; the simulation unchanged.
+    - **Weak (honest):** at visitor height the near ground stays fairly even lilac and the warmth sits mostly in the sky
+      and membranes; colony 4's architecture a little milky against the twilight ground; the residents' weakening
+      subtle in stills (legible in motion; one awake resident at 6 h); strong held light where structure films overlap;
+      dust visible only within a few metres.
+    - **Evidence:** `images/c06s`–`c06y` (visitor, half stage, elevated, close); media
+      `ahab12-afterglow_experience_colony12-residents-twilight_realtime.mp4` and its labelled side-by-side compare.
+    - **Found in capture:** the AirWisps vanish from frames drawn with no time advanced; the clips keep the render loop's
+      own frame (a capture fix, not a Habitat change).
+    - **Next:** Study 92 (collective vitality and emergent ecological seasonality) investigates the actual ecology
+      before any live mapping; the refinement notes in doc 91 are deferred.
+  - *2026-12-04: C06, Study 92, collective vitality and emergent ecological seasonality (doc 92): observational
+    research, checkpointed.* Observational only: no rules, no Global Vitality Index, no live mapping, no First Emergence palette.
+    - **Method:** instrumented headless runs of ahab12 (`research/c06/collective.mjs`; 5 seeds × 24 h, seed 0 to 48 h),
+      reproducing C04's stored run and the page exactly; analytical categories from the simulation's own thresholds;
+      a time-shift null for synchrony; six moments of seed 0 seen in the Habitat (annotated from the record), three
+      previews.
+    - **Findings:** one collective decline (the adjustment from arrival, 0–4 h), then a stationary equilibrium: 81–84%
+      of the living dormant, a quarter starving, births = endings; colonies independent; persistence ≤ 16 min; one
+      regime; a fixed core of six colonies, six abandoned for lack of matter; fill and its trend decide individual
+      fates. No seasons emerge. In the Habitat these conditions barely show at visitor height. Seed 0's second day:
+      a slow contraction (16.7 living, one more core colony largely lost, matter leaking out of reach), a lead for a
+      longer study.
+    - **Evidence:** `images/c06-s92-*` (population, colonies, collective, matter, lives, long run, six moments).
+    - **Next (needs your decision):** whether seasons should come from a new, slow source of world-wide variation (a
+      design question), how the atmosphere would carry a collective condition the residents cannot, and whether the
+      arrival's adjustment should be part of the experience.
+  - *2026-12-04: C06, Study 93, living architecture and collective bodies (doc 93): the initial collective-body
+    prototype, checkpointed. Its direction is approved for further development; the differences were judged still too
+    subtle (Study 94 refines them).* Representational only: the simulation, the ledger, W2, the farewell, the approved
+    release and Study 91's Afterglow are unchanged. No material-cycle mechanism (approach C is a proposal only).
+    - **Audit:** the large membranes are colony architecture placed once from the 40 s sediment history, the residents'
+      own form family frozen; only the Accreted Habitat (read-only from the matter record) and the vein network change
+      with history; residents are ≤ 0.5% of a visitor's view.
+    - **Prototype (B, collective body):** `?collective=live`. A read-only observer of each colony's steps (vitality fast
+      and slow, weathering over hours, renewal after an absence) drives its architecture and landmarks:
+      - posture and breath;
+      - held light;
+      - Study 84's optics, muted, for long absence (glass remains: reflection, a delicate edge, a cool pearl held
+        light, an edge worn back to a clean lip).
+
+      Each structure is its own, by position and by the living near it. Staged endpoints come through
+      `window.__collective.stage`.
+    - **Honest:**
+      - legible in same-camera comparisons and up close;
+      - modest across colonies in stills at visitor height;
+      - a continuous colony keeps a full body even when its residents are all dormant;
+      - colony 5's 12:38 renewal is a brief attempt.
+    - **Evidence:** `images/c06-s93-*` (staged range, histories of colonies 4, 5, 6 and 7, unlabelled comparison);
+      motion previews.
+    - **Next (needs your decision):** whether dormancy should weaken the body, how far to push the silhouette, whether
+      landmarks should respond, and whether to test approach C1 (the body as a store) headlessly.
+  - *2026-12-04: C06, Study 94, the collective body's expressive refinement (doc 94): checkpointed as an exploratory
+    visual prototype; its expressive behaviour is not approved (the movement is visible but hard to read, renewal barely
+    apparent in the membranes).*
+    Representational, on `?collective=live`; the simulation, ledger, W2, farewell, Accreted Habitat, Afterglow and
+    release are unchanged; C1 and C2 kept for the next stage.
+    - **Model:** maintenance (sustained presence; dormant residents count fully), activity (the residents' own terms;
+      the dormant equilibrium reads as resting, close to as placed) and history (weathering only while unmaintained;
+      renewal carried by each pioneer, local, fading after its end).
+    - **Expression:**
+      - posture: structures fold in three ways (upright, softening, folding), only above a fold, outward, unevenly
+        along the rim;
+      - movement: living tissue gathers and unfolds itself (from its foot up, on its own period, resisting the air);
+        remains are moved only by the air (gusts across the colony, flutter);
+      - local renewal; glass remains strengthened;
+      - landmarks long-lived (slower terms, a third of the bending).
+    - **Checked:**
+      - same-camera against Study 93;
+      - unlabelled, close, real-time and accelerated previews;
+      - performance about 0–1 ms a frame (60 fps held);
+      - the scratchpad cleanup list (about 16 GB redundant; nothing deleted);
+      - Spotlight findings without root.
+    - **Next (needs your decision):** whether this is convincing enough to proceed to C1/C2 (functional participation).
+  - *2026-12-05: C06, Study 95, functional collective bodies: C1, the body as a store (doc 95). Checkpointed as a
+    negative result; C1 not adopted.* An isolated headless experiment (`C1` in `research/c06/collective.mjs`); the app, ledger, W2,
+    farewell, Accreted Habitat, Afterglow, Study 94 and the release are unchanged. Nothing adopted.
+    - **Method:** ten store variants (upkeep diversion, good-times, trickle, capacity, a conserved arrival endowment, and
+      a "legacy" store held through decline for pioneers), each on seeds 0–2 for 24 h against Study 92's runs. The
+      ledger was checked every minute (largest drift 0.0007).
+    - **Findings:**
+      - stores that give back on demand stay nearly empty: a detour that slightly lowers fill and births;
+      - stores that hold matter (13–22% of the world's) cost 20–40% of the living;
+      - no abandoned or marginal colony recovered: their stores are empty, and pioneers die alone;
+      - one recovery (legacy, seed 0, colony 10: a supported pioneer, then a pair, 3.6 h) came in a core colony the
+        store itself had made fragile;
+      - a founding endowment softens the arrival collapse (a third more living at 4 h) at almost no cost.
+    - **Judgment:** C1 should give way to C2 (reclaiming the about 1.1 of dry matter beyond reach). Keep the release
+      that works (support a lone pioneer until a pair forms) as C2's delivery.
+  - *2026-12-05: C06, Study 96, the body as a reach (C2), an initial proof of concept (doc 96). Checkpointed as an
+    exploratory functional prototype; the direction is promising (successive emergence, not yet coexistence).* Headless, seed 0, one configuration plus one targeted adjustment.
+    - **Mechanism:** large tissues gather dry residue beyond reach (within 3 m, away from residents), hold it, and give
+      it to seed an empty place and to carry a lone pioneer.
+    - **Results:**
+      - the pool beyond reach fell 43% at 24 h, with no harm to established colonies;
+      - dead colonies 7, 9 and 11 came back in pulses of single lives (occupied 18–38% of 3–12 h, against 0–7%);
+      - no pioneer reached a pair;
+      - colony 5 was unchanged (nothing to gather).
+    - **Found and fixed:** a rule-reading bug that also silenced Study 95's seed release (doc 95 corrected).
+    - **Next (needs your decision):** fewer, stronger attempts (hold enough to also carry a pioneer); a Habitat
+      visualization of gathering and giving; validation on more seeds.
+    - *(Study 97: the corrected run also moved colonies 0 and 6, see doc 96's "Which run each finding comes from".)*
+  - *2026-12-05: C06, Study 97, nurturing tissue: from emergence to coexistence (doc 97). Checkpointed as an
+    exploratory functional and visual prototype. Its visual language is not approved (Study 98).* One targeted adjustment (seed 0, 12 h) and a live visual proof of concept (`?reach=nurse`).
+    - **Adjustment:** fewer, better-supported attempts:
+      - hold while the band yields;
+      - seed the place that lacks least, only to a newborn's share;
+      - give the rest as the pioneer's upkeep.
+    - **Results:**
+      - the tissue gathers enough to start a life (0.12–0.15 held), about a third of what carrying a pioneer to a
+        second birth needs (about 0.3);
+      - supported pioneers lived about 31 minutes against 26;
+      - no coexistence at the revived places; attempts were later and fewer.
+      - Coexistence appeared only at colony 0 (in both corrected C2 runs, not the tissue's own giving).
+    - **Visual:** C2 runs live in the page, exact to the headless run. Under a provisional interpretation, the store
+      fills the colony's remains (taut, bellied like a membrane holding air), and they slacken as the store is given.
+    - **Next (needs your decision):**
+      - accept successive emergence at abandoned places, or give the tissue a renewable source;
+      - review the visual.
+    - **Open, for future investigation (not pursued in Study 98):** under C2, in both corrected runs:
+      - colony 0 rose from 14% to 74% occupied, with 205 minutes of two or more living, although its own tissue gave
+        almost nothing;
+      - colony 6 fell from 98% to 48–58%.
+
+      The cause is unknown. One suspect: the establishment check counts matter up to 1.6 m from a rim place, inside
+      the tissue's gathering band. Resolve this before any adoption of C2.
+  - *2026-12-05: C06, Study 98, material anatomy of living tissue (doc 98). Checkpointed as an exploratory visual
+    prototype, staged. Reviewed: perceptible, but reads as ghost images rather than accumulated matter (Study 98B).*
+    - **Construction:** colony 9's great arch gets layers of its own film (`?anatomy=1`, `lib/tissueAnatomy.js`):
+      - accumulated: layers part from the sheet where matter gathers;
+      - giving: they open, recede and lean toward the emergence site;
+      - nursery: one stays at the foot.
+    - **Results:**
+      - accumulation reads clearly at visitor height and is beautiful on its own; the lowest band is milky;
+      - giving reads as material leaving the body, not yet as giving to the newcomer;
+      - the nursery layer is too small to be seen.
+    - **Finding:** Study 97's foreground "rod" also appears without the collective body. It is probably native drawing
+      of the pioneer's shed (unverified).
+    - **Next (needs your decision):** whether the direction holds; if so, one pass on the nursery relationship.
+  - *2026-12-05: C06, Study 98B, growth and giving (doc 98, part B). Checkpointed as an exploratory prototype, not an
+    approved visual direction. Reviewed: the dissolution is worth keeping, but the forms are too complicated
+    (Study 98C).*
+    - **Video:** one continuous 36 s video, clean and labelled, in `docs/presentation/previews/`.
+    - **Construction:**
+      - growth: lobed, pleated patches grow from five places at the arch's foot;
+      - giving: they recede, and the patch nearest the newcomer folds over it as a hood;
+      - the newcomer: simulated, forming during giving.
+    - **Results:**
+      - growth and loss read in motion, and the spatial relationship is continuous;
+      - the base is still smoky where folds overlap;
+      - the hood is faint beyond about 3 m.
+  - *2026-12-05: C06, Study 98C, sculptural clarity and dissolution (doc 98, part C). Checkpointed as the preferred
+    exploratory aesthetic direction, not an approved implementation. Reviewed: elegant, spacious and restrained; the
+    open question is what determines its form (Study 99).*
+    - **Principle (now in `PROJECT_DIRECTION.md`):** ecological rules can be complex; visual expression can be simple.
+    - **Form:** one organ. A single spathe of the arch's own film grows into the arch's opening, then bows and dissolves
+      toward its root, where the newcomer forms. No hood.
+    - **Camera:** chosen from still previews.
+    - **Video:** one clean 36 s video in `docs/presentation/previews/`.
+  - *2026-12-05: C06, Study 99, ecological morphogenesis: a grammar for temporary tissue (doc 99). Checkpointed as an
+    exploratory morphology grammar. Reviewed: the direction is welcome, the low fan is of interest, but the forms are
+    hard to identify (Study 99B).*
+    - **Audit:** 98C's form was authored and posed for its camera.
+    - **Grammar (`?anatomy=g`), after Study 28K's growth grammar.** Inputs:
+      - the attachment on the parent;
+      - the gathered matter's direction, concentration, distance and amount;
+      - the release site.
+    - **Results:**
+      - colony 9's real field produces a rising blade;
+      - a staged dispersed field produces a low fan;
+      - a staged scarce field produces a small blade.
+    - **Motion preview:** attempted, not delivered. The visitor camera, chosen at an early world time, is crowded at
+      6:30.
+  - *2026-12-05: C06, Study 99B, morphology review and spatial clarity (doc 99, part B). Checkpointed as a successful
+    diagnostic study. Reviewed: the forms are too elementary, swept leaves from a single point (Study 100).*
+    - **Diagnostics:** the grammar is unchanged, shown by plan and side views, isolated clay, and the Habitat at 6:30,
+      native, with and tinted.
+    - **Explanation:** spread is ecological, height authored; a split is proposed (spread from distribution, height
+      from the amount held).
+    - **A's motion preview,** in `docs/presentation/previews/`:
+      - clean: faint in the arch's own film;
+      - tinted: distinguishable throughout;
+      - isolated: the growth rule alone.
+  - *2026-12-05: C06, Study 100, morphological library: growing continuous tissues (doc 100). Checkpointed as a
+    preliminary geometry exploration; not visually approved, not to be integrated. Too elementary (Study 101).*
+    - **Families (`?anatomy=L`, clay):**
+      - surface extension: weakest, reads as fins;
+      - ground mantle: strongest, with an isolated animation;
+      - ribbon: elegant, distinct.
+    - **Next (needs your decision):** develop the mantle in the Habitat, or grow the extension from the arch's own
+      mesh.
+  - *2026-12-05: C06, Study 101, advanced morphological exploration (doc 101). Checkpointed as an exploratory design
+    study, not approved. The grown course is preserved as a promising morphology; the foraging veil's principle is of
+    most interest (Study 102).*
+    - **Native survey:** what makes the native forms rich (grown sheets, implicit shells).
+    - **Methods:**
+      - outgrowth: at best a bracket;
+      - foraging veil: a new topology, but flat;
+      - budding chain: failed;
+      - grown course: strongest, on the native grammar, with a seam on the arch, saddles, a second layer and a rooted
+        end.
+    - **Next (needs your decision):** join the course and the veil into one organism, and make openings anatomical.
+  - *2026-12-06: C06, Study 102, spatial foraging anatomy (doc 102). Checkpointed as the preferred exploratory
+    direction for spatial foraging anatomy; not for live integration. A and B preserved, B prioritized; the record's
+    long, low body counts as ecological diversity.*
+    - **Method:**
+      - the network's veins are solved first, as rods that lengthen, lift and are held;
+      - then the membrane, held to them and grown, holding air;
+      - a ring canal encloses the mature core as the body.
+    - **Two organizations:**
+      - A, ribbed hood: open between its feet;
+      - B, lobed body: with a receding lobe.
+    - **Actual record:** a low, elongated form, since its matter lay in one strip.
+    - **Self-assessment:** spatial and coherent, but in three-quarter views tent-like (A) or manta-like (B).
+    - **Next (needs your decision):** whether B is the direction, then layering; the combined organism waits.
+  - *2026-12-06: C06, Study 103, the life of a foraging body (doc 103). Checkpointed as the preferred exploratory
+    lifecycle and morphology prototype; not an approved live ecological system. The lobed body's direction is accepted;
+    its asynchronous behaviour is the most valuable part.*
+    - **Refinement of B:** saddled lobe margins and fuller structural canals; an inner lip tried, not adopted.
+    - **Life:** each of 56 moments a solve from the last. Growth, the ring, the body filling and rising, and the lobes
+      broadening are each driven by its own age. One lobe withdraws when its patch is gathered (staged); the body bows
+      as it gives (staged); the newcomer is recorded.
+    - **Clips:** a 32 s Habitat clip, its labelled copy, and a 36 s clay diagnostic (`presentation/previews/`).
+    - **Weak:** the young network is faint in the film; the giving is subtle.
+    - **Next (needs your decision):** pace a life by recorded C2 state where it can be; the form of giving.
+  - *2026-12-06: C06, Study 104, from form to ecology: a live foraging body (doc 104). Checkpointed as the successful
+    exploratory proof of concept for live ecological morphogenesis; opt-in route only.*
+    - **Drivers** (simulated), each mapped (representationally) to one aspect:
+      - C2 intake → development;
+      - the store → fullness;
+      - giving → dissolution toward the root;
+      - live residue → each lobe.
+    - **The actual episode:** colony 9, seed 0. A long, low body develops in 2 h and holds. It withdraws in two steps
+      (the seed gift at 6:31, the upkeep to 6:47) as pioneer #7 forms at its root.
+    - **Checks:** the live C2 matched the record exactly; there is no simulation change.
+    - **Clips:** a 36 s Habitat clip and its labelled copy.
+    - **Weak:** the body is quiet in the film; there is little asynchrony from the record's even drawdown.
+    - **Next (needs your decision):** whether this is the freeze milestone's relationship, and what is still missing.
+  - *2026-12-06: C06, Study 105, living gathering tissue: ecological presence (doc 105). Accepted as the freeze point
+    for local morphological exploration (a freeze of the morphological direction, not of the ecology); Study 104
+    checkpointed first (`12920b5`).*
+    - **Identity:** "gathering tissue" in documentation (code and routes unchanged): a temporary functional extension of
+      the colony's collective body, not a resident.
+    - **Refinement (live route):** the membrane spreads from where the trunk meets the body as the ring forms; the ribs
+      broaden into membrane as they mature; a slow drawn swell of its own (vertex stage, no re-solve), as full as the
+      store. The growth rules and the dissolution by giving are unchanged.
+    - **Colonies 0, 10, 12** from recorded inputs (geometry studies, not live): a speck given away by 0:30; two lobes
+      and no body (no ring closes); an upright blade 1.7 m tall that never gives (not diagnosed).
+    - **Checks:** lint, build, stills of colony 9's states and the colony studies, a real-time motion check.
+    - **Weak:** its own motion (5 cm) reads as near-stillness at the visitor's distance, so no clip was made; colony
+      12's blade is an undiagnosed outlier.
+    - **Next (needs your decision):** whether to freeze local morphology research here; then world-scale ecological
+      conditions (emergence, abundance, decline, absence, renewal) and their atmospheric expression.
+  - *2026-12-06: C06, Study 106, from local lifecycles to a living world (doc 106). Accepted 2026-12-07 as a successful
+    exploratory ecological direction: the recovery mechanism, neighbours' dependence and the colonies' different
+    histories. The mature tissue's aesthetics and the atmospheres' distinctness are weaker; continued in Study 107.*
+    - **Diagnosis:**
+      - about a quarter of the world's matter lies on empty colonies' grounds, too thin to found a newborn;
+      - lone pioneers cannot recycle their own spending;
+      - stores of colonies that never empty held their matter for good.
+    - **Changes** (C2 options, off by default; `renew` config):
+      - an empty colony's tissue reclaims its own ground (seeding from 0.3);
+      - a companion is seeded beside a lone founder;
+      - a living colony's edge is left to it.
+    - **Result** (seed 0, 24 h): five colonies recolonise; occupancy rises from 7 to 11 and living matter to 3.3, then
+      the wave contracts. Colony 0 stays absent. The nurse configuration still matches its record exactly.
+    - **Also:**
+      - the observer (`lib/ecologyObserver.js`) reads Study 92's five seeds as neutral throughout;
+      - the ecological atmosphere (four conditions; live and staged);
+      - the gathering tissue at every colony, episode by episode;
+      - colony 12's blade bounded (a lift ceiling, from what the tissue holds).
+    - **Next (needs your decision):** the atmospheres; whether the waves recur (a 2–3 day run); FREEZE-B.
+  - *2026-12-07: C06, Study 107, recurrence, morphological coherence and ecological atmosphere (doc 107). Accepted as
+    the integrated ecological research endpoint; FREEZE-B complete. Study 106 checkpointed first (`19a1777`).*
+    - **Long history:** the revised world rerun to 48 h (the brief allowed 48–72; the runner cannot resume; its first 24 h match Study 106's
+      run exactly). Colony 9 recovers a second time from 30:29.
+    - **Tissue:**
+      - matter grouped into 1–3 regions;
+      - margins half as saddled;
+      - ribs and membrane bounded by what the tissue holds (colony 11: 1.31 m → 0.70 m).
+      - Study 106's form kept for comparison.
+    - **Observer:**
+      - a post-flourishing afterglow (the world's memory of abundance), apart from a sustained decline below
+        ordinary conditions;
+      - Study 92's five seeds still neutral.
+    - **Atmospheres:**
+      - a blend bug fixed (`Color.sub` clamped, so darker conditions were lost);
+      - distinct optics (fog, basin mist, light height, sky glow, first stars);
+      - staged at full strength and live at real strength.
+  - *2026-12-07: C06, Study 107B, final visual consolidation before submission (doc 107B). Checkpointed; its
+    atmospheres judged too similar (continued in 107C); Study 107's tissue stays the default.*
+    - **Atmospheres:**
+      - Neutral and Afterglow unchanged;
+      - Emergence refined (pearl horizon, deeper silver-blue sky, exposure back to the Habitat's);
+      - Flourishing reinterpreted as a fuller Habitat, not saturated violet;
+      - Quiet given an indigo/slate/silver-lilac hierarchy;
+      - shown staged at full strength and at the observer's actual weights.
+    - **Tissue:** one attempt (a broad attachment band, merged laminae, quieter veins) is not clearly better, so Study
+      107's form is kept (`107B` switchable).
+    - **Checks:** an ordinary visit works; transitions are continuous; ahab9 is unaffected even with `?eco=1`; lint
+      and build pass.
+    - **Next:** public documentation and submission preparation.
+  - *2026-12-07: C06, Study 107C, sharpening the chromatic identity of the Habitat (doc 107C). Checkpointed as an
+    exploratory palette study, not the final palette (continued in 107D); it also carries the fix for Study 90's
+    white-water bug (`worldZone.js`: Vector4 strengths now start at zero).*
+    - **Selected** (three candidates each; the alternatives kept, stageable by name):
+      - Emergence: Opalescent Dawn (EM1);
+      - Flourishing: Amethyst Bloom (FL1);
+      - Quiet: Nocturnal Indigo (QU2, adjusted);
+      - Neutral and Afterglow unchanged.
+    - **Response:** live drawing goes through a perceptual response to the observer's weights (leading condition
+      sharpened, partial strengths sooner) so mixtures do not cancel to grey; the observer is unchanged.
+    - **Next:** your review of the palettes, then public documentation and submission preparation.
+  - *2026-12-07: C06, Study 107D, final atmospheric identity and visual consolidation (doc 107D). Checkpointed.
+    Design review: the four identities (Neutral, Emergence, Afterglow, Quiet) and the architecture (Flourishing as
+    optics) approved; Flourishing too restrained, refined in Study 107E.*
+    - **Four identities:**
+      - Neutral unchanged;
+      - Emergence rebuilt from the AI-generated reference (periwinkle sky, pearl horizon, silver-lavender distance,
+        the ground's tones by height);
+      - Afterglow kept, its distant ridges separated (fog 0.030 → 0.021, basin mist 1.7);
+      - Quiet rebuilt (violet-black and dark amethyst, Explore's night principle, shadow detail recovered selectively).
+    - **Flourishing as optics, not a palette:**
+      - the films' pearl iridescence, a slowly travelling sheen, fuller folds and highlights;
+      - fuller glints on the formations' glass and the water;
+      - living films fully, dormant 0.6, remains 0.15.
+    - **Live:** Flourishing never cancels Emergence (15:17: Emergence 0.77 + optics 0.55). Neutral holds most of the
+      record (identities < 0.25 for 62% after arrival; optics < 0.1 for 84%). Quiet and decline staged only.
+    - **Evidence:**
+      - the five appearances from two viewpoints, and five replayed recorded moments;
+      - a real-time Flourishing clip and its Neutral comparison;
+      - a 45 s replay of 8:00–26:00 (previews).
+    - **Checks:** ahab9 and Explore unchanged; live drawing at arrival is Neutral; lint and build pass.
+    - **Next:** your design review; if accepted, the final visual freeze (below), then public documentation and
+      submission cleanup.
+  - *2026-12-07: C06, Study 107E, Flourishing optical polish (doc 107E). Checkpointed as an exploratory optical
+    prototype, not visually approved: its movement, asynchrony and environmental resonance directionally approved; its
+    material too pink and plastic (a coating), refined in Study 107F.*
+    - **Flourishing as light moving through living matter:**
+      - pearlescent colour (lavender, rose-pearl, a little champagne, silver) separating with the viewing angle and
+        the films' flowing thickness, as a coloured filter rather than added light;
+      - regions of iridescence that develop, travel and dissipate (9 s and 12.3 s intervals, each body on its own
+        phase);
+      - pearlescent patches in the water and wet ground.
+    - **Candidates:** restrained, expressive, bold. **Bold selected:** at the record's real strength (0.55 with
+      Emergence 0.77) it reads clearly, without white patches or neon.
+    - **Mapping:** the shaders read strength^0.75 (a visual mapping only; the observer and `ecoDrawn` unchanged).
+    - **Fixed on the way:** white patches from added light against bright skies (crown pixels above 245: 12,691 → 2,648;
+      Emergence alone 1,182); per-pixel speckle from hashing an interpolated phase.
+    - **Evidence:** the three candidates; optics 0 / 0.55 / 1.0 and the recorded 15:17 combination; a 22 s real-time
+      visitor video at the recorded strength (previews).
+    - **Checks:** the approved identities, Explore and ahab9 unchanged; living films still answer more than remains;
+      lint and build pass.
+    - **Next:** your design review; then the final visual freeze, and public documentation.
+  - *2026-12-07: C06, Study 107F, Flourishing material refinement (doc 107F). Checkpointed as a REJECTED exploratory
+    study: it overcorrected 107E into a nearly colourless material. Study 107G returns to 107E and adjusts its colour
+    only.*
+    - **Material:** mother-of-pearl, nearly colourless. Silver-pearl, ice-periwinkle and pale lavender; rose and
+      champagne faint accents only; colour at folds, curves and grazing angles; face-on the film keeps its colour and
+      transparency.
+    - **Activity:** optical events (swells) travel through the tissue. They clear and brighten it, its edge light comes
+      to them, and their flanks bend light like a lens. Up to four run at once, more as the reading rises, each body
+      asynchronous; 107E's motion kept.
+    - **Environment:** water and wet-ground patches kept, now silver, ice and lavender.
+    - **At the recorded strength** (Emergence 0.77 + optics 0.55): the pink coating is gone. Activity is visible in
+      motion, more than 107E's (mean frame change 0.67 against 0.51; Emergence alone 0.21).
+    - **Fixed on the way:** a line across the film where wrapped Gaussian events met (now a compact bump).
+    - **Evidence:** Neutral, 107E and 107F at the recorded strength; recorded and full strength from two viewpoints; a
+      22 s real-time visitor video (previews).
+    - **Checks:** the approved identities, Explore and ahab9 unchanged; lint and build pass.
+    - **Next:** your design review; then the final visual freeze, and public documentation.
+  - *2026-12-07: C06, Study 107G, Flourishing colour balance (doc 107G). Checkpointed; its membrane colour balance
+    APPROVED. Continued at the colony and world scale in Study 107H.*
+    - **Baseline:** 107E restored exactly (`7d7c65f`). The only change is the pearl's colour (`wzPearl`).
+    - **The colour:** the review's reference hues (ice periwinkle, pale cyan-blue, amethyst lavender, orchid pearl, rose
+      pearl, pale champagne) at 107E's chroma. Pink is about a third less of the cycle (41% → 27%), redistributed to
+      ice and cyan (26% → 38%) and a touch of champagne; mean chroma 0.344 against 0.342.
+    - **Unchanged from 107E:** the moving regions, their timing, coverage and asynchrony; the environment; the strength
+      mapping.
+    - **Evidence:** Emergence alone, 107E, 107F and 107G at the recorded strength, matched phase; a 22 s real-time
+      visitor video (previews).
+    - **Next:** your design review; then the final visual freeze, and public documentation.
+  - *2026-12-07: C06, Study 107H, environmental Flourishing (doc 107H). Checkpointed as a REJECTED exploratory study:
+    its rings and caustic patterns on the terrain read as artificial game effects. Study 107I removes them.*
+    - **Colony scale:** around each living colony, broad pearlescent reflections and soft caustic light drift across the
+      ground and the shallows. Strength is the colony's living matter from the simulation (dormant at half, ended
+      none), with falloff over about 2.5 radii; each colony runs on its own time; colonies are summed without seams.
+    - **World scale (secondary):** the basin mist's light is pearlescent and a little fuller. The sky is untouched.
+    - **Unchanged:** 107G's membranes and the four identities.
+    - **Evidence:** Emergence alone, 107G and 107H at the recorded strength, and 107H staged at full strength, from a
+      visitor and a wide view (matched phase); a 25 s real-time wide-view video (previews).
+    - **Checks:** Explore and ahab9 unchanged; lint and build pass.
+    - **Known:** some caustic filaments close into soft rings; quieter in the close visitor view.
+    - **Next:** your visual review; then the final visual freeze, and public documentation.
+  - *2026-12-07: C06, Study 107I, Flourishing through existing materials only (doc 107I). Checkpointed; ACCEPTED as
+    the current environmental baseline. Continued in Study 107J.*
+    - **Subtractive:** 107H's caustics, filaments, rings, colony-centred ground light and mist change are removed. Only
+      `Terrain.jsx` differs from 107G.
+    - **Under Flourishing,** only existing responses strengthen: the water's swell (up to +60%), its glint, its grazing
+      sky reflection (up to +30%), and the wet ground's sheen (up to +90%). No patterns, no spatial modulation.
+    - **The mist change:** compared directly (0.45 grey levels, not visible), so not kept.
+    - **Evidence:** 107G, 107H and 107I, wide view, matched phase, recorded strength; a 15 s real-time wide video
+      (previews).
+    - **Judgement:** a modest but clear improvement in the water; reverting is one file.
+    - **Next:** your review; then the final visual freeze, and public documentation.
+  - *2026-12-07: C06, Study 107J, Flourishing final atmospheric polish (doc 107J). Checkpointed; VISUALLY ACCEPTED
+    (membrane correction, atmospheric enrichment, environment). Study 107K: a last optional iridescent-air experiment.*
+    - **Membrane stripes:**
+      - cause: the per-body phase was taken per vertex anchor, which differs blade by blade (not the viewing angle, the
+        texture coordinates or the glass, each tested);
+      - corrected: one phase per body, from its base, and a broader thickness-led colour field;
+      - unchanged: palette, strength, motion and asynchrony.
+    - **Atmospheric enrichment** (on): an optical modifier, not a palette. A slightly richer sky gradient, a warm
+      opalescent glow undertone, a clearer pearl-lavender distance.
+    - **Coloured wind** (E01's iridescent medium, existing): richer passages tried; imperceptible (0.14–0.43 grey
+      levels); left disabled.
+    - **Evidence:** five-way comparisons (wide and visitor; one page session each, matched state and phase), the stripes
+      close up, a 16 s real-time wide video (previews).
+    - **Next:** your review; then the final visual freeze and public documentation.
+  - *2026-12-07: C06, Study 107K, iridescent air (doc 107K). Checkpointed as a documented exploratory study, NOT
+    ADOPTED (a completed negative result; no code change).*
+    - **Inspected:** E01's fine medium (the existing coloured wind), its history and limits.
+    - **Isolated by subtraction:** the air adds 0.7 / 2.6 grey levels in the visitor / wide views.
+    - **Tried within E01's language** (moderate, expressive): passages shared along a travelling field, more chroma,
+      less pearl. No more or thicker wisps, no more opacity or matter.
+    - **Result:** imperceptible at the recorded strength, even at an extreme ×8 (0.99 grey levels). Chromatic air would
+      need more presence or a new system, both out of scope.
+    - **Evidence:** the isolation figure; a real-time 107J against expressive comparison (visitor and wide, previews).
+  - *2026-12-07: C06, Study 107L, air morphology (doc 107L). Checkpointed as a documented exploratory study, NOT
+    ADOPTED: the elongated wisps read as blurred surface streaks, not a chromatic medium. Its code stays opt-in and
+    inert; the experience is 107J's.*
+    - **Candidates:** restrained (×2 length, softer, 25% thinned, a shared colour field) and expressive (×4, softest,
+      45% thinned, a few higher passages). Ordinary air only; mist and cue signals untouched; scaled by Flourishing.
+    - **Isolated:** longer, softer, more continuous wisps.
+    - **In context:** faint in full frames. In motion, expressive replaces the near air's short white combs with long
+      diffuse drifting bands, but the passages stay nearly colourless, and long low streaks can cross the ground like
+      strokes.
+    - **Assessment:** a meaningful change of form, but not the envisioned travelling colour. Closed by the user
+      2026-12-07; 107J retained.
+    - **Evidence:** the isolation and motion figure; a 3 × 2 real-time comparison (previews).
+  - [x] **Final visual freeze** *(declared by the author 2026-12-07).* Study 107J is the final visual baseline:
+    - the four identities (107D);
+    - Flourishing as optics (107G's membranes, corrected in 107J);
+    - 107I's environment and 107J's atmospheric enrichment;
+    - Study 107's gathering tissue and ecology.
+
+    Not adopted: 107K and 107L (documented; inert). No further visual, morphological or ecological experiments; next:
+    public documentation and course-submission preparation.
+    - **ahab9:** the original course-final experience (the Final Review release, `main`).
+    - **ahab12** (`?eco=1`): the subsequent integrated ecological exploration.
+  - [ ] **Future research (not begun): chromatic atmospheric media.** Travelling colour in the air as its own medium,
+    separate from the existing wisp system (107K and 107L showed the wisps cannot carry it). The four
+    atmospheric identities, Flourishing's optics and the live mapping, with Study 107's tissue as the default. It would
+    end atmospheric and material development for this semester.
+- [ ] **C07 — Long-term spatial evolution.** Continues C02 (doc 75): the Habitat's spatial character over many
+  generations, once C04 and C05 keep life and history going. Needs multi-day runs (drift, contour retirement).
+- [ ] **C08 — Historical visitor experience.** How a visitor reads a place's past in ordinary exploration, at walking
+  height.
+- [ ] **C09 — Atlas & world archive.** The world's history kept and presented: the Atlas, and a record a run leaves
+  behind.
 
 ## Cross-cutting art direction
 

@@ -43,6 +43,15 @@ import MorphAir from './components/MorphAir'
 import PerceptionInspector, { createPerceptionStore, PerceptionProbe } from './components/PerceptionInspector'
 import { Noticing } from './lib/notice'
 import { softLink, usePath } from './lib/route'
+import { applyHistoryPrototype, clearHistory } from './lib/historyField'
+import WorldLook from './components/WorldLook'
+import EcoAtmosphere from './components/EcoAtmosphere'
+import { installObserver } from './lib/ecologyObserver'
+import { registerWorldGround } from './lib/worldLook'
+import CollectiveDriver from './components/CollectiveDriver'
+import { enableCollective } from './lib/collectiveBody'
+import { attachC2 } from './lib/c2page'
+import { installAnatomy } from './lib/tissueAnatomy'
 import './App.css'
 import './Habitat.css'
 
@@ -133,8 +142,8 @@ function Formation({ geometry, formOptions, accumulation, openness, world, look 
   const material = useMemo(
     () =>
       kind === 'tension'
-        ? createFormMaterial({ kind: 'tension', gain: 0.6, body: 0.78, ...formOptions })
-        : createFormMaterial({ ...RESIDENT_MESHES.find((m) => m.part === 'film'), ...look, ...formOptions, core: hasCore }),
+        ? createFormMaterial({ kind: 'tension', gain: 0.6, body: 0.78, ...formOptions, collective: COLLECTIVE_ASKED ? 'landmark' : false })
+        : createFormMaterial({ ...RESIDENT_MESHES.find((m) => m.part === 'film'), ...look, ...formOptions, core: hasCore, collective: COLLECTIVE_ASKED ? 'landmark' : false }),
     [formOptions, look, hasCore, kind],
   )
   useEffect(() => () => material.dispose(), [material])
@@ -1079,6 +1088,47 @@ const CANOPY_ASKED = QUERY.get('canopy')
 const WEATHER_ASKED = QUERY.has('weather')
 /** Study 32 (debug, to reproduce a sequence): `?at=140` begins 140 s after arrival, every lifecycle run there together first. */
 const AHEAD = Math.max(0, Number(QUERY.get('at')) || 0)
+// C04's weathering study (docs/79): `?weatherLook=<colony>:<resident>` draws that one contour by what it still holds
+// (LifecycleLayer weatherLookOf), on ahab12 only; `window.__weatherLook.on = false` shows it as drawn now, to compare.
+const WEATHER_LOOK = (() => {
+  const m = /^(\d+):(\d+)$/.exec(QUERY.get('weatherLook') ?? '')
+  // (docs/80: `&weatherStyle=nacre|lace|drape`, one of three approaches; `window.__weatherLook.clock`, a visual study
+  // clock, 0 just ended .. 3 incorporated, in place of the simulation's phase.)
+  return m ? { colony: +m[1], id: +m[2], on: true, style: QUERY.get('weatherStyle'), clock: null } : null
+})()
+if (WEATHER_LOOK && typeof window !== 'undefined') window.__weatherLook = WEATHER_LOOK
+// docs/85: the space's farewell for every resident that ends, phased by the world (`?farewell=0`: none, to compare).
+const FAREWELL_OFF = QUERY.get('farewell') === '0'
+// docs/87-88 (C05, art-direction prototypes, ahab12 only): `?history=A|B|S88|skins` reads each place's history from
+// the stored run at world 6 h (seed 0, so open it with `&at=21600`): A and B as material conditions (docs/87), S88 the
+// staged endpoints (docs/88). `window.__history.apply('A' | 'B' | 'S88' | 'skins' | 'now')` switches live.
+const HISTORY_LOOK = QUERY.get('history')
+// docs/89 (C06-A, an art-direction study): `?world=A|B|C|D` lays one of four directions over the whole world (`ref`: the
+// Habitat as drawn); `window.__worldLook.apply(...)` switches live. Off unless asked.
+const WORLD_ASKED = QUERY.get('world')
+// docs/91 (C06 Residual Afterglow): a staged global decline, how far toward the look's endpoint (`?decline=0..1`, 1 if
+// not given). Staged for a visual study; not a simulated condition.
+const WORLD_STAGE = QUERY.has('decline') ? Math.min(1, Math.max(0, Number(QUERY.get('decline')) || 0)) : 1
+// docs/93 (C06, Study 93, a visual prototype): `?collective=live` gives each colony's own architecture (and its
+// landmarks) its collective body's condition (lib/collectiveBody.js), observed from the simulation as it steps (installed
+// here, before any lifecycle steps); staged states for comparison through `window.__collective.stage(...)`. Off unless
+// asked.
+const COLLECTIVE_ASKED = QUERY.get('collective')
+if (COLLECTIVE_ASKED) enableCollective()
+// docs/97 (C06, Study 97, research only): `?reach=nurse|reach3` runs C2, the collective body as a reach
+// (lib/c2page.js), live in this world, from arrival on. Off unless asked.
+// docs/106 (C06, Study 106, research only, ahab12 only): `?eco=1`, the integrated experimental world, each part
+// switchable: C2 `renew` (an empty colony's ground reclaimed, a companion for a lone founder; `&circ=nurse` Study 97's,
+// `&circ=0` none), the ecology observer (lib/ecologyObserver.js, read-only, `window.__ecology`), the ecological
+// atmosphere drawn from it (`&atmo=0` none; `&atmo=EM|FL|AG|QU` one condition staged, for review), and the gathering
+// tissue across the world (`&tissue=0` none; `window.__anatomy.world`). Off unless asked.
+const ECO_ASKED = QUERY.get('eco') && /\/habitat\/ahab12(\/|$)/.test(window.location.pathname)
+const ECO_ATMO = ECO_ASKED && QUERY.get('atmo') !== '0' ? QUERY.get('atmo') ?? 'live' : null
+const REACH_ASKED = QUERY.get('reach') ?? (ECO_ASKED && QUERY.get('circ') !== '0' ? QUERY.get('circ') ?? 'renew' : null)
+// docs/98 (C06, Study 98, research only): `?anatomy=1` stages a material anatomy for colony 9's great arch
+// (lib/tissueAnatomy.js, window.__anatomy); `?anatomy=b`, Study 98B's growth and giving. Nothing unless asked.
+if (QUERY.get('anatomy')) installAnatomy(QUERY.get('anatomy'))
+else if (ECO_ASKED && REACH_ASKED && QUERY.get('tissue') !== '0') installAnatomy('world')
 // (Accreted Habitat review, docs/66: `?speed=` runs the simulation that many times faster after arrival; shown in a
 // corner with the simulation's time, as is `?at=` when given. Off unless asked.)
 const SPEED = Math.max(0, Number(QUERY.get('speed')) || 0)
@@ -1160,6 +1210,12 @@ function buildLifecycles({ H, world, scatter, history, field, streamLook, compos
   })
   // M1: run together before arrival, on one world clock, so one's cue can reach another.
   if (commons) prerunTogether(lives, composed.patches.map((p) => p.age ?? 0))
+  // C03 (`renew`, docs/77): renewal, and contour weathering, from arrival on; the world before arrival is as without it.
+  if (H.renew) for (const l of lives) l.renewFrom(H.renew)
+  // (docs/97: C2 from arrival on, before any `?at=` stepping, as the headless runner attaches it.)
+  if (REACH_ASKED) attachC2(lives, world, REACH_ASKED)
+  // (docs/106: the observer from arrival on, so `?at=` stepping is observed as the visitor's waiting would be.)
+  if (ECO_ASKED) installObserver(Lifecycle, lives)
   // `?at=`: on past arrival, the same world steps the visitor would have waited through.
   if (ahead > 0) {
     if (commons) for (let k = Math.round(ahead / LIFECYCLE.step); k > 0; k--) for (const l of lives) l.stepOnce()
@@ -1187,8 +1243,17 @@ export default function Habitat() {
     if (g.colours) g.colours = Object.fromEntries(Object.entries(g.colours).map(([k, v]) => [k, new THREE.Color(v)]))
     return g
   }, [H])
+  // (docs/89: the world look lays its terrain and water colours on this descriptor, which the terrain copies each frame.)
+  useEffect(() => {
+    if (WORLD_ASKED || ECO_ATMO) registerWorldGround(ground)
+  }, [ground])
   // The slab's side: 26 units, or D's 48.
   const size = H.size ?? FIELD_SIZE
+
+  useEffect(() => {
+    if (!HISTORY_LOOK || H.key !== 'ahab12' || !applyHistoryPrototype(HISTORY_LOOK)) return undefined
+    return clearHistory
+  }, [H.key])
 
   // The world, once. (About half a second, on the main thread; D's about a second.)
   const derived = useMemo(() => deriveWorld({ params: H.params, simParams: H.simParams, scatter: H.scatter, size }), [H, size])
@@ -1497,6 +1562,8 @@ export default function Habitat() {
           crestBead={H.crestBead ?? true}
           matterLook={H.matterLook ?? null}
           circulation={H.circulation ?? false}
+          weatherLook={H.key === 'ahab12' ? WEATHER_LOOK : null}
+          farewell={H.farewell && !FAREWELL_OFF ? H.farewell : null}
           tendrilCalm={!!H.tendrilCalm}
           groundFirst={!!H.groundFirst}
           readability={H.readability ?? null}
@@ -1589,6 +1656,9 @@ export default function Habitat() {
         {noticing && <NoticeDriver notice={noticing} lifecycles={lifecycles} />}
         {perception && <PerceptionProbe store={perception} lifecycles={lifecycles} accumulation={accumulation} encounter={residentEncounter} />}
         <PresenceCamera world={world} scatter={drawnScatter} lifecycle={null} air={presenceAir} inside arrival={arrival} withhold={metApart} contacts={contacts} formsRef={formsRef} smooth={(MOTION ?? H.motion) === 'smooth'} bound={H.bound} nearAir={size > FIELD_SIZE} unstick={!!H.unstick} />
+        {WORLD_ASKED ? <WorldLook name={WORLD_ASKED} stage={WORLD_STAGE} /> : null}
+        {ECO_ATMO ? <EcoAtmosphere staged={ECO_ATMO === 'live' ? null : ECO_ATMO} /> : null}
+        {COLLECTIVE_ASKED ? <CollectiveDriver lifecycles={lifecycles} /> : null}
         <Diagnostics lifecycles={lifecycles} membrane={membrane} composed={composed} ground={ground} commons={commons} encounter={residentEncounter} notice={noticing} remake={remake} pockets={pocketsDebug} residue={residue} core={corePreview} coreSite={coreSite?.site ?? null} armature={armature ? { stats: armature.stats, inputs: armature.inputs } : null} />
       </Scene>
       ) : (

@@ -239,13 +239,18 @@ function Precedents({ block }) {
           const asset = item.asset ? ASSETS[item.asset] : null
           return (
             <figure key={item.title} className="atlas-figure precedent">
-              {asset ? <Picture asset={asset} ratio={16 / 9} /> : <span className="precedent-empty">No image kept in the project</span>}
+              {asset ? <Picture asset={asset} ratio={16 / 9} /> : <span className="precedent-empty">Image not reproduced here</span>}
               <figcaption>
                 <span className="atlas-kind kind-external">{KINDS.external}</span>
                 <span className="precedent-name">
                   <cite>{item.title}</cite> · {item.by}, {item.year}
                   {item.where && <span className="precedent-where">, {item.where}</span>}
                 </span>
+                {item.href && (
+                  <a className="atlas-docref" href={item.href} target="_blank" rel="noreferrer">
+                    The work's page
+                  </a>
+                )}
               </figcaption>
               <dl className="precedent-notes">
                 <dt>Observed</dt>

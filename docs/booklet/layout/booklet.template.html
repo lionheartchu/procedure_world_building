@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Residual Ecology · A World as a Living Organism</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Syne:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+@page { size: 13.333in 7.5in; margin: 0; }
+:root {
+  --bg: #F7F6FA; --ink: #23213A; --text: #34314C; --muted: #6E6A84; --faint: #9C98B0; --rule: #E2DFEA;
+  --violet: #6A5FA6; --rose: #B4708A; --ochre: #B98A5A; --teal: #6A9CC0;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: #D9D5E3; }
+body { font-family: 'Figtree', 'Helvetica Neue', Arial, sans-serif; color: var(--text); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { width: 1280px; height: 720px; position: relative; overflow: hidden; background: var(--bg); margin: 0 auto 28px; break-after: page; page-break-after: always; }
+@media print { html, body { background: none; } .page { margin: 0; } }
+.b { position: absolute; }
+.head { position: absolute; left: 56px; right: 56px; top: 40px; display: flex; justify-content: space-between; align-items: baseline; }
+.kicker { font: 600 10.5px/1 'Figtree', sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--violet); }
+.part { font: 600 10px/1 'Figtree', sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--faint); }
+.part.after { color: var(--rose); }
+h1 { font: 600 31px/1.08 'Syne', sans-serif; color: var(--ink); letter-spacing: -.012em; }
+h2 { font: 600 10.5px/1.2 'Figtree', sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--violet); margin: 14px 0 7px; }
+p { font-size: 14.5px; line-height: 1.52; margin-bottom: 9px; }
+.lede { font-size: 15px; line-height: 1.55; color: var(--ink); }
+ul.dots, ol.nums { list-style: none; }
+ul.dots li, ol.nums li { position: relative; padding-left: 16px; font-size: 14.5px; line-height: 1.46; margin-bottom: 4px; }
+ul.dots li::before { content: ''; position: absolute; left: 3px; top: .6em; width: 5px; height: 5px; border-radius: 50%; background: var(--violet); }
+ol.nums { counter-reset: n; }
+ol.nums li { padding-left: 24px; }
+ol.nums li::before { counter-increment: n; content: counter(n); position: absolute; left: 0; top: .08em; font: 700 12px/1.5 'Figtree'; color: var(--violet); }
+b, strong { font-weight: 600; color: var(--ink); }
+figure { margin: 0; }
+.img { display: block; width: 100%; height: 100%; object-fit: cover; }
+figcaption { font-size: 11.5px; line-height: 1.42; color: #4E4A66; margin-top: 7px; }
+figcaption b { font-weight: 600; color: var(--ink); }
+.src { display: block; font-size: 10.5px; line-height: 1.35; color: var(--faint); margin-top: 3px; }
+.svg svg { display: block; width: 100%; height: auto; }
+.svg svg text { font-family: 'Figtree', 'Helvetica Neue', Arial, sans-serif !important; }
+.influences { font-size: 12px; line-height: 1.45; color: var(--muted); font-style: italic; }
+.influences i { font-style: normal; }
+.pending { display: inline-block; font: 600 9px/1.5 'Figtree'; letter-spacing: .08em; text-transform: uppercase; color: var(--rose); border: 1px solid #E8CBD6; border-radius: 8px; padding: 0 6px; margin-left: 5px; vertical-align: 1px; }
+.links { list-style: none; }
+.links li { font-size: 13.5px; line-height: 1.4; margin-bottom: 7px; }
+.links li span { display: block; font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+a { color: var(--violet); text-decoration: none; }
+.foot { position: absolute; left: 56px; right: 56px; bottom: 20px; display: flex; justify-content: space-between; font-size: 10px; color: var(--faint); letter-spacing: .05em; }
+.rule { position: absolute; height: 1px; background: var(--rule); }
+table.gen { border-collapse: collapse; width: 100%; font-size: 12.5px; line-height: 1.38; }
+table.gen th { text-align: left; font-weight: 600; font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); padding: 0 8px 6px 0; border-bottom: 1px solid var(--rule); }
+table.gen td { vertical-align: top; padding: 7px 8px 7px 0; border-bottom: 1px solid var(--rule); color: var(--text); }
+table.gen td:first-child { font-weight: 600; color: var(--ink); white-space: nowrap; }
+.contents { columns: 2; column-gap: 28px; }
+.contents .grp > div { break-after: avoid; }
+.contents .grp > div { font: 600 10px/1 'Figtree'; letter-spacing: .14em; text-transform: uppercase; color: var(--violet); margin: 2px 0 7px; }
+.contents .grp.after > div { color: var(--rose); }
+.contents .grp.close > div { color: var(--muted); }
+.contents ol { list-style: none; margin-bottom: 10px; }
+.contents li { display: grid; grid-template-columns: 24px 1fr; font-size: 12.5px; line-height: 1.33; margin-bottom: 6px; break-inside: avoid; }
+.contents li em { font-style: normal; font-weight: 700; color: var(--violet); font-size: 11px; }
+.contents li strong { display: block; font-size: 13px; }
+.contents li span { color: var(--muted); }
+.quote { font: 500 35px/1.22 'Syne', sans-serif; color: var(--ink); letter-spacing: -.01em; }
+.quote em { font-style: normal; color: var(--violet); }
+.cover-title { font: 600 76px/0.98 'Syne', sans-serif; color: var(--ink); letter-spacing: -.02em; }
+.cover-sub { font: 500 21px/1.3 'Figtree', sans-serif; color: #3E3A58; margin-top: 14px; }
+.cover-meta { font-size: 13px; line-height: 1.6; color: #3E3A58; }
+.cover-meta strong { font-size: 15px; }
+.stage-tag { font: 700 9px/1 'Figtree'; letter-spacing: .12em; text-transform: uppercase; color: var(--faint); margin-top: 6px; }
+.small { font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<!-- 1 · Cover -->
+<section class="page" id="p1">
+  <img class="img b" style="left:0; top:0; width:1280px; height:720px;" src="../figures/p01-cover_ahab9-colony1-long-view.jpg" alt="ahab9, colony 1's formation from about 22 m">
+  <div class="b" style="left:0; top:0; width:760px; height:720px; background: linear-gradient(90deg, rgba(247,246,250,.94) 0%, rgba(247,246,250,.84) 45%, rgba(247,246,250,0) 100%);"></div>
+  <div class="b" style="left:64px; top:150px; width:640px;">
+    <div class="kicker">Design documentation · September – December 2026</div>
+    <div class="cover-title" style="margin-top:22px;">Residual<br>Ecology</div>
+    <div class="cover-sub">A World as a Living Organism</div>
+  </div>
+  <div class="b cover-meta" style="left:64px; top:520px; width:560px;">
+    <strong>Gloria Zhu</strong><br>
+    DESIGN 6197/4197 · Procedural World Building · Fall 2026<br>
+    Instructor: Jose Sanchez<br>
+    December 12, 2026
+  </div>
+  <div class="b" style="right:40px; bottom:22px; font-size:10px; color: rgba(255,255,255,.9); text-align:right; text-shadow: 0 0 8px rgba(30,25,60,.35);">ahab9, the course-final Habitat, forty minutes after arrival · live</div>
+</section>
+
+<!-- 2 · Overview -->
+<section class="page" id="p2">
+  <div class="head"><div class="kicker">02 · Overview</div><div class="part">Residual Ecology</div></div>
+  <div class="b" style="left:56px; top:70px; width:410px;">
+    <h1>Project overview</h1>
+    <p class="lede" style="margin-top:14px;">Residual Ecology is a procedural world in which what disappears still participates. Generated from two seeds, its colonies of translucent membranes live by the matter they hold, notice a visitor nearby, and leave residue that shapes the next lives.</p>
+    <ul class="dots" style="margin:4px 0 16px;">
+      <li><b>ahab9:</b> the course final, shown at the Final Review.</li>
+      <li><b>ahab12:</b> the research that followed.</li>
+    </ul>
+    <ul class="links">
+      <li><span>Website · Explore, the Habitat, the Atlas</span><a href="https://residual-ecology.web.app">residual-ecology.web.app</a></li>
+      <li><span>ahab9 · Course Final</span><a href="https://residual-ecology.web.app/habitat">residual-ecology.web.app/habitat</a></li>
+      <li><span>ahab12 · After the Final Review</span><a href="https://residual-ecology.web.app/habitat/ahab12?eco=1">residual-ecology.web.app/habitat/ahab12?eco=1</a><em class="pending">after deploy</em></li>
+      <li><span>Final Review video · 3:30</span><a href="https://youtu.be/6wGCXQ0HwRg">youtu.be/6wGCXQ0HwRg</a></li>
+      <li><span>GitHub</span><a href="https://github.com/lionheartchu/procedure_world_building">github.com/lionheartchu/procedure_world_building</a></li>
+    </ul>
+  </div>
+  <figure class="b" style="left:500px; top:70px; width:356px; height:186px;"><img class="img" src="../figures/p02-ahab9_hero.jpg" alt="ahab9"></figure>
+  <figure class="b" style="left:868px; top:70px; width:356px; height:186px;"><img class="img" src="../figures/p02-ahab12_wide-recorded-strength.jpg" alt="ahab12"></figure>
+  <div class="b" style="left:500px; top:262px; width:724px;"><figcaption><b>Left: ahab9, the course final</b> · live. <b>Right: ahab12, research after the review</b> · replayed at the record's strongest moment, 15:17.</figcaption></div>
+  <div class="b contents" style="left:500px; top:318px; width:724px;">
+    <div class="grp"><div>The course final</div><ol>
+      <li><em>03</em><div><strong>Intention and research journey</strong><span>where it began; three transitions, six turning points</span></div></li>
+      <li><em>04</em><div><strong>Procedural world generation</strong><span>the abandoned thick terrain; seeds to landform, water, sediment, colonies</span></div></li>
+      <li><em>05</em><div><strong>Parameters and variation</strong><span>Explore, one parameter at a time</span></div></li>
+      <li><em>06</em><div><strong>Procedural morphology</strong><span>generators, their inputs, the forms they make</span></div></li>
+      <li><em>07</em><div><strong>A world that notices you</strong><span>residents responding to a visitor; the visual language</span></div></li>
+      <li><em>08</em><div><strong>How matter passes between lives</strong><span>transmission, decay, accumulation, renewal</span></div></li>
+      <li><em>09</em><div><strong>Debug layers</strong><span>the instruments and what they changed</span></div></li>
+      <li><em>10</em><div><strong>From residue to architecture</strong><span>formations that read the world's history</span></div></li>
+      <li><em>11</em><div><strong>ahab9</strong><span>the course final</span></div></li>
+    </ol></div>
+    <div class="grp after"><div>After the Final Review</div><ol>
+      <li><em>12</em><div><strong>Long-term problems</strong><span>a finite ecology; destinies of colonies</span></div></li>
+      <li><em>13</em><div><strong>Gathering tissue and recovery</strong><span>conditional, local recurrence</span></div></li>
+      <li><em>14</em><div><strong>ahab12</strong><span>the ecology expressed in the atmosphere</span></div></li>
+    </ol></div>
+    <div class="grp close"><div>Closing</div><ol>
+      <li><em>15</em><div><strong>Reflection</strong><span>limitations and future directions</span></div></li>
+      <li><em>16</em><div><strong>Disclosure</strong><span>AI, assets and further documentation</span></div></li>
+    </ol></div>
+  </div>
+  <div class="foot"><span>Residual Ecology · Gloria Zhu</span><span>02 / 16</span></div>
+</section>
+
+<!-- 3 · Intention and research journey -->
+<section class="page" id="p3">
+  <div class="head"><div class="kicker">03 · Intention and research journey</div><div class="part">The course final</div></div>
+  <div class="b" style="left:56px; top:70px; width:1168px;"><h1>A world with its own life</h1></div>
+  <div class="b" style="left:56px; top:130px; width:548px;">
+    <p class="lede" style="font-size:16.5px;">My original intention was to create a world with its own life — one that could exist and evolve without human intervention, while incorporating a visual identity that felt personal to me.</p>
+  </div>
+  <div class="b" style="left:640px; top:132px; width:584px;">
+    <p>The course introduced foundational procedural techniques, including L-systems, shaders, seed-based generation, and parameter-driven variation. Initially, I primarily understood procedural design through direct relationships between parameters and visual outputs. The ambition for an autonomous living world gradually led me toward constructing its ecology.</p>
+  </div>
+  <div class="b svg" style="left:56px; top:290px; width:1168px;">{{svg:d1-research-journey}}</div>
+  <div class="b" style="left:56px; top:646px; width:1168px;"><figcaption style="margin:0;"><b>Research journey:</b> three transitions and six design turning points, from the course final to the research after the review.</figcaption></div>
+</section>
+
+<!-- 4 · Procedural world generation -->
+<section class="page" id="p4">
+  <div class="head"><div class="kicker">04 · Procedural world generation</div><div class="part">The course final</div></div>
+  <div class="b" style="left:56px; top:70px; width:340px;">
+    <h1>From parameters to a living world</h1>
+    <p style="margin-top:14px;">I began by generating terrain and experimenting with giving it physical thickness. The thickened terrain developed unwanted holes, and I eventually abandoned that approach.</p>
+    <p>Study 03 (week 3) records it: the bed became a density volume, its noise read as sponge, and it was never joined to the rest of the world.</p>
+    <p>What remained is one chain from two seeds and a set of parameters. The Habitat runs the same chain with an authored configuration and adds a live simulation.</p>
+  </div>
+  <div class="b svg" style="left:424px; top:62px; width:800px;">{{svg:d2-generation-pipeline}}</div>
+  <div class="b" style="left:424px; top:466px; width:800px;"><figcaption style="margin:0;"><b>From parameters to a living world:</b> procedural (violet), authored (ring), live simulation (ochre).<span class="src">Diagram · code: lib/field.js, streams.js, worldData.js, sediment.js, scatter.js, habitat.js</span></figcaption></div>
+  <figure class="b" style="left:424px; top:512px; width:394px; height:128px;"><img class="img" src="../figures/p04-volume-cohesive-mass_study03.png" alt="Study 03, cohesive mass"></figure>
+  <figure class="b" style="left:830px; top:512px; width:394px; height:128px;"><img class="img" src="../figures/p04-volume-over-fragmented_study03.png" alt="Study 03, over-fragmented"></figure>
+  <div class="b" style="left:424px; top:646px; width:800px;"><figcaption style="margin:0;"><b>Study 03, "the bed given thickness":</b> a cohesive mass at low porosity; at high porosity, flakes with no parent mass. <span style="color:var(--faint)">Procedural · abandoned</span></figcaption></div>
+</section>
+
+<!-- 5 · Parameters and variation: Explore -->
+<section class="page" id="p5">
+  <div class="head"><div class="kicker">05 · Parameters and variation</div><div class="part">The course final</div></div>
+  <div class="b" style="left:56px; top:70px; width:420px;">
+    <h1>Explore</h1>
+    <p style="margin-top:14px;">This was the stage of Parameter → Appearance. I was interested in how changing individual values produced different appearances, rather than treating the world as an interconnected system. Explore was the first design tool: change a rule, and the whole world answers in about half a second.</p>
+    <ul class="dots">
+      <li><b>World seed:</b> rebuilds the landform, streams and record.</li>
+      <li><b>Colony seed:</b> keeps the ground, moves the colonies.</li>
+      <li><b>Shaping and landform scale:</b> ridged, terraced or broken.</li>
+      <li><b>History:</b> how long sediment runs; with none, colonies barely gather.</li>
+    </ul>
+  </div>
+  <figure class="b" style="left:56px; top:378px; width:420px; height:274px;"><img class="img" src="../figures/p05-explore-interface_2026-10.png" alt="Explore's parameter panel" style="object-position: 100% 0;"></figure>
+  <div class="b" style="left:56px; top:660px; width:420px;"><figcaption style="margin:0;"><b>Explore's own panel</b> · app screenshot, October 2026</figcaption></div>
+  <figure class="b" style="left:504px; top:62px; width:540px; height:478px;"><img class="img" src="../figures/p05-explore-parameter-grid.jpg" alt="Explore parameter grid" style="object-fit: contain; background: var(--bg);"></figure>
+  <div class="b" style="left:504px; top:548px; width:540px;"><figcaption style="margin:0;"><b>One change at a time from the defaults, from the same camera.</b><span class="src">Procedural · captured 2026-12-07 · defaults: world seed 42, Power 1.7, landform scale 1.5, History 40 s</span></figcaption></div>
+  <figure class="b" style="left:1064px; top:62px; width:160px; height:90px;"><img class="img" src="../figures/p05-explore_default.jpg" alt="colony seed 7"></figure>
+  <figure class="b" style="left:1064px; top:160px; width:160px; height:90px;"><img class="img" src="../figures/p05-explore_colony-seed_21.jpg" alt="colony seed 21"></figure>
+  <div class="b" style="left:1064px; top:258px; width:160px;"><figcaption style="margin:0;"><b>Colony seed 7 and 21:</b> the same ground, different colonies. <span style="color:var(--faint)">Procedural</span></figcaption></div>
+</section>
+
+<!-- 6 · Procedural morphology -->
+<section class="page" id="p6">
+  <div class="head"><div class="kicker">06 · Procedural morphology</div><div class="part">The course final</div></div>
+  <div class="b" style="left:56px; top:70px; width:376px;">
+    <h1>Forms grown by rule</h1>
+    <p style="margin-top:12px;">The colonies' forms began as attractive constructions and became forms grown by their own rules. My previous experience with Rhino and Grasshopper informed my exploration of generative morphology. Each body was judged in clay: beauty should come from the rule, not from posing.</p>
+    <table class="gen" style="margin-top:4px;">
+      <tr><th>Generator</th><th>Seeded inputs</th><th>Operation → output</th></tr>
+      <tr><td>Sheet solver</td><td>tissue between veins grows 34–42% more than the veins</td><td>position-based dynamics, 320 steps, self-contact → folds, lobes</td></tr>
+      <tr><td>Surface nets</td><td>3–4 core, 4–6 young bodies; 1–2 openings</td><td>one distance field, meshed at 0.03 m → a porous shell</td></tr>
+      <tr><td>Analytic</td><td>an 8.4–9.6 m course; a ply 1.03× (taut) to 1.38–1.52× its span</td><td>each section's bow solved as an arc → plies around a cup</td></tr>
+    </table>
+    <p class="small" style="margin-top:6px;">Every parameter and its code: <a href="https://github.com/lionheartchu/procedure_world_building/blob/main/docs/guide/procedural-generators.md">docs/guide/procedural-generators.md</a><em class="pending">after merge</em></p>
+  </div>
+  <figure class="b" style="left:56px; top:536px; width:120px; height:63px;"><img class="img" src="assets/p06-g5-seed28-view.jpg" alt="seed 28"></figure>
+  <figure class="b" style="left:184px; top:536px; width:120px; height:63px;"><img class="img" src="assets/p06-g5-seed7-view.jpg" alt="seed 7"></figure>
+  <figure class="b" style="left:312px; top:536px; width:120px; height:63px;"><img class="img" src="assets/p06-g5-seed101-view.jpg" alt="seed 101"></figure>
+  <div class="b" style="left:56px; top:604px; width:376px;"><figcaption style="margin:0;"><b>02 (G5) at seeds 28, 7 and 101:</b> one rule, three bodies. <span style="color:var(--faint)">Procedural · Study 28K</span></figcaption></div>
+  <div class="b" style="left:56px; top:632px; width:376px;"><figcaption style="margin:0;"><b>Rules that grow forms.</b> Studies 102 and 104 are research after the Final Review. <span class="influences" style="font-size:11.5px;">Influences: Nervous System's <i>Floraform</i>; Ernesto Neto and Ruth Asawa.</span></figcaption></div>
+  <div class="b svg" style="left:452px; top:62px; width:772px;">{{svg:d3-morphological-grammar}}</div>
+</section>
+
+<!-- 7 · A world that notices you -->
+<section class="page" id="p7">
+  <div class="head"><div class="kicker">07 · Inhabiting the world</div><div class="part">The course final</div></div>
+  <div class="b" style="left:56px; top:70px; width:700px;">
+    <h1>A world that notices you</h1>
+    <div style="columns:2; column-gap:26px; margin-top:12px;">
+      <p>Moving from a generator to a world one can inhabit was the first turning point. The Habitat is the same world in first person, at walking height. How it perceives and responds to a visitor became one of the two parts of the project that are particularly meaningful to me.</p>
+      <p>The visual language makes such mechanisms perceptible without breaking the world's calm: matter, information and atmosphere each look different; a warm accent appears only where matter changes hands; the palette stays violet, pearl and translucent.</p>
+    </div>
+  </div>
+  <figure class="b" style="left:800px; top:66px; width:424px; height:159px;"><img class="img" src="../figures/p07-m3s-featured-habitat.jpg" alt="M3S"></figure>
+  <div class="b" style="left:800px; top:230px; width:424px;"><figcaption style="margin:0;"><b>M3S, the featured Habitat (11 November).</b> <span style="color:var(--faint)">Live</span></figcaption></div>
+  <div class="b svg" style="left:56px; top:270px; width:880px;">{{svg:f07-noticing}}</div>
+  <div class="b" style="left:960px; top:290px; width:264px;">
+    <figcaption style="margin:0;"><b>A world that notices you.</b><span class="src">Live · Studies 24 and 26</span></figcaption>
+    <div class="influences" style="margin-top:18px;">Influences: Philip Beesley's <i>Hylozoic Ground</i> (noticing a visitor without centring on them); Studio DRIFT's <i>Shylight</i> (staggered folds); Sabrina Ratté's <i>Plane of Incidence</i> (translucent material; one continuous world); <i>Journey</i> and <i>ABZÛ</i> (moving through a place at its own scale).</div>
+  </div>
+</section>
+
+<!-- 8 · How matter passes between lives -->
+<section class="page" id="p8">
+  <div class="head"><div class="kicker">08 · Living systems</div><div class="part">The course final</div></div>
+  <div class="b" style="left:56px; top:70px; width:316px;">
+    <h1>How matter passes between lives</h1>
+    <p style="margin-top:14px;">The other part that is particularly meaningful to me is how matter passes between lives. Every resident lives by the matter it holds, on a tenth-of-a-second step: dormant below 40% of its need, awake at 55%, ended below 12%.</p>
+    <p>The diagram follows where that matter goes. After the Final Review I added three mechanisms (rose): renewal, slow weathering and a gathering tissue.</p>
+  </div>
+  <div class="b" style="left:56px; top:388px; width:316px;">
+    <figcaption style="margin:0;"><b>Above:</b> live, from b03final, ahab12 (Study 85), ahab9 and Study 43.</figcaption>
+    <figcaption style="margin-top:12px;"><b>Below: how matter moves.</b> Nothing is made or lost: the Habitat's world (seed 0, shared by ahab9 to ahab12) holds 9.47 units of matter, conserved in the headless runs of Studies 76 and 92.<span class="src">Diagram · code: lib/lifecycle.js, lib/support.js, research/c06/c2reach.mjs</span></figcaption>
+  </div>
+  <div class="b svg" style="left:394px; top:62px; width:830px;">{{svg:f08-matter-between-lives}}</div>
+  <div class="b svg" style="left:394px; top:282px; width:830px;">{{svg:d4-material-circulation}}</div>
+</section>
+
+<!-- 9 · Debug layers -->
+<section class="page" id="p9">
+  <div class="head"><div class="kicker">09 · Debug layers</div><div class="part">The course final</div></div>
+  <div class="b" style="left:56px; top:70px; width:262px;">
+    <h1>Instruments that changed the design</h1>
+    <p style="margin-top:14px;">I watched the world with instruments as well as my eyes. Each showed something the drawing could not, and changed what I designed next: fix the mechanism before polishing its image.</p>
+  </div>
+  <div class="b" style="left:56px; top:330px; width:262px;"><figcaption style="margin:0;"><b>Each instrument:</b> what it revealed, what was decided.<span class="src">Debug views · Studies 23, 31, 39, 43, 45, 50 · cue overlay on /habitat/m4c?cuedebug at 160 s</span></figcaption></div>
+  <div class="b svg" style="left:334px; top:62px; width:890px;">{{svg:f09-debug-discoveries}}</div>
+</section>
+
+<!-- 10 · From residue to architecture -->
+<section class="page" id="p10">
+  <div class="head"><div class="kicker">10 · From residue to architecture</div><div class="part">The course final</div></div>
+  <div class="b" style="left:56px; top:70px; width:600px;">
+    <h1>Architecture from accumulated history</h1>
+    <p style="margin-top:14px;">The world needed something that accumulates. My first answer was a monumental Core, generated from a synthetic history. After thirteen studies I abandoned it: it read as a sculpture placed on the world, not something the world had made. I decided that architecture should come only from accumulated history.</p>
+    <ul class="dots">
+      <li><b>The record:</b> wherever residue lies, the Habitat records matter multiplied by the time it has lain.</li>
+      <li><b>What grows:</b> that maturity decides what grows on each 1.5-metre tile: a mineral skin, rising glass, collective bodies.</li>
+      <li><b>Change:</b> the formations recede when residents take the deposit back, and regrow when it returns.</li>
+      <li><b>What they are:</b> a reading of the record. They hold no matter of their own.</li>
+    </ul>
+  </div>
+  <figure class="b" style="left:700px; top:70px; width:524px; height:265px;"><img class="img" src="../figures/p10-core-archived_study36.jpg" alt="Study 36's Core, archived"></figure>
+  <div class="b" style="left:700px; top:340px; width:524px;"><figcaption style="margin:0;"><b>Study 36's Core, archived.</b> <span style="color:var(--faint)">Procedural (a synthetic history) · test placement</span></figcaption></div>
+  <figure class="b" style="left:56px; top:440px; width:225px; height:127px;"><img class="img" src="../figures/p10-record-to-formation-1.jpg" alt=""></figure>
+  <figure class="b" style="left:292px; top:440px; width:225px; height:127px;"><img class="img" src="../figures/p10-record-to-formation-2.jpg" alt=""></figure>
+  <figure class="b" style="left:528px; top:440px; width:225px; height:127px;"><img class="img" src="../figures/p10-record-to-formation-3.jpg" alt=""></figure>
+  <figure class="b" style="left:764px; top:440px; width:225px; height:127px;"><img class="img" src="../figures/p10-record-to-formation-4.jpg" alt=""></figure>
+  <figure class="b" style="left:1000px; top:440px; width:224px; height:127px;"><img class="img" src="../figures/p10-record-to-formation-5.jpg" alt=""></figure>
+  <div class="b" style="left:56px; top:574px; width:1168px; display:grid; grid-template-columns: repeat(5, 1fr); column-gap: 11px; font: 600 12px/1.3 'Figtree'; color: var(--ink);">
+    <div>None</div><div>The record as maturity <span style="font-weight:400; color:var(--faint);">· debug view</span></div><div>Skin</div><div>Glass</div><div>Crystals</div>
+  </div>
+  <div class="b" style="left:56px; top:604px; width:1168px;"><figcaption style="margin:0;"><b>From record to formation.</b> <span style="color:var(--faint)">Live · ahab9 at 40:30 · frame 2 is a debug view (skin blue, rising violet, collective orange)</span></figcaption></div>
+</section>
+
+<!-- 11 · ahab9: Course Final -->
+<section class="page" id="p11">
+  <div class="head"><div class="kicker">11 · ahab9</div><div class="part">The course final</div></div>
+  <figure class="b" style="left:56px; top:66px; width:716px; height:403px;"><img class="img" src="../figures/p11-ahab9_colony1-low-angle.jpg" alt="Under colony 1's formation"></figure>
+  <figure class="b" style="left:56px; top:481px; width:352px; height:198px;"><img class="img" src="../figures/p11-ahab9_resident-veil-colony9.jpg" alt="A resident veil"></figure>
+  <figure class="b" style="left:420px; top:481px; width:352px; height:198px;"><img class="img" src="../figures/p11-ahab9_walk-into-colony1.jpg" alt="Walking into colony 1"></figure>
+  <div class="b" style="left:800px; top:70px; width:424px;">
+    <h1>Course Final</h1>
+    <p style="margin-top:14px;">ahab9 is the version I presented at the Final Review on 2 December 2026, and the subject of the 3:30 video. It is the Accreted Habitat in its final glass: one substance whose colour runs from pearly rose at the foot, through lavender, to ice above. It integrates:</p>
+    <ul class="dots" style="margin-bottom:9px;">
+      <li>the generated world;</li>
+      <li>colonies of three generated forms;</li>
+      <li>the residents' material cycle, with mutual support through the ground;</li>
+      <li>the need cue, and noticing a visitor;</li>
+      <li>accreted formations that read the record.</li>
+    </ul>
+    <p>Mechanisms added after the review are not part of it. In long headless runs its ecology proved finite: every resident eventually ended. That finding shaped the research after the review.</p>
+    <ul class="links" style="margin-top:12px;">
+      <li><span>From arrival</span><a href="https://residual-ecology.web.app/habitat">residual-ecology.web.app/habitat</a></li>
+      <li><span>Forty minutes in</span><a href="https://residual-ecology.web.app/habitat/ahab9?at=2400">residual-ecology.web.app/habitat/ahab9?at=2400</a></li>
+      <li><span>The video</span><a href="https://youtu.be/6wGCXQ0HwRg">youtu.be/6wGCXQ0HwRg</a></li>
+    </ul>
+  </div>
+  <div class="b" style="left:800px; top:640px; width:424px;"><figcaption style="margin:0;"><b>Under colony 1's formation; a resident veil; walking into colony 1.</b> <span style="color:var(--faint)">Live · ahab9, around 40:30</span></figcaption></div>
+</section>
+
+<!-- 12 · Long-term problems -->
+<section class="page" id="p12">
+  <div class="head"><div class="kicker">12 · Long-term ecological problems</div><div class="part after">After the Final Review</div></div>
+  <div class="b" style="left:56px; top:70px; width:360px;">
+    <h1>A finite ecology</h1>
+    <p style="margin-top:14px;">After the review, headless runs followed ahab9 for eight hours: the colonies die out by about four hours (last birth 2:32, last ending 3:59). The causes were specific:</p>
+    <ul class="dots" style="margin-bottom:9px;">
+      <li>newborns formed from 0.05 of matter against a need of at least 0.36;</li>
+      <li>the remains of ended residents held 15% of their matter.</li>
+    </ul>
+    <p>Renewal (ahab11) and slow weathering of the remains (ahab12) kept the world alive through runs of 24 to 48 hours. Something new appeared, the fifth turning point: colonies with different destinies, some persisting, some abandoned, some recolonised. But the world as a whole settled into one equilibrium of 18–20 residents, mostly dormant, with no seasons.</p>
+  </div>
+  <figure class="b" style="left:444px; top:62px; width:252px; height:142px;"><img class="img" src="../figures/p12-destiny-persistent-colony1-8h.jpg" alt="persistent"></figure>
+  <figure class="b" style="left:708px; top:62px; width:252px; height:142px;"><img class="img" src="../figures/p12-destiny-recolonised-colony8-8h.jpg" alt="recolonised"></figure>
+  <figure class="b" style="left:972px; top:62px; width:252px; height:142px;"><img class="img" src="../figures/p12-destiny-abandoned-colony11-8h.jpg" alt="abandoned"></figure>
+  <div class="b" style="left:444px; top:210px; width:780px; display:grid; grid-template-columns: repeat(3, 1fr); column-gap: 12px; font: 600 13px/1.3 'Figtree'; color: var(--ink);"><div>Persistent · colony 1</div><div>Recolonised · colony 8</div><div>Abandoned · colony 11</div></div>
+  <div class="b" style="left:444px; top:232px; width:780px;"><figcaption style="margin:0;"><b>Three destinies at eight hours.</b> <span style="color:var(--faint)">Live at stepped times · ahab11 · Study 77</span></figcaption></div>
+  <figure class="b" style="left:444px; top:268px; width:780px; height:370px;"><img class="img" src="assets/p12-residents-alive-weathering_booklet.png" alt="Residents alive under the weathering rules" style="object-fit: contain; background:#fff;"></figure>
+  <div class="b" style="left:444px; top:644px; width:780px;"><figcaption style="margin:0;"><b>Residents alive over 24 hours under each rule:</b> with the remains weathering, the population holds; with the remnant kept (W0, ahab11), it declines. <span style="color:var(--faint)">Headless · Study 78, mean and range over three seeds</span></figcaption></div>
+</section>
+
+<!-- 13 · Gathering tissue and recovery -->
+<section class="page" id="p13">
+  <div class="head"><div class="kicker">13 · Gathering tissue and recovery</div><div class="part after">After the Final Review</div></div>
+  <div class="b" style="left:56px; top:70px; width:356px;">
+    <h1>Recovery, local and conditional</h1>
+    <p style="margin-top:14px;">Storing matter alone did not help (Study 95): most residue lay beyond any resident's reach. The gathering tissue reaches: it collects that residue into its own store, part of the material ledger, and lays it where a newborn can form. Its veins and body represent those quantities, not transport.</p>
+    <p>Two rules let an empty colony begin again (Study 106): after 30 minutes empty, its tissue reclaims the colony's own ground and seeds from a store of 0.3; a lone founder gets a companion 1.5–2.1 m away, so the two reuse each other's spending.</p>
+    <p>Over 48 hours (Study 107) colony 9 recovers twice, locally and conditionally: some colonies never reach 0.3, and each recovery ends when its matter is spent.</p>
+  </div>
+  <figure class="b" style="left:56px; top:528px; width:356px; height:58px;"><img class="img" src="../figures/p13-failed-authored-shapes_study100.jpg" alt="Study 100, procedural shape experiments" style="object-position: 50% 100%;"></figure>
+  <div class="b" style="left:56px; top:592px; width:356px;"><figcaption style="margin:0;"><b>Before the tissue:</b> procedural shape experiments that lacked ecological grounding. <span style="color:var(--faint)">Staged · clay · Study 100</span></figcaption></div>
+  <div class="b" style="left:56px; top:634px; width:356px;"><figcaption style="margin:0;"><b>Right:</b> colony 9 recovers twice (headless, Study 107, seed 0, 48 h); <b>below,</b> network to body to withdrawal (Study 102 staged; 104 and 107 live). <span class="influences" style="font-size:11.5px;">Influences: mycelium and <i>Physarum</i>.</span></figcaption></div>
+  <div class="b svg" style="left:440px; top:62px; width:760px;">{{svg:d5-recovery-recurrence}}</div>
+  <div class="b svg" style="left:440px; top:505px; width:760px;">{{svg:f13-tissue-development}}</div>
+</section>
+
+<!-- 14 · ahab12 -->
+<section class="page" id="p14">
+  <div class="head"><div class="kicker">14 · ahab12</div><div class="part after">After the Final Review</div></div>
+  <div class="b" style="left:56px; top:70px; width:244px;">
+    <h1>Ecology in the air and light</h1>
+    <p style="margin-top:14px;">My intention was to make the world's ecological condition perceptible through its atmosphere, without breaking the Habitat's identity. In ahab12, an observer reads the simulation every minute and derives that condition; four restrained identities and an optical Flourishing carry it into the air and light.</p>
+    <p>AI-generated reference images helped me explore their colour; the identities themselves are authored shader parameters. Over the recorded 48 hours, the world never reached decline or quiet.</p>
+    <ul class="links" style="margin-top:12px;"><li><span>Visit ahab12</span><a href="https://residual-ecology.web.app/habitat/ahab12?eco=1">residual-ecology.web.app/<br>habitat/ahab12?eco=1</a><em class="pending">after deploy</em></li></ul>
+  </div>
+  <div class="b svg" style="left:324px; top:62px; width:900px;">{{svg:f14-atmospheric-architecture}}</div>
+  <div class="b" style="left:324px; top:526px; width:900px;"><figcaption style="margin:0;"><b>Ecology in the air and light:</b> staged identities (Study 107D) and replayed Flourishing (Study 107J), with how each reaches the screen.</figcaption></div>
+</section>
+
+<!-- 15 · Reflection -->
+<section class="page" id="p15">
+  <div class="head"><div class="kicker">15 · Reflection</div><div class="part">Closing</div></div>
+  <div class="b" style="left:56px; top:96px; width:712px;">
+    <div class="quote">Creating a beautiful image is relatively easy today. <em>What I found more challenging was making that beauty emerge from a functioning world.</em></div>
+    <p class="lede" style="margin-top:36px; font-size:16px;">My understanding of procedural design changed considerably throughout this project. Initially, I approached it as a way to generate visual variations through parameters. As the world developed, I became more interested in how its underlying systems could operate together and sustain a life of their own.</p>
+    <p class="lede" style="margin-top:8px; font-size:16px;">Two aspects remain particularly meaningful to me:</p>
+    <ul class="dots" style="margin-bottom:10px;">
+      <li style="font-size:16px;">How the world perceives and responds to human presence through the movement of tendrils, folding membranes, and other subtle responses.</li>
+      <li style="font-size:16px;">How matter passes between lives through transmission, decay, accumulation, and renewal.</li>
+    </ul>
+    <p class="lede" style="font-size:16px; margin-top:6px;">The ecology is still imperfect, but developing these relationships has become more important to me than achieving a visually finished world.</p>
+  </div>
+  <div class="rule" style="left:806px; top:92px; width:1px; height:560px;"></div>
+  <div class="b" style="left:836px; top:92px; width:388px;">
+    <h2 style="margin-top:0;">Limitations</h2>
+    <ul class="dots">
+      <li>Neither world sustains itself indefinitely. In headless runs ahab9's ecology ran down within hours; ahab12 recovers locally and conditionally (one seed, 48 hours) while usable matter declines, and never reached decline or quiet.</li>
+      <li>After arrival, the exact course varies with frame timing.</li>
+      <li>Formations and the tissue's veins are drawn representations: the formations hold no matter, and the tissue's store, though part of the ledger, does not flow through its veins.</li>
+    </ul>
+    <h2 style="margin-top:22px;">Future directions</h2>
+    <ul class="dots">
+      <li>Chromatic atmospheric media: colour travelling through the air as its own medium.</li>
+      <li>Long-term spatial evolution.</li>
+      <li>A visitor reading a place's past in ordinary exploration.</li>
+    </ul>
+  </div>
+  <div class="foot"><span>Residual Ecology · Gloria Zhu</span><span>15 / 16</span></div>
+</section>
+
+<!-- 16 · Disclosure -->
+<section class="page" id="p16">
+  <div class="head"><div class="kicker">16 · AI and asset disclosure</div><div class="part">Closing</div></div>
+  <div class="b" style="left:56px; top:70px; width:540px;">
+    <h1>What is what</h1>
+    <ul class="dots" style="margin-top:14px;">
+      <li><b>Procedural:</b> the world and its forms, generated from seeds and parameters.</li>
+      <li><b>Simulation-driven:</b> the ecology and its recorded behaviour (live, headless or replayed).</li>
+      <li><b>Authored:</b> seeds, colony sites, constants, palettes and visual mappings.</li>
+      <li><b>AI-assisted:</b> much of the code and documentation, developed with AI tools under my direction.</li>
+      <li><b>AI-generated images:</b> reference images, concept boards and the Atlas portal illustrations, used for exploration and illustration; never procedural output or simulation evidence.</li>
+      <li><b>Third-party:</b> open-source libraries (MIT, ISC, Apache-2.0; notices on the site); Google Fonts (OFL); 'Meanwhile' by Scott Buckley (CC BY 4.0) in the video.</li>
+    </ul>
+    <p style="margin-top:8px;">The world uses no external models, textures or sounds; the video's credited soundtrack is the one external sound. Others' artworks appear only as citations with links, here, in the repository and in the Atlas.</p>
+  </div>
+  <div class="b" style="left:640px; top:70px; width:584px;">
+    <h2 style="margin-top:6px;">AI tools</h2>
+    <p>I set the project's intentions, aesthetic direction, priorities and evaluation criteria, and made the final decisions. AI tools were substantial collaborators in implementation and exploration:</p>
+    <ul class="dots">
+      <li><b>ChatGPT (OpenAI):</b> concept development, research discussion, design critique, visual exploration, evaluation of experiments, iteration planning, presentation preparation, documentation assistance.</li>
+      <li><b>Claude Code (Anthropic):</b> implementation, code generation and modification, debugging, technical experimentation, simulation testing, analysis, evidence capture, documentation.</li>
+      <li><b>Gemini (Google):</b> later visual refinement: creative synthesis, atmospheric colour exploration, visual reference images.</li>
+    </ul>
+    <h2 style="margin-top:18px;">Further documentation · GitHub</h2>
+    <ul class="links">
+      <li><span>Asset and reference register</span><a href="https://github.com/lionheartchu/procedure_world_building/blob/main/docs/guide/asset-and-reference-register.md">…/docs/guide/asset-and-reference-register.md</a><em class="pending">after merge</em></li>
+      <li><span>Study archive · Architecture · Decisions</span><a href="https://github.com/lionheartchu/procedure_world_building/blob/main/docs/studies.md">…/docs/studies.md</a> · <a href="https://github.com/lionheartchu/procedure_world_building/blob/main/docs/architecture.md">…/docs/architecture.md</a> · <a href="https://github.com/lionheartchu/procedure_world_building/blob/main/docs/Working_Checklist_2026-11-23.md">…/docs/Working_Checklist_2026-11-23.md</a></li>
+      <li><span>Reproducibility</span><a href="https://github.com/lionheartchu/procedure_world_building/tree/main/research">…/research</a><em class="pending">after merge</em></li>
+      <li><span>Third-party notices</span><a href="https://residual-ecology.web.app/third-party-notices.txt">residual-ecology.web.app/third-party-notices.txt</a><em class="pending">after deploy</em></li>
+    </ul>
+  </div>
+  <div class="foot"><span>Residual Ecology · Gloria Zhu</span><span>16 / 16</span></div>
+</section>
+
+<script>
+// Layout check (read by the build): any block running past the page's bottom margin, or any image that failed.
+window.addEventListener('load', () => document.fonts.ready.then(() => {
+  const issues = []
+  document.querySelectorAll('.page').forEach((pg) => {
+    const top = pg.getBoundingClientRect().top
+    pg.querySelectorAll('.b, .head').forEach((el) => {
+      const r = el.getBoundingClientRect()
+      if (pg.id !== 'p1' && r.bottom - top > 684 && !el.matches('img.b')) issues.push(`${pg.id}: block ends at ${Math.round(r.bottom - top)}px: ${el.textContent.trim().slice(0, 50)}`)
+    })
+    pg.querySelectorAll('img').forEach((im) => { if (!im.naturalWidth) issues.push(`${pg.id}: image failed ${im.getAttribute('src')}`) })
+  })
+  document.body.setAttribute('data-layout-issues', JSON.stringify(issues))
+  const sizes = {}
+  document.querySelectorAll('.svg svg').forEach((svg) => {
+    const pg = svg.closest('.page').id, vb = svg.viewBox.baseVal, k = svg.getBoundingClientRect().width / vb.width
+    svg.querySelectorAll('text').forEach((t) => {
+      const pt = +(parseFloat(getComputedStyle(t).fontSize) * k * 0.75).toFixed(1)
+      const r = (sizes[pg] ??= { min: 99, under8: 0, n: 0, small: {} })
+      r.n++; r.min = Math.min(r.min, pt)
+      if (pt < 8) { r.under8++; r.small[pt] = (r.small[pt] ?? 0) + 1 }
+    })
+  })
+  document.body.setAttribute('data-label-sizes', JSON.stringify(sizes))
+}))
+</script>
+</body>
+</html>

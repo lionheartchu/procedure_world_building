@@ -6,6 +6,7 @@ import { AIR_GLSL } from '../lib/air'
 import { SOURCE_GRAINS, WISP_CUE, WISPS, WISPS_GLSL } from '../lib/wisps'
 import { colonyAirUniforms, setColonyAir } from '../lib/airColony'
 import { mulberry32 } from '../lib/noise'
+import { WORLD_ZONE } from '../lib/worldZone'
 
 /*
  * Wisps — rework, phase 2.5: residue carried by moving air (lib/wisps.js).
@@ -149,6 +150,12 @@ const MEDIUM = { split: [3.5, 6.5], mist: 0.15, own: '0.8' }
  * mist only; `chroma`: how much its own colour is drawn out in the composite (1.5 made broad washes).
  */
 const FINE = { split: [1.8, 3.2], mist: 0.06, chroma: '1.15' }
+// (107L, docs/107L) Flourishing's air morphology, opt-in for review (window.__flourishReview.airShape = 1 restrained,
+// 2 expressive; unset or 0: as drawn). Each level at the record's real Flourishing (0.55) and above; scaled down below
+// it, nothing at zero, so the ordinary world is unchanged. [length − 1, diffusion, thinning, shared colour], lift (m).
+const AIR_SHAPE = { value: new THREE.Vector4() }
+const AIR_LIFT = { value: 0 }
+const AIR_SHAPE_LEVELS = [null, { s: [1, 0.5, 0.25, 0.6], lift: 0 }, { s: [3, 1, 0.45, 1], lift: 1.2 }]
 
 /**
  * E01 iteration 3 (`cueGrains`): the cue's own air. Each of the real puffs passed to the wisps (the strongest in sight)
@@ -1196,6 +1203,10 @@ const VERTEX = /* glsl */ `
     #endif
     alpha *= 0.55 + 0.45 * fract(tone * 13.1);
 
+    #ifdef FINE
+    // (107L) A few of the ordinary air's passages drawn higher (the same air, lifted in the drawing only).
+    if (uAirLift > 0.0 && uMist < 0.5 && !fromCue && fract(tone * 5.7) < 0.12) p.y += (0.6 + 0.8 * fract(tone * 3.1)) * uAirLift;
+    #endif
     vec4 c0 = projectionMatrix * viewMatrix * vec4(p, 1.0);
     float dist = c0.w;
     alpha *= exp(-${FOG} * ${FOG} * dist * dist);
@@ -1312,13 +1323,22 @@ const VERTEX = /* glsl */ `
     vec3 coolF = mix(vec3(0.76, 0.84, 0.99), vec3(0.84, 0.8, 0.99), 0.5 + 0.5 * sin(6.2832 * (0.37 * threadF + 0.5 * age)));
     coolF = mix(coolF, vec3(0.93, 0.93, 0.98), 0.3 * fract(tone * 3.3));
     float sparseF = smoothstep(0.55, 0.9, stain(p, uTime)) * smoothstep(0.2, 0.6, age);
-    vColor = mix(coolF, iridescentFine(bandF), 0.55 * sparseF);
+    // (107J) Under Flourishing (uFlourAir) its own iridescent passages a little fuller and a little more frequent where
+    // its stain rises: the same strands, more of their colour; never more air. Zero: as drawn.
+    float flourA = pow(uFlourAir, 0.75);
+    float sparseFF = clamp(sparseF + flourA * 0.5 * smoothstep(0.35, 0.8, stain(p, uTime)) * smoothstep(0.2, 0.6, age), 0.0, 1.0);
+    vColor = mix(coolF, iridescentFine(bandF), 0.55 * sparseFF);
+    vColor = mix(vec3(dot(vColor, vec3(0.2126, 0.7152, 0.0722))), vColor, 1.0 + 0.35 * flourA);
+    // (107L) Neighbouring wisps sharing one slowly changing colour field (the air's own stain, drifting over the world).
+    if (uAirShape.w > 0.0) vColor = mix(vColor, iridescentFine(0.5 * stain(p, uTime) + 0.03 * (p.x * 0.8 + p.z * 0.6) - 0.01 * uTime), 0.6 * uAirShape.w);
     #elif defined(MEDIUM)
     // E01: cloud iridescence, inherent to the medium: quiet almost everywhere (silver-blue, lavender, pearl); where
     // the air's own stain rises, soft passages through rose, pearl, mint and pale cyan; a little more colour and a
     // turn of hue toward the sun, as iridescence has.
     float sunward = max(0.0, dot(-view, normalize(vec3(-0.6, 0.42, -0.55))));
     vColor = mix(vec3(0.78, 0.83, 0.99), iridescent(hue + 0.1 * sunward), clamp(0.35 + 0.5 * stain(p, uTime) + 0.15 * sunward, 0.0, 1.0));
+    // (107J) Under Flourishing its colour a little fuller.
+    vColor = mix(vec3(dot(vColor, vec3(0.2126, 0.7152, 0.0722))), vColor, 1.0 + 0.35 * pow(uFlourAir, 0.75));
     #else
     vColor = mix(SILVER, palette(hue), 0.75 * stain(p, uTime));
     #endif
@@ -1484,6 +1504,16 @@ const VERTEX = /* glsl */ `
       vAlphaScale = mix(1.7, 0.75, soft) * fw / fwd;
     }
     #endif
+    #ifdef FINE
+    // (107L) Ordinary air drawn out along its own motion and wider (its light spread over its area, so the longer the
+    // fainter: diluted, not brighter), and thinned for spaciousness. Mist and the cue's own air are left as they are.
+    if (uMist < 0.5 && !fromCue && uAirShape.x + uAirShape.y + uAirShape.z > 0.0) {
+      if (fract(tone * 13.37) < uAirShape.z) alpha = 0.0;
+      halfLen *= 1.0 + uAirShape.x * shown;
+      width *= 1.0 + 1.2 * uAirShape.y;
+      vAlphaScale = (1.0 - 0.25 * uAirShape.y) / mix(1.0, halfLen / width, 0.7);
+    }
+    #endif
     vec2 n = vec2(-d.y, d.x);
     vec2 offset = (d * position.x * halfLen + n * position.y * width) * uProj;
     offset.x /= uAspect;
@@ -1503,6 +1533,7 @@ const VERTEX = /* glsl */ `
 
 const FRAGMENT = /* glsl */ `
   uniform float uMist;
+  uniform vec4 uAirShape;
   varying vec2 vQ;
   varying vec3 vColor;
   varying float vAlpha;
@@ -1518,7 +1549,8 @@ const FRAGMENT = /* glsl */ `
     float edge = 1.0 - uMist * 0.22 * (0.5 + 0.5 * sin(3.0 * th + vSeed * 40.0)) * (0.6 + 0.4 * sin(5.0 * th + vSeed * 17.0));
     float d = r / edge;
     if (d > 1.0) discard;
-    float shape = exp(-d * d * mix(3.0, 2.2, uMist)) * (1.0 - d * d);
+    // (107L: under the diffusion asked for in review, a gentler falloff to its edges.)
+    float shape = exp(-d * d * mix(mix(3.0, 1.4, clamp(uAirShape.y, 0.0, 1.0)), 2.2, uMist)) * (1.0 - d * d);
     #ifdef CUE
     // The cue's part of this light, kept in alpha for the composite.
     gl_FragColor = vec4(vColor * vAlpha * shape, vCue * vAlpha * shape);
@@ -1562,6 +1594,9 @@ function airUniforms() {
   return {
     uTime: { value: 0 },
     uDrift: { value: 0.5 },
+    uFlourAir: { value: 0 },
+    uAirShape: AIR_SHAPE,
+    uAirLift: AIR_LIFT,
     uCurl: { value: 0.5 },
     uFloor: { value: null },
     uFloorMin: { value: 0 },
@@ -1574,6 +1609,17 @@ function airUniforms() {
 
 function setAir(u, { t, drift, curl, floor, floorTexture, colonyData, colony }) {
   u.uTime.value = t
+  // (107J) Flourishing's strength in the air's colour. Disabled by default (in review it did not visibly improve the
+  // experience); on for review with window.__flourishReview.wind = true.
+  if (u.uFlourAir) u.uFlourAir.value = window.__flourishReview?.wind === true ? WORLD_ZONE.uWZe.value.x : 0
+  // (107L) The air's morphology under Flourishing, if a level is asked for in review.
+  const shapeLv = AIR_SHAPE_LEVELS[window.__flourishReview?.airShape ?? 0]
+  const sk = shapeLv ? Math.min(1, (WORLD_ZONE.uWZe.value.x / 0.55) ** 0.75) : 0
+  if (shapeLv) AIR_SHAPE.value.set(...shapeLv.s.map((v) => v * sk))
+  else AIR_SHAPE.value.set(0, 0, 0, 0)
+  AIR_LIFT.value = shapeLv ? shapeLv.lift * sk : 0
+  if (u.uAirShape && u.uAirShape !== AIR_SHAPE) u.uAirShape.value.copy(AIR_SHAPE.value)
+  if (u.uAirLift && u.uAirLift !== AIR_LIFT) u.uAirLift.value = AIR_LIFT.value
   u.uDrift.value = drift
   u.uCurl.value = curl
   u.uFloor.value = floorTexture

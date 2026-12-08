@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
+import { WZ_GLSL, attachWorldZone } from '../lib/worldZone'
+import { HISTORY_GLSL, attachHistory } from '../lib/historyField'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { buildHeightGrid } from '../lib/field'
@@ -76,7 +78,7 @@ const hexUniform = (hex) => ({ value: new THREE.Color(hex) })
  * material.
  */
 function createTerrainMaterial({ far = false } = {}) {
-  return new THREE.ShaderMaterial({
+  return attachHistory(new THREE.ShaderMaterial({
     // The Habitat's far ground (`farGround` on Terrain): this same reading of
     // the ground past the slab, where there is no sediment, no streams and no
     // gathered light, on smooth normals (its grid is coarse), thinning into
@@ -307,6 +309,7 @@ function createTerrainMaterial({ far = false } = {}) {
       varying float vActivity;
       varying vec3 vWorldPos;
       varying vec3 vSmoothNormal;
+      ${HISTORY_GLSL}
 
       #include <common>
       #include <fog_pars_fragment>
@@ -462,7 +465,20 @@ function createTerrainMaterial({ far = false } = {}) {
           // pale mix washed every shore, where the record lies widely.)
           if (uRecordGain > 0.0) recordMix = clamp(recordMix * (1.0 + uRecordGain), 0.0, 0.85);
           vec3 residue = mix(dormant, uSedimentTint * 0.85, recordMix);
-          lit = residue * (ambient + uLightColor * wrap * 0.7);
+          // (docs/90) The ground's colour distributed by its own fields: height over the water, slope, sediment, flow.
+          if (uWZ.x > 0.0) residue = wzGround(residue, vWorldPos.xz, vHeight - uWaterLevel, 1.0 - clamp(ns.y, 0.0, 1.0), sed);
+          // (docs/91: twilight, its low light held to the ground that faces it, the rest left to the sky's cool light.)
+          float wrapL = uWZq.w > 0.0 ? mix(wrap, 1.6 * wrap * wrap * wrap, uWZq.w) : wrap;
+          lit = residue * (ambient + uLightColor * wrapL * 0.7);
+          // (docs/90: in a dark world, a faint rim of light on the ground's relief, in its crests' colour: form recovered
+          // without raising the exposure.)
+          if (uWZq.y > 0.0) lit += uWZt[3] * rim * 0.25 * uWZq.y;
+          // (docs/91, staged) Fine dust settled under the global decline: sparse dark specks, more where matter has
+          // accumulated; none on steep faces or under the water.
+          if (uWZd.w > 0.0) {
+            float dustG = wzDust(vWorldPos.xz, sed) * uWZd.w * smoothstep(-0.01, 0.04, vHeight - uWaterLevel) * (1.0 - smoothstep(0.35, 0.7, 1.0 - clamp(ns.y, 0.0, 1.0)));
+            lit = mix(lit, lit * vec3(0.5, 0.42, 0.5), 0.75 * dustG);
+          }
 
           // The glow belongs to the deposit rather than being laid over it:
           // it takes the surface's own shading (smooth normal, so it follows
@@ -622,7 +638,16 @@ function createTerrainMaterial({ far = false } = {}) {
           lit *= 1.0 - shade;
           lit = mix(lit, lit * vec3(0.97, 0.95, 1.06), clamp(damp + bed, 0.0, 1.0));
           float graze = pow(1.0 - clamp(dot(ns, viewDir), 0.0, 1.0), 4.0) * smoothstep(0.95, 0.995, ns.y);
-          emit += uWetSky * graze * sheen * uWet.z;
+          // (107I: under Flourishing, uWZe.x, its existing sheen fuller.)
+          emit += uWetSky * graze * sheen * uWet.z * (1.0 + 0.9 * pow(uWZe.x, 0.75));
+          // (107E) Flourishing's resonance in the wet ground (uWZe.x, the ecological atmosphere only): its sheen takes a
+          // pearl's colours in soft drifting patches, and the damp ground holds a little of them.
+          if (uWZe.x > 0.0) {
+            float pfG = valueNoise(vWorldPos.xz * 0.18 + vec2(uTime * 0.012, -uTime * 0.009));
+            float rG = pow(uWZe.x, 0.75) * uWZp.z * smoothstep(0.3, 0.7, pfG);
+            vec3 pg = wzPearl(pfG * 1.7 + 0.004 * uTime, uWZp.w);
+            emit += pg * dot(uWetSky, vec3(0.299, 0.587, 0.114)) * (graze * sheen * uWet.z * 1.2 + damp * 0.03) * rG;
+          }
           // Ground the water never reaches is dry: a shade warmer, toward pearl.
           float dry = (1.0 - damp) * smoothstep(uWet.x, uWet.x * 4.0, aboveW);
           lit = mix(lit, lit * uDryTint, dry);
@@ -671,6 +696,15 @@ function createTerrainMaterial({ far = false } = {}) {
         }
 
         vec3 col = lit + emit;
+        if (uHistStage.z > 0.0) {
+          // (docs/88, staged) The ground of a long-silent place fades as a ruin does (its chroma mostly gone, a little
+          // paler, its gathered light gone); a renewed place's old ground half so.
+          vec2 heT = historyEnds(historyAt(vWorldPos.xz));
+          float fadeG = clamp((heT.x + 0.5 * heT.y) * uHistStage.z, 0.0, 1.0);
+          col = historyRuin(lit + emit * (1.0 - 0.8 * fadeG), 0.9 * fadeG);
+          // (A frosted crust's slow variation, paler and less pale in soft patches: no grain, no direction.)
+          col *= mix(1.0, mix(0.94, 1.12, historyLayer(vWorldPos.xz * 0.9 + 4.0)), fadeG);
+        }
 
         // Scatter: the ground's shadow response. Its darks were already a
         // saturated indigo, but lifted: nothing on the ground went below
@@ -681,7 +715,9 @@ function createTerrainMaterial({ far = false } = {}) {
         // onto a blue at equal luminance made them a saturated royal blue.)
         if (uGrade > 0.0) {
           float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
-          float toe = mix(0.55, 1.0, smoothstep(0.0, 0.07, l));
+          // (107D) Under Quiet (uWZe.z, the ecological atmosphere only) the toe eases: in a world already dark it took the
+          // hollows to black; their detail is kept instead, the rest of the ground as it is.
+          float toe = mix(mix(0.55, 0.85, uWZe.z), 1.0, smoothstep(0.0, 0.07, l));
           float shade = 1.0 - smoothstep(0.02, 0.1, l);
           vec3 cool = uShadowHue * (l / max(dot(uShadowHue, vec3(0.2126, 0.7152, 0.0722)), 1e-4));
           col = mix(col, cool, shade * 0.3 * uGrade);
@@ -699,7 +735,7 @@ function createTerrainMaterial({ far = false } = {}) {
         #include <fog_fragment>
       }
     `,
-  })
+  }))
 }
 
 /**
@@ -733,7 +769,7 @@ function createWaterMaterial({ far = false, cue = null, exact = false, clear = f
   // with a fine ripple near the eye (uClear).
   if (exact) defines.EXACT = ''
   if (clear) defines.CLEAR = ''
-  return new THREE.ShaderMaterial({
+  return attachWorldZone(new THREE.ShaderMaterial({
     defines,
     fog: true,
     transparent: true,
@@ -809,6 +845,7 @@ function createWaterMaterial({ far = false, cue = null, exact = false, clear = f
       }
     `,
     fragmentShader: /* glsl */ `
+      ${WZ_GLSL}
       uniform sampler2D uSim;
       uniform float uFieldSize;
       uniform float uElevation;
@@ -917,7 +954,9 @@ function createWaterMaterial({ far = false, cue = null, exact = false, clear = f
         float e = 0.6;
         float s0 = swell(p);
         vec2 grad = vec2(swell(p + vec2(e, 0.0)) - s0, swell(p + vec2(0.0, e)) - s0) / e;
-        vec3 nrm = normalize(vec3(-grad.x * uSwell, 1.0, -grad.y * uSwell));
+        // (107I) Under Flourishing (uWZe.x, the ecological atmosphere only) its own slow swell a little livelier.
+        float swellF = uSwell * (1.0 + 0.6 * pow(uWZe.x, 0.75));
+        vec3 nrm = normalize(vec3(-grad.x * swellF, 1.0, -grad.y * swellF));
         #ifdef CLEAR
         {
           // A fine ripple near the eye only: at the visitor's feet the
@@ -945,6 +984,8 @@ function createWaterMaterial({ far = false, cue = null, exact = false, clear = f
         sky *= uReflect;
 
         vec3 body = mix(uShallow, uDeepWater, deep);
+        // (docs/90: the water's colour by its depth and flow.)
+        if (uWZo.w > 0.0) body = wzWater(body, p, deep);
         // Underwater visibility: a clearer, more violet body (below, a
         // thinner veil). What makes it read as a surface — the sky it
         // reflects, its glint — stays as it is.
@@ -961,6 +1002,26 @@ function createWaterMaterial({ far = false, cue = null, exact = false, clear = f
         // surface too, so the light below and the sheen above move together.
         float light = reflectedLight(p, uTime) * uLight;
         col += uGlint * light * 0.12;
+        // (107D) Flourishing (uWZe.x, the ecological atmosphere only): its own light more expressive, on the same surface:
+        // a sharper, brighter glint, the light below a little fuller, and at grazing angles a pearl in the sky it
+        // reflects (rose-pearl to silver, drifting slowly).
+        if (uWZe.x > 0.0) {
+          float kW = pow(uWZe.x, 0.75);
+          vec3 pearlW = mix(vec3(1.0, 0.86, 0.92), vec3(0.88, 0.91, 1.0), 0.5 + 0.5 * sin(p.x * 0.6 + p.y * 0.45 + uTime * 0.1));
+          col += pearlW * (pow(max(dot(nrm, halfDir), 0.0), 260.0) * 0.6 + pow(max(dot(nrm, halfDir), 0.0), 30.0) * 0.04) * kW;
+          col += uGlint * light * 0.1 * kW;
+          // (107I) Its existing optics fuller: its own broad glint brighter, and more of the sky in its reflection at
+          // grazing angles. No new pattern: the same surface, more responsive.
+          col += uGlint * glint * 0.35 * kW;
+          col = mix(col, sky, clamp(0.3 * kW * fres, 0.0, 0.3));
+          // (107E) Its resonance: soft pearlescent reflections drifting over the water at the colonies' scale (a few
+          // metres), in the sky it reflects; patches, never one tint over all of it.
+          float pfW = valueNoise(p * 0.18 + vec2(uTime * 0.012, -uTime * 0.009)) * 0.65 + valueNoise(p * 0.41 + vec2(-uTime * 0.018, uTime * 0.011)) * 0.35;
+          float rW = kW * uWZp.z * smoothstep(0.35, 0.72, pfW);
+          vec3 pw = wzPearl(pfW * 1.7 + 0.25 * fres + 0.004 * uTime, uWZp.w);
+          col = mix(col, pw * dot(col, vec3(0.299, 0.587, 0.114)) * 1.08, clamp(rW * (0.3 + 0.6 * fres), 0.0, 0.9));
+          col += pw * rW * 0.035 * (0.4 + fres);
+        }
 
         // A veil over the ground rather than a sheet hiding it: even the
         // deepest basin lets the terrain's form read through, so the terrain
@@ -1005,7 +1066,7 @@ function createWaterMaterial({ far = false, cue = null, exact = false, clear = f
         #include <fog_fragment>
       }
     `,
-  })
+  }))
 }
 
 /**
@@ -1025,7 +1086,7 @@ function createWaterMaterial({ far = false, cue = null, exact = false, clear = f
  * Dormant/Membrane breathing — so it never parts from its bed.
  */
 function createStreamWaterMaterial() {
-  return new THREE.ShaderMaterial({
+  return attachWorldZone(new THREE.ShaderMaterial({
     fog: true,
     transparent: true,
     depthWrite: false,
@@ -1103,6 +1164,7 @@ function createStreamWaterMaterial() {
       }
     `,
     fragmentShader: /* glsl */ `
+      ${WZ_GLSL}
       uniform float uTime;
       uniform float uUnderwater;
       uniform vec3 uVeilLift;
@@ -1149,6 +1211,8 @@ function createStreamWaterMaterial() {
         vec3 r = reflect(-viewDir, nrm);
         vec3 sky = mix(uHorizon, uZenith, smoothstep(-0.02, 0.5, r.y));
         vec3 body = uUnderwater > 0.0 ? mix(uShallow, uVeilLift, uUnderwater * 0.35) : uShallow;
+        // (docs/90: a stream's water as the water's shallows.)
+        if (uWZo.w > 0.0) body = wzWater(body, vWorldPos.xz, 0.15);
         vec3 col = mix(body, sky, 0.3 + 0.6 * fres);
         // Movement across the whole width: soft broad bands of reflected
         // light where the ripples tilt toward the sky, drifting downstream;
@@ -1156,6 +1220,14 @@ function createStreamWaterMaterial() {
         float sheen = smoothstep(0.55, 0.9, a * 0.7 + b * 0.3);
         float glint = pow(max(dot(nrm, normalize(uLightDir + viewDir)), 0.0), 80.0);
         col += uHorizon * sheen * 0.35 + uGlint * glint * 0.25;
+        // (107D) Flourishing (uWZe.x, the ecological atmosphere only): its bands of light and its glint fuller.
+        if (uWZe.x > 0.0) {
+          float kS = pow(uWZe.x, 0.75);
+          col += (uHorizon * sheen * 0.15 + vec3(0.96, 0.9, 1.0) * pow(max(dot(nrm, normalize(uLightDir + viewDir)), 0.0), 220.0) * 0.4) * kS;
+          // (107E) Its bands of light take a pearl's colours, drifting downstream.
+          vec3 ps = wzPearl(0.4 * a + 0.3 * b + 0.003 * uTime, uWZp.w);
+          col = mix(col, ps * dot(col, vec3(0.299, 0.587, 0.114)), clamp(kS * uWZp.z * sheen * 0.6, 0.0, 0.8));
+        }
 
         // Depth here (from the vertex), so it thins toward its shore rather
         // than ending at a line, and vanishes where it would hang over a
@@ -1173,7 +1245,7 @@ function createStreamWaterMaterial() {
         #include <fog_fragment>
       }
     `,
-  })
+  }))
 }
 
 /**

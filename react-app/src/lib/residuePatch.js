@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { HISTORY_GLSL, attachHistory } from './historyField'
 import { residueLight } from './sedimentMaterial'
 
 /**
@@ -62,6 +63,11 @@ const FRAGMENT = /* glsl */ `
   // A02's final refinement (uMaterial 3), drawn in two passes over the ground as drawn: its depth (uPass 0, what the
   // ground is multiplied by where matter is full) and its satin (uPass 1, a screen's lift where it is full).
   uniform float uPass;
+  // (docs/82) A resident's last settling: where (x, z), how wide (m) and how much of one slow pearl lift of the satin;
+  // (docs/85) up to four at once, as residents end near each other.
+  uniform vec4 uPulse[4];
+  ${HISTORY_GLSL}
+  uniform vec3 uPulseTint;
   uniform vec3 uDeepM;
   uniform vec3 uSilverS;
   varying vec3 vWorld;
@@ -213,12 +219,75 @@ const FRAGMENT = /* glsl */ `
       fade *= smoothstep(0.015, 0.08, gv.y);
       if (uPass < 0.5) {
         // Multiplied: dst * src.
-        vec3 m = mix(vec3(1.0), uDeepM, clamp(depth * fade, 0.0, 1.0));
+        vec3 deepH = uDeepM;
+        float depthK = 1.0;
+        if (uHistMode.x > 0.0) {
+          // (docs/87) The deposit's condition, not a colour. Where life circulates it is a little clearer (hydrated).
+          // Old matter (its place's absence remembered, a little less where matter has freshly arrived, whose cells
+          // drew hard islands as a mask; more so against young life,
+          // with the generational contrast) mutes the ground under it: less violet (its blue held back), so with the
+          // satin's pale pearl it fades toward a pale mineral lavender; where it is thick it keeps a deeper, muted violet.
+          vec3 hq = historyAt(vWorld.xz);
+          float wet = clamp(hq.x * (1.0 - 0.5 * hq.y) * uHistMode.x * uHistAmp.x, 0.0, 1.0);
+          float old = clamp(hq.y * (1.0 - 0.35 * arrive) * (1.0 + 0.3 * uHistMode.z) * uHistMode.x * uHistAmp.x, 0.0, 1.0);
+          float thick = smoothstep(0.55, 0.95, lv);
+          deepH = mix(deepH, mix(vec3(0.97, 0.96, 0.92), historyDesat(deepH, 0.3) * vec3(0.95, 0.94, 0.99), thick), old);
+          depthK = 1.0 - 0.2 * wet + 0.25 * old;
+        }
+        if (uHistStage.x > 0.0) {
+          // (docs/88, staged) Abandoned, or a renewed place's old matter: weathered pearl. Thin, it barely deepens the
+          // ground; thick, a muted deeper violet.
+          vec2 heD = historyEnds(historyAt(vWorld.xz));
+          float fd = clamp((heD.x + 0.8 * heD.y) * (1.0 - 0.35 * arrive) * uHistStage.x, 0.0, 1.0);
+          deepH = mix(deepH, mix(vec3(0.99, 0.985, 0.975), historyDesat(deepH, 0.4) * vec3(0.96, 0.95, 0.99), smoothstep(0.55, 0.95, lv)), fd);
+        }
+        vec3 m = mix(vec3(1.0), deepH, clamp(depth * fade * depthK, 0.0, 1.0));
         if (m.g > 0.998) discard;
         gl_FragColor = vec4(m, 1.0);
       } else {
         // Screened: src * (1 - dst) + dst.
-        vec3 s = uSilverS * clamp(finish * fade, 0.0, 1.0);
+        vec3 silverH = uSilverS;
+        float finishH = finish;
+        if (uHistMode.x > 0.0) {
+          // (docs/87) Where life circulates, hydrated: a wetter sheen (its highlight narrower, brighter toward low
+          // angles) with a delicate drift of colour within it. Old matter frosted: its sheen broad and matte, a cool
+          // pale mineral lavender, and quieter the longer its place has been silent.
+          vec3 hq = historyAt(vWorld.xz);
+          float wet = clamp(hq.x * (1.0 - 0.5 * hq.y) * uHistMode.x * uHistAmp.x, 0.0, 1.0);
+          float old = clamp(hq.y * (1.0 - 0.35 * arrive) * (1.0 + 0.3 * uHistMode.z) * uHistMode.x * uHistAmp.x, 0.0, 1.0);
+          // (Hydrated: a wet highlight laid on its satin, never taken from it, and a delicate drift of colour.)
+          float wetSheen = 0.7 * pow(max(dot(gn, normalize(uLightDir + gv)), 0.0), 30.0) + 0.45 * gfres * gfres;
+          vec3 drift = mix(vec3(0.93, 0.98, 1.1), vec3(1.06, 0.97, 1.02), historyLayer(vWorld.xz * 1.3 + 2.0));
+          silverH = mix(silverH, silverH * drift, 0.7 * wet);
+          finishH = finish + 0.6 * wet * amount * wetSheen;
+          // (Old: frosted, an even matte pearl, no sheen, paler and cooler than the living satin.)
+          float matte = pow(amount, 1.4) * (0.6 + 0.4 * share) * (0.8 + 0.2 * facing);
+          silverH = mix(silverH, vec3(0.4, 0.39, 0.46), old);
+          finishH = mix(finishH, max(finish, matte), old);
+        }
+        if (uHistStage.x > 0.0) {
+          // (docs/88, staged) Weathered pearl: an even, pale, matte lift, a little cool.
+          vec2 heD = historyEnds(historyAt(vWorld.xz));
+          float fd = clamp((heD.x + 0.8 * heD.y) * (1.0 - 0.35 * arrive) * uHistStage.x, 0.0, 1.0);
+          silverH = mix(silverH, vec3(0.42, 0.42, 0.5), fd);
+          finishH = mix(finishH, max(finish, pow(amount, 1.3) * 0.95 * (0.6 + 0.4 * share)), fd);
+        }
+        if (uWZo.z > 0.0) {
+          // (docs/90) Mineral layers in the deposit's satin.
+          float fz = wzFlow(vWorld.xz * 1.7 + 4.0);
+          vec3 zr = mix(uWZr[0], uWZr[1], smoothstep(0.35, 0.65, fz));
+          zr = mix(zr, uWZr[2], smoothstep(0.6, 0.85, wzFlow(vWorld.xz * 3.1 + 9.0)) * 0.7);
+          silverH = mix(silverH, zr, uWZo.z);
+        }
+        vec3 s = silverH * clamp(finishH * fade, 0.0, 1.0);
+        // (docs/82) One slow pearl lift of this satin where a resident's matter settles: within the matter already
+        // here (by its amount), turning a little with the view; nothing is added to the ground.
+        for (int k = 0; k < 4; k++) {
+          vec4 P = uPulse[k];
+          if (P.w <= 0.0) continue;
+          float pd = length(vWorld.xz - P.xy) / max(P.z, 1e-3);
+          s += mix(uPulseTint, uPulseTint * vec3(0.87, 1.02, 1.09), gfres) * P.w * exp(-1.6 * pd * pd) * amount * fade;
+        }
         if (s.g < 0.002) discard;
         gl_FragColor = vec4(s, 1.0);
       }
@@ -344,13 +413,39 @@ const GROUND = { deep: [0.93, 0.89, 1.0], silver: [0.4, 0.39, 0.31] }
 
 // `pass` ('ground' only): 'depth' (multiplied) or 'finish' (screened); SharedResidue draws both.
 // `dense` (B02c): a dense deposit drawn at its own extent, deeper and less silvered (DENSE).
+/**
+ * docs/82: one slow pearl lift of the satin where a resident's matter settles (x, z, its width in m, how much): shared
+ * by every patch material (set by the farewell study's resident; nothing else sets it, so it is otherwise 0).
+ */
+export const RESIDUE_PULSE = { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 1, 0)) }
+const PULSE_KEYS = [null, null, null, null]
+/** (docs/85) A resident's pulse in a free slot while it lasts (none if four are already lit). */
+export function setResiduePulse(key, x, z, r, amount) {
+  let i = PULSE_KEYS.indexOf(key)
+  if (!(amount > 1e-3)) {
+    if (i >= 0) {
+      PULSE_KEYS[i] = null
+      RESIDUE_PULSE.value[i].set(0, 0, 1, 0)
+    }
+    return
+  }
+  if (i < 0) {
+    i = PULSE_KEYS.indexOf(null)
+    if (i < 0) return
+    PULSE_KEYS[i] = key
+  }
+  RESIDUE_PULSE.value[i].set(x, z, r, amount)
+}
+/** Its colour (docs/82: a pearl; docs/83: a little rose and champagne warmth, cooling toward opal with the view). */
+export const RESIDUE_PULSE_TINT = { value: new THREE.Vector3(0.54, 0.47, 0.58) }
+
 export function createPatchMaterial({ world, light = null, gold = 0, material = null, pass = 'depth', dense = false }) {
   const ground = material === 'ground'
   const M = ground ? { id: 3 } : (MATERIALS[material] ?? null)
   const [u0, v0] = world.toUV(0, 0)
   const [u1, v1] = world.toUV(1, 1)
   const L = residueLight(light)
-  return new THREE.ShaderMaterial({
+  const made = new THREE.ShaderMaterial({
     fog: true,
     transparent: true,
     depthWrite: false,
@@ -398,4 +493,9 @@ export function createPatchMaterial({ world, light = null, gold = 0, material = 
     vertexShader: VERTEX,
     fragmentShader: FRAGMENT,
   })
+  // (Shared after the merge, which copies its uniforms.)
+  made.uniforms.uPulse = RESIDUE_PULSE
+  made.uniforms.uPulseTint = RESIDUE_PULSE_TINT
+  attachHistory(made)
+  return made
 }

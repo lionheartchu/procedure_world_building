@@ -8,6 +8,7 @@ import * as A4 from '../lib/accretionV4'
 import * as A5 from '../lib/accretionV5'
 import * as A6 from '../lib/accretionV6'
 import * as A7 from '../lib/accretionV7'
+import * as A8 from '../lib/accretionV8'
 import { createCrystalMaterial, createGlassMaterial, createMineralMaterial } from '../lib/accretedMaterial'
 import { createCrystalMaterial2, createGlassKit, createMineralMaterial2 } from '../lib/accretedMaterialV2'
 import { createMineralMaterial3, createSheetMaterial3 } from '../lib/accretedMaterialV3'
@@ -15,6 +16,7 @@ import { createCrystalMaterial as createCrystalMaterial4, createGlassMaterial as
 import { createCrystalMaterial as createCrystalMaterial5, createGlassMaterial as createGlassMaterial5, createMineralMaterial as createMineralMaterial5 } from '../lib/accretedMaterialV5'
 import { createCrystalMaterial as createCrystalMaterial6, createGlassMaterial as createGlassMaterial6, createMineralMaterial as createMineralMaterial6 } from '../lib/accretedMaterialV6'
 import { createCrystalMaterial as createCrystalMaterial7, createGlassMaterial as createGlassMaterial7, createMineralMaterial as createMineralMaterial7 } from '../lib/accretedMaterialV7'
+import { registerSkinMesh } from '../lib/historyField'
 import { createGlassMaterial as createGlassMaterial8 } from '../lib/accretedMaterialV8'
 import { mulberry32 } from '../lib/noise'
 
@@ -43,10 +45,14 @@ export default function AccretedHabitat({ config, lives, world }) {
   // (`kit: 6`, docs/71: kit 5 with bodies from the residents' membrane surface; built as kit 5's.)
   const k6 = P.kit === 6
   // (`kit: 7`, docs/72: free membranes, film above a mineral root; built as kit 6's.)
-  const k7 = P.kit === 7
+  // (`kit: 8`, docs/75: kit 7's copy with a hierarchy across tiles (`hier`); built, drawn and lit as kit 7's.)
+  const k8 = P.kit === 8
+  const k7 = P.kit === 7 || k8
   const K = useMemo(
     () =>
-      k7
+      k8
+        ? { growTile: A8.growTile, buildSkin: A8.buildSkin, updateSkin: A8.updateSkin, collarOf: A8.collarOf, geometry: A8.sheetGeometry }
+        : k7
         ? { growTile: A7.growTile, buildSkin: A7.buildSkin, updateSkin: A7.updateSkin, collarOf: A7.collarOf, geometry: A7.sheetGeometry }
         : k6
         ? { growTile: A6.growTile, buildSkin: A6.buildSkin, updateSkin: A6.updateSkin, collarOf: A6.collarOf, geometry: A6.sheetGeometry }
@@ -59,7 +65,7 @@ export default function AccretedHabitat({ config, lives, world }) {
         : v2
           ? { growTile: growTile2, buildSkin: buildSkin2, updateSkin: updateSkin2, collarOf: collarOf2, geometry: sheetGeometry2 }
           : { growTile, buildSkin, updateSkin, collarOf, geometry: sheetGeometry },
-    [v2, k3, k4, k5, k6, k7],
+    [v2, k3, k4, k5, k6, k7, k8],
   )
   const mats = useMemo(
     () =>
@@ -126,7 +132,8 @@ export default function AccretedHabitat({ config, lives, world }) {
   const ensureSkin = (T) => {
     if (T.skin) return
     const geo = K.buildSkin(S.field, T.t, S.ground, 1000 + T.t)
-    T.skin = new THREE.Mesh(geo, mats.mineral)
+    // (docs/87: its draw order while the softened skins blend.)
+    T.skin = registerSkinMesh(new THREE.Mesh(geo, mats.mineral))
     T.skin.visible = S.show.skin
     group.current?.add(T.skin)
     K.updateSkin(geo, S.field, P, T.collars)
@@ -188,8 +195,11 @@ export default function AccretedHabitat({ config, lives, world }) {
         if (o.gen >= 2 && o.peak) neighbours.push({ t: o.t, peak: o.peak })
         for (const b of o.bodies) near.push(...b.probeW)
       }
-    const ctx = { field: S.field, ground: S.ground, feet: feetNow(), nearJoin: S.nearJoin, drift: P.drift, neighbours, near }
+    // (kit 8 with `hier`: the tile's place in the history's structure above the tile, its core or its halo's ridge.)
+    const ctx = { field: S.field, ground: S.ground, feet: feetNow(), nearJoin: S.nearJoin, drift: P.drift, neighbours, near, ...(k8 && P.hier ? A8.coreContext(S.field, S.tiles, T.t, gen, P) : null) }
     const { bodies, peak } = K.growTile(T.t, gen, T.bodies, ctx, P)
+    const lead = k8 && bodies.find((b) => b.role === 'primary')
+    if (lead) T.primary = { x: lead.rootW[0], z: lead.rootW[2], H: lead.H, dir: lead.dir }
     if (peak && (!T.peak || peak.m > T.peak.m)) T.peak = peak
     T.gen = gen
     for (const b of bodies) {
@@ -266,6 +276,8 @@ export default function AccretedHabitat({ config, lives, world }) {
     }
     const tn = F.tiles
     const ctx = { ground: S.ground, feet: [], nearJoin: () => Infinity }
+    // (kit 8 with `hier`: a primary, and what grows from it, no taller than its core's extent now allows.)
+    const cores = k8 && P.hier ? A8.coreSizes(F, P) : null
     for (const b of S.bodies) {
       const r = (b.src ?? b).rootW
       const m = F.placeAt(r[0], r[2])
@@ -275,6 +287,8 @@ export default function AccretedHabitat({ config, lives, world }) {
       for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) for (const f of near.get(t + dj * tn + di) ?? []) ctx.feet.push(f)
       if (ctx.feet.length && !clearOfFeet(b.probeW, ctx, P)) target = 0
       if (b.src) target = Math.min(target, b.src.target ?? 0)
+      const lead = cores && (b.role === 'primary' ? b : b.src?.role === 'primary' ? b.src : null)
+      if (lead) target = Math.min(target, A8.extentCap(cores[F.tileOf(lead.rootW[0], lead.rootW[2])], P, lead.H))
       b.target = target
       b.warmT = b.warm * smooth(0.55, 0.95, m)
     }

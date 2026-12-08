@@ -1,0 +1,113 @@
+{
+ "u10": {
+  "name": "u10",
+  "divert": 0.1,
+  "cap": 0.4,
+  "releases": [
+   "rescue",
+   "lone",
+   "seed"
+  ]
+ },
+ "u25": {
+  "name": "u25",
+  "divert": 0.25,
+  "cap": 0.4,
+  "releases": [
+   "rescue",
+   "lone",
+   "seed"
+  ]
+ },
+ "u10good": {
+  "name": "u10good",
+  "divert": 0.1,
+  "when": "good",
+  "cap": 0.4,
+  "releases": [
+   "rescue",
+   "lone",
+   "seed"
+  ]
+ },
+ "u10trickle": {
+  "name": "u10trickle",
+  "divert": 0.1,
+  "cap": 0.4,
+  "releases": [
+   "trickle"
+  ]
+ },
+ "u10cap1": {
+  "name": "u10cap1",
+  "divert": 0.1,
+  "cap": 1.0,
+  "releases": [
+   "rescue",
+   "lone",
+   "seed"
+  ]
+ },
+ "e30u10": {
+  "name": "e30u10",
+  "endow": 0.3,
+  "divert": 0.1,
+  "cap": 0.4,
+  "releases": [
+   "rescue",
+   "lone",
+   "seed"
+  ]
+ },
+ "e30only": {
+  "name": "e30only",
+  "endow": 0.3,
+  "divert": 0.0,
+  "cap": 0.4,
+  "releases": [
+   "rescue",
+   "lone",
+   "seed"
+  ]
+ },
+ "legacy": {
+  "name": "legacy",
+  "divert": 0.1,
+  "minLiving": 2,
+  "cap": 0.3,
+  "releases": [
+   "seed",
+   "lone"
+  ],
+  "lone": {
+   "pioneersOnly": true
+  }
+ },
+ "legacycap1": {
+  "name": "legacycap1",
+  "divert": 0.1,
+  "minLiving": 2,
+  "cap": 1.0,
+  "releases": [
+   "seed",
+   "lone"
+  ],
+  "lone": {
+   "pioneersOnly": true
+  }
+ },
+ "legacye30": {
+  "name": "legacye30",
+  "endow": 0.3,
+  "divert": 0.1,
+  "minLiving": 2,
+  "cap": 0.3,
+  "releases": [
+   "seed",
+   "lone"
+  ],
+  "lone": {
+   "pioneersOnly": true
+  }
+ }
+}

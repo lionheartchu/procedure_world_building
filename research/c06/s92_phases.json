@@ -1,0 +1,570 @@
+{
+ "burn": 240,
+ "win": 30,
+ "step": 10,
+ "nWindows": 560,
+ "synchrony": {
+  "starving": {
+   "varianceRatio": [
+    1.045,
+    1.054,
+    0.93,
+    0.944,
+    0.912
+   ],
+   "pLower": [
+    0.7357,
+    0.7382,
+    0.2145,
+    0.2394,
+    0.1671
+   ]
+  },
+  "dormant": {
+   "varianceRatio": [
+    0.998,
+    0.97,
+    0.95,
+    0.945,
+    0.828
+   ],
+   "pLower": [
+    0.5137,
+    0.4663,
+    0.3416,
+    0.3441,
+    0.0648
+   ]
+  },
+  "one": {
+   "varianceRatio": [
+    1.052,
+    0.673,
+    0.936,
+    0.783,
+    0.808
+   ],
+   "pLower": [
+    0.6209,
+    0.0324,
+    0.3666,
+    0.1471,
+    0.1172
+   ]
+  },
+  "standing": {
+   "varianceRatio": [
+    1.014,
+    1.068,
+    0.969,
+    0.925,
+    0.93
+   ],
+   "pLower": [
+    0.5636,
+    0.8628,
+    0.3117,
+    0.1347,
+    0.1521
+   ]
+  }
+ },
+ "pairCorrelation": {
+  "starving": {
+   "mean": 0.004,
+   "q10": -0.073,
+   "q90": 0.094,
+   "n": 173
+  },
+  "one": {
+   "mean": -0.01,
+   "q10": -0.222,
+   "q90": 0.163,
+   "n": 173
+  }
+ },
+ "persistence": [
+  {
+   "seed": 0,
+   "aliveAcfMin": 15,
+   "starvingAcfMin": 5,
+   "bodyAcfMin": 12,
+   "aliveSpectrum": {
+    "lag1": 0.926,
+    "peakRatio": 6.01,
+    "periodMin": 64.0
+   },
+   "bodySpectrum": {
+    "lag1": 0.961,
+    "peakRatio": 7.11,
+    "periodMin": 64.0
+   }
+  },
+  {
+   "seed": 1,
+   "aliveAcfMin": 13,
+   "starvingAcfMin": 6,
+   "bodyAcfMin": 9,
+   "aliveSpectrum": {
+    "lag1": 0.878,
+    "peakRatio": 4.14,
+    "periodMin": 2.8
+   },
+   "bodySpectrum": {
+    "lag1": 0.946,
+    "peakRatio": 5.4,
+    "periodMin": 16.0
+   }
+  },
+  {
+   "seed": 2,
+   "aliveAcfMin": 12,
+   "starvingAcfMin": 5,
+   "bodyAcfMin": 9,
+   "aliveSpectrum": {
+    "lag1": 0.883,
+    "peakRatio": 6.66,
+    "periodMin": 64.0
+   },
+   "bodySpectrum": {
+    "lag1": 0.952,
+    "peakRatio": 5.31,
+    "periodMin": 9.0
+   }
+  },
+  {
+   "seed": 3,
+   "aliveAcfMin": 16,
+   "starvingAcfMin": 6,
+   "bodyAcfMin": 10,
+   "aliveSpectrum": {
+    "lag1": 0.899,
+    "peakRatio": 4.91,
+    "periodMin": 2.3
+   },
+   "bodySpectrum": {
+    "lag1": 0.958,
+    "peakRatio": 7.5,
+    "periodMin": 15.5
+   }
+  },
+  {
+   "seed": 4,
+   "aliveAcfMin": 13,
+   "starvingAcfMin": 5,
+   "bodyAcfMin": 11,
+   "aliveSpectrum": {
+    "lag1": 0.883,
+    "peakRatio": 3.18,
+    "periodMin": 2.1
+   },
+   "bodySpectrum": {
+    "lag1": 0.96,
+    "peakRatio": 5.49,
+    "periodMin": 51.2
+   }
+  }
+ ],
+ "regimesBIC": {
+  "1": 8450.0,
+  "2": 5545.5,
+  "3": 5579.5,
+  "4": 5628.3,
+  "5": 5684.9
+ },
+ "bimodality": {
+  "alive": -0.025,
+  "starvingShare": -0.091,
+  "extent": -0.376,
+  "empty": 0.315,
+  "awake": -0.051,
+  "trend": 0.308
+ },
+ "predictors": {
+  "alive": {
+   "nextAlive": -0.092,
+   "nextBody": -0.049
+  },
+  "starvingShare": {
+   "nextAlive": 0.099,
+   "nextBody": 0.126
+  },
+  "dormantShare": {
+   "nextAlive": 0.172,
+   "nextBody": 0.355
+  },
+  "awake": {
+   "nextAlive": -0.212,
+   "nextBody": -0.385
+  },
+  "extent": {
+   "nextAlive": 0.022,
+   "nextBody": 0.076
+  },
+  "empty": {
+   "nextAlive": 0.07,
+   "nextBody": 0.088
+  },
+  "meanFill": {
+   "nextAlive": -0.024,
+   "nextBody": -0.222
+  },
+  "body": {
+   "nextAlive": -0.102,
+   "nextBody": -0.178
+  },
+  "births": {
+   "nextAlive": -0.254,
+   "nextBody": -0.399
+  },
+  "endings": {
+   "nextAlive": 0.14,
+   "nextBody": -0.129
+  },
+  "wakes": {
+   "nextAlive": -0.055,
+   "nextBody": -0.218
+  },
+  "gifts": {
+   "nextAlive": -0.191,
+   "nextBody": -0.225
+  },
+  "residueColony": {
+   "nextAlive": 0.246,
+   "nextBody": 0.41
+  },
+  "contours": {
+   "nextAlive": 0.18,
+   "nextBody": 0.04
+  },
+  "potential": {
+   "nextAlive": 0.059,
+   "nextBody": 0.272
+  },
+  "trend": {
+   "nextAlive": -0.381,
+   "nextBody": -0.247
+  }
+ },
+ "nextClassShare": {
+  "holding": 0.727,
+  "decline": 0.143,
+  "regeneration": 0.13
+ },
+ "byNextClass": {
+  "alive": {
+   "decline": 19.583,
+   "holding": 19.233,
+   "regeneration": 19.033,
+   "effectDecline": 0.24,
+   "effectRegeneration": -0.14
+  },
+  "starvingShare": {
+   "decline": 0.247,
+   "holding": 0.251,
+   "regeneration": 0.263,
+   "effectDecline": -0.06,
+   "effectRegeneration": 0.2
+  },
+  "dormantShare": {
+   "decline": 0.818,
+   "holding": 0.831,
+   "regeneration": 0.842,
+   "effectDecline": -0.22,
+   "effectRegeneration": 0.2
+  },
+  "awake": {
+   "decline": 3.567,
+   "holding": 3.267,
+   "regeneration": 3.0,
+   "effectDecline": 0.29,
+   "effectRegeneration": -0.26
+  },
+  "extent": {
+   "decline": 3.917,
+   "holding": 3.833,
+   "regeneration": 4.0,
+   "effectDecline": 0.1,
+   "effectRegeneration": 0.21
+  },
+  "empty": {
+   "decline": 6.5,
+   "holding": 7.0,
+   "regeneration": 7.0,
+   "effectDecline": -0.58,
+   "effectRegeneration": 0.0
+  },
+  "meanFill": {
+   "decline": 0.375,
+   "holding": 0.372,
+   "regeneration": 0.372,
+   "effectDecline": 0.18,
+   "effectRegeneration": 0.01
+  },
+  "body": {
+   "decline": 2.583,
+   "holding": 2.529,
+   "regeneration": 2.513,
+   "effectDecline": 0.24,
+   "effectRegeneration": -0.07
+  },
+  "births": {
+   "decline": 8.0,
+   "holding": 7.0,
+   "regeneration": 7.0,
+   "effectDecline": 0.5,
+   "effectRegeneration": 0.0
+  },
+  "endings": {
+   "decline": 7.0,
+   "holding": 7.0,
+   "regeneration": 8.0,
+   "effectDecline": 0.0,
+   "effectRegeneration": 0.5
+  },
+  "wakes": {
+   "decline": 5.0,
+   "holding": 5.0,
+   "regeneration": 5.0,
+   "effectDecline": 0.0,
+   "effectRegeneration": 0.0
+  },
+  "gifts": {
+   "decline": 42.5,
+   "holding": 39.0,
+   "regeneration": 37.0,
+   "effectDecline": 0.25,
+   "effectRegeneration": -0.14
+  },
+  "residueColony": {
+   "decline": 4.016,
+   "holding": 4.114,
+   "regeneration": 4.158,
+   "effectDecline": -0.37,
+   "effectRegeneration": 0.17
+  },
+  "contours": {
+   "decline": 0.484,
+   "holding": 0.488,
+   "regeneration": 0.505,
+   "effectDecline": -0.1,
+   "effectRegeneration": 0.41
+  },
+  "potential": {
+   "decline": 47.5,
+   "holding": 54.0,
+   "regeneration": 52.0,
+   "effectDecline": -0.14,
+   "effectRegeneration": -0.04
+  },
+  "trend": {
+   "decline": 2.0,
+   "holding": 0.0,
+   "regeneration": -2.0,
+   "effectDecline": 0.5,
+   "effectRegeneration": -0.5
+  }
+ },
+ "windowStats": {
+  "seed": {
+   "count": 560.0,
+   "mean": 2.0,
+   "std": 1.415,
+   "min": 0.0,
+   "25%": 1.0,
+   "50%": 2.0,
+   "75%": 3.0,
+   "max": 4.0
+  },
+  "minute": {
+   "count": 560.0,
+   "mean": 825.0,
+   "std": 323.592,
+   "min": 270.0,
+   "25%": 547.5,
+   "50%": 825.0,
+   "75%": 1102.5,
+   "max": 1380.0
+  },
+  "alive": {
+   "count": 560.0,
+   "mean": 19.215,
+   "std": 1.189,
+   "min": 15.767,
+   "25%": 18.5,
+   "50%": 19.3,
+   "75%": 19.975,
+   "max": 22.267
+  },
+  "starvingShare": {
+   "count": 560.0,
+   "mean": 0.256,
+   "std": 0.045,
+   "min": 0.149,
+   "25%": 0.223,
+   "50%": 0.252,
+   "75%": 0.285,
+   "max": 0.412
+  },
+  "dormantShare": {
+   "count": 560.0,
+   "mean": 0.825,
+   "std": 0.042,
+   "min": 0.683,
+   "25%": 0.799,
+   "50%": 0.83,
+   "75%": 0.856,
+   "max": 0.921
+  },
+  "awake": {
+   "count": 560.0,
+   "mean": 3.344,
+   "std": 0.774,
+   "min": 1.567,
+   "25%": 2.767,
+   "50%": 3.3,
+   "75%": 3.8,
+   "max": 5.6
+  },
+  "extent": {
+   "count": 560.0,
+   "mean": 3.864,
+   "std": 0.624,
+   "min": 2.0,
+   "25%": 3.458,
+   "50%": 3.867,
+   "75%": 4.267,
+   "max": 5.333
+  },
+  "empty": {
+   "count": 560.0,
+   "mean": 6.568,
+   "std": 0.611,
+   "min": 4.867,
+   "25%": 6.133,
+   "50%": 7.0,
+   "75%": 7.0,
+   "max": 8.0
+  },
+  "meanFill": {
+   "count": 560.0,
+   "mean": 0.372,
+   "std": 0.014,
+   "min": 0.335,
+   "25%": 0.362,
+   "50%": 0.372,
+   "75%": 0.38,
+   "max": 0.426
+  },
+  "body": {
+   "count": 560.0,
+   "mean": 2.531,
+   "std": 0.163,
+   "min": 2.013,
+   "25%": 2.423,
+   "50%": 2.534,
+   "75%": 2.646,
+   "max": 2.925
+  },
+  "births": {
+   "count": 560.0,
+   "mean": 7.188,
+   "std": 1.748,
+   "min": 2.0,
+   "25%": 6.0,
+   "50%": 7.0,
+   "75%": 8.0,
+   "max": 13.0
+  },
+  "endings": {
+   "count": 560.0,
+   "mean": 7.216,
+   "std": 1.805,
+   "min": 1.0,
+   "25%": 6.0,
+   "50%": 7.0,
+   "75%": 8.0,
+   "max": 12.0
+  },
+  "wakes": {
+   "count": 560.0,
+   "mean": 4.727,
+   "std": 2.06,
+   "min": 0.0,
+   "25%": 3.0,
+   "50%": 5.0,
+   "75%": 6.0,
+   "max": 11.0
+  },
+  "gifts": {
+   "count": 560.0,
+   "mean": 39.523,
+   "std": 11.512,
+   "min": 9.0,
+   "25%": 32.0,
+   "50%": 39.0,
+   "75%": 46.0,
+   "max": 75.0
+  },
+  "residueColony": {
+   "count": 560.0,
+   "mean": 4.118,
+   "std": 0.21,
+   "min": 3.564,
+   "25%": 3.985,
+   "50%": 4.11,
+   "75%": 4.249,
+   "max": 4.83
+  },
+  "contours": {
+   "count": 560.0,
+   "mean": 0.485,
+   "std": 0.036,
+   "min": 0.342,
+   "25%": 0.465,
+   "50%": 0.489,
+   "75%": 0.506,
+   "max": 0.6
+  },
+  "potential": {
+   "count": 560.0,
+   "mean": 59.968,
+   "std": 35.24,
+   "min": 2.0,
+   "25%": 34.0,
+   "50%": 53.0,
+   "75%": 81.0,
+   "max": 191.0
+  },
+  "trend": {
+   "count": 560.0,
+   "mean": 0.075,
+   "std": 3.49,
+   "min": -10.0,
+   "25%": -2.0,
+   "50%": 0.0,
+   "75%": 2.0,
+   "max": 10.0
+  },
+  "nextAlive": {
+   "count": 560.0,
+   "mean": -0.088,
+   "std": 1.44,
+   "min": -5.0,
+   "25%": -1.0,
+   "50%": 0.0,
+   "75%": 1.0,
+   "max": 4.0
+  },
+  "nextBody": {
+   "count": 560.0,
+   "mean": -0.01,
+   "std": 0.262,
+   "min": -0.941,
+   "25%": -0.181,
+   "50%": 0.006,
+   "75%": 0.154,
+   "max": 0.711
+  }
+ }
+}

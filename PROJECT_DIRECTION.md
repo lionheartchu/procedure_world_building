@@ -208,3 +208,106 @@ The questions and candidate first steps are in the
 The presentation notes are in
 [`docs/presentation/`](docs/presentation/README.md).
 
+
+## December 2026: a design principle
+
+*Added 2026-12-05 at the author's direction (Study 98C).*
+
+**Ecological rules can be complex; visual expression can be simple.**
+- The native Habitat's appeal is its restraint: large, nearly empty space, a few very beautiful curved surfaces, and the
+  layering that transparent tissue makes at different distances. Keep that aesthetic order.
+- When a change must be more visible, make one form clearer. Do not add geometry, folds, layers or optical detail.
+- Aesthetic and visual quality comes before geometric logic.
+
+## December 2026: the research freeze milestone
+
+*Added 2026-12-06 at the author's direction (Study 104).*
+
+Residual Ecology continues as a research project after the course submission freeze. The milestone for the freeze is a
+**convincing, observable ecological relationship between material gathering, procedural tissue development, giving and
+new life**:
+- A successful global seasonal cycle is desirable but is not a prerequisite.
+- The ahab9 Final Review release is preserved separately.
+- Developments after the review are documented as subsequent research, keeping completed experiments, current
+  limitations and future directions distinct.
+
+*Two milestones (the author's direction, 2026-12-06, Study 106).*
+- **Local ecological morphology freeze: Study 105**, accepted with its documented limitations. It freezes the
+  morphological direction, not the ecology.
+- **Integrated ecology research freeze** (FREEZE-B, complete at Study 107): a coherent experimental world showing meaningful material circulation,
+  local ecological histories and, where supported, collective ecological conditions. It needs neither a scientifically
+  validated ecosystem nor perfectly recurring global seasons, and should be a clear endpoint for this semester's
+  research.
+
+ahab9 stays the final presentation and the video submission; everything after it is subsequent research.
+
+*Study 106 (2026-12-06, accepted as a successful exploratory direction)* is the first integrated experimental world (`/habitat/ahab12?eco=1`):
+- an empty colony's gathering tissue reclaims its own ground;
+- a lone founder is given a companion;
+- an observer reads conditions at three scales;
+- the atmosphere is drawn from the world's readings;
+- the tissue grows at every colony.
+
+It is close to the second milestone. The smallest remaining step is to test whether its recovery waves recur over two
+to three days, and to review its atmospheres.
+
+*Study 107 (2026-12-07, accepted as the integrated ecology research endpoint; FREEZE-B complete)* consolidates the
+experimental world:
+- **Recurrence:** over 48 h one colony recovers twice; the world returns to its old equilibrium while its usable
+  matter slowly declines.
+- **Tissue:** its form is calmer, lower and less cluttered.
+- **Observer:** it reads a post-flourishing afterglow, kept apart from decline.
+- **Atmospheres:** the four are distinct, staged and live.
+
+FREEZE-B was declared on that basis, with its limits recorded:
+- recurrence is local;
+- the tissue is not Study 103's bell;
+- decline and quiet have not been observed;
+- one seed only.
+
+*Studies 107B–107D (2026-12-07): the visual consolidation.* With the ecology frozen, the atmosphere and materials were
+refined in three passes:
+- **107B and 107C** (checkpointed) explored palettes for five conditions.
+- **107D** (checkpointed; its identities and architecture approved) settles the architecture: four atmospheric
+  identities (Neutral, Emergence, Afterglow, Quiet), with Flourishing drawn as the optical richness of living material
+  rather than a palette.
+- **107E** (checkpointed as an exploratory prototype) gave Flourishing its movement and environmental resonance;
+  **107F** (rejected) made it nearly colourless; **107G** (approved) returns to 107E and adjusts only its colour
+  balance; **107H** (rejected) added caustic patterns to the environment; **107I** (accepted) removes them and enriches only the
+  existing water and wet-ground responses; **107J** (accepted) is the final atmospheric polish.
+- **107K and 107L** (documented exploratory studies, not adopted) tried chromatic air within the existing wisp system:
+  colour alone did not read, and elongated wisps read as blurred surface streaks rather than a chromatic medium.
+- **References:** Emergence and Quiet were rebuilt from AI-generated design references, used only as references. The
+  generating tool is unconfirmed: the Emergence image carries Google SynthID markers, the Quiet image's metadata names
+  OpenAI/ChatGPT. Their colours are authored shader parameters.
+
+### The final visual freeze (declared 2026-12-07)
+
+**Study 107J is the final visual baseline.** Visual, morphological and ecological experiments end here for this
+semester. The project moves into public documentation and course-submission preparation.
+
+**Two experiences, kept distinct:**
+- **ahab9** (`/habitat/ahab9`, the Final Review release on `main`) is the original course-final experience and the
+  video submission.
+- **ahab12** (`/habitat/ahab12?eco=1`, the research branch) is the subsequent integrated ecological exploration:
+  Studies 92–107L, ending at 107J.
+
+**Its state:**
+- the gathering tissue (Study 107's form);
+- the ecology (C2 `renew`), the observer and its live mapping;
+- the four atmospheric identities (Neutral, Emergence, Afterglow, Quiet);
+- Flourishing as optics: 107G's membranes with 107J's correction, 107I's water and wet ground, 107J's slight
+  atmospheric enrichment.
+
+Experiments not adopted stay documented and switchable, inert by default.
+
+**A possible future research direction: chromatic atmospheric media.** The travelling colour in the air that 107K and
+107L sought (pearlescent atmospheric refraction, diluted ink, a very faint aurora) is not reachable through the current
+wisp system, which is a faint medium of fine strands in a pale world. It would need its own medium, designed as one,
+separate from the wisps. It is recorded here, not begun.
+
+*Study 105 (2026-12-06, accepted as the local morphology freeze)* assessed the milestone as substantially met by the **gathering tissue**:
+colony 9's tissue gathers, holds and gives by C2's live ecology, and other colonies' records give it different forms.
+It recommends freezing local ecological morphology research there. The proposed next direction is **world-scale
+ecological conditions**: emergence, abundance, decline, absence and renewal across the whole Habitat, and how its
+atmosphere might express them. Global seasonality is not required for the freeze.

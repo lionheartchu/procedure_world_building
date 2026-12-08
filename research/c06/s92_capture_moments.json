@@ -1,0 +1,8 @@
+[
+ { "name": "1-arrival", "minute": 0, "colony": 4, "theta": 5.236, "centre": [1.13, 5.63], "dist": 3.8, "dist2": 2.4, "views": ["visitor", "close"] },
+ { "name": "2-active", "minute": 408, "colony": 4, "theta": 5.236, "centre": [1.13, 5.63], "dist": 3.8, "dist2": 2.4, "views": ["visitor", "close"] },
+ { "name": "3-mixed", "minute": 532, "colony": 4, "theta": 5.236, "centre": [1.13, 5.63], "dist": 3.8, "dist2": 2.4, "views": ["visitor", "close"] },
+ { "name": "4-decline", "minute": 558, "colony": 4, "theta": 5.236, "centre": [1.13, 5.63], "dist": 3.8, "dist2": 2.4, "views": ["visitor", "close", "elevated"], "staged": true },
+ { "name": "5-absence", "minute": 587, "colony": 5, "views": ["visitor", "elevated"] },
+ { "name": "6-renewal", "minute": 766, "colony": 5, "views": ["visitor", "close"] }
+]
