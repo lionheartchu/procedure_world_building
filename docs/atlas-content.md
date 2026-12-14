@@ -1,5 +1,33 @@
 # Atlas · content and asset map
 
+## Fragments review · 14 December 2026
+
+All five chapters are visually and editorially approved, including The Silent Basin (Gemini). Lead Fragments with external works and research, then distinguish project proposals and AI concept studies. Use official players for DRIFT and ABZÛ, with independent source links. Seven artwork images are included for critical review with public release pending. Consult the [register](guide/asset-and-reference-register.md#fragments-artwork-images--local-review-only) before publication. Keep the unsourced files removed by ba9df5a out of the site. The submission register describes the earlier release.
+
+The three plates below in `react-app/public/atlas-references/` are resized only. Keep the linked credits beside each image in the chapter.
+
+- [Comb Jelly](https://commons.wikimedia.org/wiki/File:Comb_Jelly.jpg) · Kong of Lasers · CC BY 3.0.
+- [Physarum polycephalum network](https://commons.wikimedia.org/wiki/File:Physarum_polycephalum_network.jpg) · Tim Tim (VD fr) · CC BY-SA 4.0 · Six-stage illustration, not a photograph.
+- [Canary Spring](https://npgallery.nps.gov/AssetDetail/719a2bae-39ab-4ccd-9806-db07094bc755) · NPS / Diane Renkin · public domain.
+
+## Approved consolidation direction · 8 December 2026
+
+Use the local [visual review](../../atlas-review-2026-12-08/atlas-consolidation-review.html) for candidate IDs. The decisions below supersede its alternatives and the October inventory below.
+
+Keep the dark Explore landing and five illustrated specimens, including layout, motion and navigation. Only dated teaser copy may change. Preserve the serif typography, annotated captures and quiet credits. Give each chapter its own pace. Keep technical boards in the collapsed archive and link to [studies](studies.md). Label ahab9 as the course final and ahab12 as extended research. Identify staged, live and replayed evidence. Follow the [asset register](guide/asset-and-reference-register.md), credit AI-generated work explicitly and link external artworks.
+
+- **World** — W1 chosen over W1b. Keep four construction layers, eight elements at varied scales, Explore beside Habitat, four atmospheric identities and Flourishing as optics.
+- **Life Cycles** — Compare isolated forms and seeds. Follow spending, release, rest and visitor responses through folds and tendrils. Distinguish simulated states from designed posture. Include Study 85’s farewell as extended research.
+- **Matter Exchange** — Follow the two exchanges and the ledger. Distinguish geometry from matter and layer assembly from elapsed time. Show one formation filling, receding and regrowing, gathering tissue in use, and persistent, recolonised and abandoned colonies. Recovery is local and conditional.
+- **Field Notes** — Open with an observational view such as N3. Use A Ground with a History (include the thick-terrain failure), From Landscape to Inhabitation, Forms from Rules, A World That Notices, Making the Invisible Visible, From Monument to Accumulation, The Possibility of Renewal and An Ecology That Can Be Felt. The final two are extended research. Link each turn to evidence.
+- **Fragments** — Open with F1. Pair After → Became to show how references informed the work. Choose one of F7/F8 if redundant. Prioritise abandoned directions that changed the work. Archive minor failures.
+
+Use existing captures. Review at reading scale across widths, including links, transitions and sources. Share full chapters for approval. Preview and production each require user direction.
+
+The exchange drawing combines two events from Study 43, colony 6. Its bodies are editorial wireframe projections of Study 28K’s G5 membrane (donor seed 101, newborn seed 7), generated from the mesh in `react-app/src/lib/morphologyGrown.js`. Curves and film shapes illustrate the routes. The actual resident shapes, trajectories and times are documented in [Study 43](43-material-cycle.md).
+
+## Historical inventory · October 2026
+
 *21 October 2026. A first pass (phase 1) of the Atlas section, built locally;
 not committed or deployed.*
 

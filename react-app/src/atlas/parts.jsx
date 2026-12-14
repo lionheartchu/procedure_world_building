@@ -1,5 +1,5 @@
 import QuietNav from '../components/QuietNav'
-import { ASSETS, KINDS } from './assets'
+import { ASSETS } from './assets'
 import { CHAPTERS } from './content'
 import { DOCS, docUrl } from './docs'
 import { atlasNavigate, leaveFor } from './navigation'
@@ -38,7 +38,7 @@ export function AppLink({ studies = false, children, ...rest }) {
  * proportions, or trimmed (centred, never beyond its crop) to `ratio`.
  * Lazy unless asked otherwise.
  */
-export function Picture({ asset, className = '', eager = false, name, fill = false, ratio }) {
+export function Picture({ asset, className = '', eager = false, name, fill = false, ratio, enlarge = false }) {
   const [W, H] = asset.size
   let [x, y, w, h] = asset.crop ?? [0, 0, W, H]
   if (ratio) {
@@ -51,42 +51,61 @@ export function Picture({ asset, className = '', eager = false, name, fill = fal
     }
   }
   const cropped = !!asset.crop || !!ratio
-  const style = cropped ? { width: `${(W / w) * 100}%`, left: `${(-x / w) * 100}%`, top: `${(-y / h) * 100}%` } : undefined
-  return (
+  // A crop's height is set too, not left to load: an unloaded image of no height, offset outside its frame, never
+  // reaches the viewport through the frame's clip, so a lazy one would never load.
+  const style = cropped
+    ? { width: `${(W / w) * 100}%`, height: `${(H / h) * 100}%`, left: `${(-x / w) * 100}%`, top: `${(-y / h) * 100}%` }
+    : undefined
+  const picture = (
     <div className={`atlas-pic${cropped ? ' is-crop' : ''}${fill ? ' is-fill' : ''} ${className}`} style={{ aspectRatio: fill ? undefined : `${w} / ${h}`, viewTransitionName: name }}>
       <img src={asset.src} alt={asset.alt} loading={eager ? 'eager' : 'lazy'} decoding="async" style={style} />
     </div>
   )
-}
-
-/** Where a statement or an image comes from: the document online, or its local path. */
-export function DocRef({ doc, label }) {
-  const url = docUrl(doc)
-  const title = label ?? DOCS[doc]?.title
-  if (!DOCS[doc]) return null
-  return url ? (
-    <a className="atlas-docref" href={url} target="_blank" rel="noreferrer">
-      {title}
+  if (!enlarge) return picture
+  return (
+    <a className="plate-zoom" href={asset.src} target="_blank" rel="noreferrer"
+      aria-label={`Open full-size image in a new tab: ${asset.caption}`}>
+      {picture}
+      <span aria-hidden="true">↗</span>
     </a>
-  ) : (
-    <span className="atlas-docref is-local" title={`Not yet published; in the working copy at ${DOCS[doc].path}`}>
-      {title} <span className="atlas-docref-path">· local</span>
-    </span>
   )
 }
 
-/** An image with what it is, its caption, and its source. */
-export function Figure({ id, className = '', eager = false, caption = true }) {
+/** Where a statement or an image comes from: the document on the repository. */
+export function DocRef({ doc, label }) {
+  const url = docUrl(doc)
+  if (!url) return null
+  return (
+    <a className="atlas-docref" href={url} target="_blank" rel="noreferrer">
+      {label ?? DOCS[doc].title}
+    </a>
+  )
+}
+
+/** An image's caption, then quietly what it is and where it comes from. */
+export function Caption({ asset, caption = true, name }) {
+  const ai = asset.prov?.startsWith('AI-generated')
+  return (
+    <figcaption>
+      {caption && (
+        <span className="atlas-caption">
+          {name && <strong className="element-name">{name}</strong>}
+          {asset.caption}
+        </span>
+      )}
+      <span className={`atlas-prov${ai ? ' is-ai' : ''}`}>{asset.prov}</span>
+      <DocRef doc={asset.doc} />
+    </figcaption>
+  )
+}
+
+/** An image with its caption, what it is, and its source. */
+export function Figure({ id, name, enlarge, className = '', eager = false, caption = true, style }) {
   const asset = ASSETS[id]
   return (
-    <figure className={`atlas-figure ${className}`}>
-      <Picture asset={asset} eager={eager} />
-      <figcaption>
-        <span className={`atlas-kind kind-${asset.kind}`}>{KINDS[asset.kind]}</span>
-        {asset.credit && <span className="atlas-credit">{asset.credit}</span>}
-        {caption && <span className="atlas-caption">{asset.caption}</span>}
-        <DocRef doc={asset.doc} />
-      </figcaption>
+    <figure className={`atlas-figure ${className}`} style={style}>
+      <Picture asset={asset} eager={eager} enlarge={enlarge} />
+      <Caption asset={asset} caption={caption} name={name} />
     </figure>
   )
 }

@@ -2000,6 +2000,7 @@ Performance, reproducibility and simulation integrity are considered throughout.
   height.
 - [ ] **C09 — Atlas & world archive.** The world's history kept and presented: the Atlas, and a record a run leaves
   behind.
+  - [x] 2026-12-14 · Five Atlas chapters approved, including the final Gemini selection in Fragments. Run archiving remains open. Preview verification and rights review are separate from production approval.
 
 ## Cross-cutting art direction
 

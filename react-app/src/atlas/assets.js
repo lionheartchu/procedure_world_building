@@ -1,398 +1,194 @@
 /**
- * Every image the Atlas shows, from where the project keeps it (docs/), with
- * what it is. The kind is shown with each image, so an app capture is never
- * mistaken for a design study or someone else's work. Captions follow the
- * studies' own descriptions; nothing here was made for the Atlas, except the
- * portal's five illustrations (PORTAL, below), which say so.
+ * Every image the Atlas shows, with what it is and where it comes from.
  *
- * A crop ([x, y, w, h] in the image's pixels) shows one panel of a labelled
- * comparison sheet, below its burned-in label.
+ * The chapters' images are plates (./plates): web-sized crops and frames of the project's own captures, made from the
+ * files and footage listed in docs/atlas-content.md, and resized only. `prov` says quietly what each one is (which
+ * world, live or staged, a debug view, a headless run); AI-generated studies say so. The landing's image and the
+ * portal's five illustrations are as they were.
  */
 
-// App captures and diagrams (docs/images).
+import firstWalk from '../../../docs/images/11-views.png'
+import construction from '../../../docs/images/28b-forms-clay.jpg'
+import filmTest from '../../../docs/images/39-matter-vs-cue.jpg'
+import growth from '../../../docs/images/28k-g5-growth.jpg'
+import { SIZES } from './plateSizes'
+// The landing: Explore's default overview (study 07).
 import overview from '../../../docs/images/07-p6-default.png'
-import explore from '../../../docs/images/explore-2026-10.png'
-import stream from '../../../docs/images/06-stream.png'
-import flow from '../../../docs/images/06-flow.png'
-import history from '../../../docs/images/05-history.png'
-import colonies from '../../../docs/images/05-colony.png'
-import colonyDetail from '../../../docs/images/05-colony-detail.png'
-import languages from '../../../docs/images/05-languages.png'
-import growth from '../../../docs/images/05-growth.png'
-import light from '../../../docs/images/09-overview.png'
-import branchingClose from '../../../docs/images/08r-close.png'
-import branchingFirst from '../../../docs/images/08-close.png'
-import volume from '../../../docs/images/03-cohesive-fractured.png'
-import stills from '../../../docs/images/10-stage2-stills.png'
-import record from '../../../docs/images/10-stage2-record.png'
-import stageApp from '../../../docs/images/10-stage2-app.png'
-import tissueMap from '../../../docs/images/10-tissue-map.png'
-import tissueClose from '../../../docs/images/10-tissue-close.png'
-import greyboxTried from '../../../docs/images/10-greybox-tried.png'
-import greyboxViews from '../../../docs/images/10-greybox-views.png'
-import foldSection from '../../../docs/images/10-fold-section.png'
-// AI-generated concept studies (docs/references/concept-studies).
-import dreamOrganism from '../../../docs/references/concept-studies/Dream Organism.png'
-import bridgework from '../../../docs/references/concept-studies/Bridgework.png'
-import membraneBloom from '../../../docs/references/concept-studies/Membrane Bloom.png'
-import branchingConcept from '../../../docs/references/concept-studies/branching2.png'
-import voxConcept from '../../../docs/references/concept-studies/vox-ref1.png'
-// AI-generated design studies for the lifecycle (docs/references).
-import habitat from '../../../docs/references/01-habitat.png'
-import remains from '../../../docs/references/02.png'
-import readings from '../../../docs/references/03.png'
-import body from '../../../docs/references/04-body1.png'
-import generations from '../../../docs/references/05-body2.png'
-import conduitStudy from '../../../docs/references/conduit-01.png'
-// External references (docs/references).
-// The portal's five chapter illustrations: tightly cropped, web-sized copies of the
-// originals in docs/references/atlas-layout (kept unchanged there).
+// The portal's five chapter illustrations: tightly cropped, web-sized copies of the originals in
+// docs/references/atlas-layout (kept unchanged there).
 import worldIllustration from './portal/world.webp'
 import lifeIllustration from './portal/life-cycles.webp'
 import exchangeIllustration from './portal/matter-exchange.webp'
 import notesIllustration from './portal/field-notes.webp'
 import fragmentsIllustration from './portal/fragments.webp'
 
-/** What each kind is, as shown beside the image. */
-export const KINDS = {
-  capture: 'App capture',
-  data: 'From simulation data',
-  diagram: 'Technical diagram',
-  concept: 'AI-generated concept study',
-  design: 'AI-generated design study · proposed behaviour',
-  external: 'External reference',
-  drawing: 'Drawn for the Atlas from project data',
-  illustration: 'Conceptual illustration · not a screenshot or simulation evidence',
-}
+const PLATES = import.meta.glob('./plates/*.webp', { eager: true, import: 'default' })
 
-/** One panel of the lifecycle demo's labelled sequence, below its label. */
-const STILLS_ROW = 2745 / 7
-const still = (row, time, caption) => ({
-  src: stills,
-  size: [1246, 2745],
-  crop: [0, Math.round(row * STILLS_ROW) + 42, 618, Math.round(STILLS_ROW) - 46],
-  kind: 'capture',
-  doc: 'study10',
-  alt: `The lifecycle demo at ${time}, with the record kept: ${caption}`,
-  caption,
-})
+/** One plate: its file, its size, what it is, its caption, its description and its source document. */
+const p = (id, prov, caption, alt, doc) => ({ src: PLATES[`./plates/${id}.webp`], size: SIZES[id], prov, caption, alt, doc })
+
+const AI_CONCEPT = 'AI-generated concept study'
+const AI_DESIGN = 'AI-generated design study'
 
 export const ASSETS = {
   overview: {
     src: overview,
     size: [1600, 1000],
-    kind: 'capture',
+    prov: 'Explore',
     doc: 'study07',
     alt: 'The default overview: one atmosphere over the habitat, soft residue bands across the middle ground, mist low in the basins',
     caption: 'One atmosphere over the habitat: residue bands carried by moving air, mist low in the basins.',
   },
-  explore: {
-    src: explore,
-    size: [1600, 1000],
-    kind: 'capture',
-    doc: 'readme',
-    alt: 'The app as it opens: a lavender landscape under soft haze, pale translucent colonies, fine particles in the air, and the Explore panel on the right',
-    caption: 'The app as it opens on Explore, with its panel. 14 October 2026.',
-  },
-  stream: {
-    src: stream,
-    size: [1400, 875],
-    kind: 'capture',
-    doc: 'study06',
-    alt: 'A broad, shallow translucent stream lying in a soft channel, widening toward the basin, with pale forms on the bank',
-    caption: 'A water vein lying in its channel, widening as it runs down toward the basin.',
-  },
-  flow: {
-    src: flow,
-    size: [1932, 400],
-    kind: 'capture',
-    doc: 'study06',
-    alt: 'Streams 0 (no channel), Flow 0 (a narrow stream) and Flow 1 (a small brook), same camera',
-    caption: 'No stream, a narrow stream, a small brook: the same camera.',
-  },
-  history: {
-    src: history,
-    size: [1932, 400],
-    kind: 'capture',
-    doc: 'study05',
-    alt: 'History 0, 40 and 120 seconds: young colonies, then established ones',
-    caption: 'History at 0, 40 and 120 seconds: young colonies, then established ones.',
-  },
-  colonies: {
-    src: colonies,
-    size: [1600, 1000],
-    kind: 'capture',
-    doc: 'study05',
-    alt: 'Five colonies on the default landform: lobed membrane frills rising out of pale tissue, taut strands crossing between them, empty ground between colonies',
-    caption: 'Colonies on the default landform. Nothing was placed by hand, and nothing at random either.',
-  },
-  colonyDetail: {
-    src: colonyDetail,
-    size: [1280, 602],
-    kind: 'capture',
-    doc: 'study05',
-    alt: "The near colony: one lobed frill rising out of the colony's tissue, a rib up its tallest crest, granular crust around its base",
-    caption: "One lobed frill rising out of the colony's tissue, a rib up its tallest crest, crust around its base.",
-  },
-  languages: {
-    src: languages,
-    size: [1932, 1046],
-    kind: 'capture',
-    doc: 'study05',
-    alt: 'Each language solo (top) and where it may grow (bottom), with the colony rings and what was placed',
-    caption: 'Each language alone (top), and where it may grow (bottom).',
-  },
-  growth: {
+
+  // 01 · World
+  'world-hero': p('world-hero', 'ahab9 · live', 'Ten metres above the western side of the island, at 41:50.', 'From ten metres above the island: violet ground cut by water channels, pale translucent formations at the colonies, layered ridges on the horizon', 'study74'),
+  'world-build-1': p('world-build-1', 'b03final · live', 'Ground and sediment.', 'The island seen low and far: bare violet ground under a pale sky', 'architecture'),
+  'world-build-2': p('world-build-2', 'b03final · live', 'Water fills the channels.', 'The same view, with water in the channels and basins', 'architecture'),
+  'world-build-3': p('world-build-3', 'b03final · live', 'Colonies rise along the banks.', 'The same view, with colonies and their residents', 'architecture'),
+  'world-build-4': p('world-build-4', 'b03final · live', 'Haze softens the ridges.', 'The same view, with haze and drifting air', 'architecture'),
+  'world-terrain': p('world-terrain', 'Explore', 'A continuous field of heights rises into ridges.', 'A dark lavender landform under haze', 'study01'),
+  'world-water': p('world-water', 'Explore', 'A vein follows the downhill path carved into the ground.', 'A broad translucent stream widening toward a basin, pale forms on its bank', 'study06'),
+  'world-air': p('world-air', 'Explore', 'Dust and wisps drift on the same current.', 'Wisps drifting round a colony in a dark lavender world', 'study07'),
+  'world-membranes': p('world-membranes', 'Explore', 'Thin sheets fold into lobes around a common base.', 'Translucent lobed sheets of a colony', 'study05'),
+  'world-branching': p('world-branching', 'Explore', 'Fine forks of tissue trace the matter in the ground.', "Fine pale micro-branching lying in a colony's ground, partly beneath its surface", 'study08'),
+  'world-residue': p('world-residue', 'M3S · live', 'Pale deposits settle beneath the residents that released them.', 'Pale deposit on the ground beside a colony', 'study43'),
+  'world-light': p('world-light', 'Explore', 'A glow gathers where colonies have left matter behind.', 'Colonies glowing softly from the matter beneath them', 'study09'),
+  'world-colonies': p('world-colonies', 'M3S · live', 'Groups of residents follow patches of sediment into the distance.', 'Pale colonies spread across a wide horizon', 'study05'),
+  'world-explore': p('world-explore', 'Explore', 'The island from above, with its generation controls.', 'The world in Explore: a lavender landscape under haze, translucent colonies, the parameter panel on the right', 'readme'),
+  'world-habitat': p('world-habitat', 'ahab9 · live', 'The Habitat at walking height, entering colony 1.', 'Walking into a colony: a tendril arcing overhead, translucent membranes and glass formations around it', 'study74'),
+  'atmo-neutral': p('atmo-neutral', 'ahab12 · staged', 'Neutral: the world as drawn.', 'The Habitat in its own glacial violet: a pale sky over violet ground and membranes', 'study107d'),
+  'atmo-emergence': p('atmo-emergence', 'ahab12 · staged', 'Emergence: a periwinkle sky, a pearl horizon.', 'The same view under a clear periwinkle sky with a pearl-white horizon', 'study107d'),
+  'atmo-afterglow': p('atmo-afterglow', 'ahab12 · staged', 'Afterglow: a dusk after abundance.', 'The same view at dusk: a peach horizon under a deepening violet sky', 'study107d'),
+  'atmo-quiet': p('atmo-quiet', 'ahab12 · staged', 'Quiet: a violet night.', 'The same view in violet-black night, the membranes faintly lit', 'study107d'),
+  'atmo-flourishing': p('atmo-flourishing', 'ahab12 · replayed', 'At 15:17, Flourishing reaches its strongest recorded expression within Emergence.', 'A wide view of the world with membranes holding pearlescent colour and glints on the water', 'study107j'),
+
+  // 02 · Life Cycles
+  'life-growth': {
     src: growth,
-    size: [1932, 806],
-    kind: 'capture',
-    doc: 'study05',
-    alt: 'Growth 0.25 to 1.0: tissue spreading, frills unfurling, structure reaching',
-    caption: 'Growth from 0.25 to 1: tissue spreading, frills unfurling, structure reaching.',
+    size: [1500, 500],
+    caption: 'Seed 7, from bud to open wing.',
+    prov: 'G5 · shader growth clock',
+    alt: 'Six stages in reading order. A small white bud rises, cups inward and unfurls a long tail against pale lavender.',
+    doc: 'study28k',
   },
-  light: {
-    src: light,
-    size: [1606, 500],
-    kind: 'capture',
-    doc: 'study09',
-    alt: 'Before and after the composition and light pass: colonies gather around a first, fuller colony and light is held in the ground around them',
-    caption: 'Before and after the composition and light pass.',
+  'life-hero': p('life-hero', 'ahab9 · live', 'Approaching colony 12, forty-one minutes after arrival.', "At walking height: a tendril arcing overhead, a tall translucent resident's veil, glass formations among the residents", 'study74'),
+  'life-whorl': p('life-whorl', 'wireframe · Study 28E', "Whorl · Lobes fan out from a single foot.", 'A wireframe of a fanned, many-lobed membrane rising from one foot', 'study28e'),
+  'life-04c': p('life-04c', 'wireframe · Study 28H', 'Porous shell · Joined spans leave openings between the bodies.', 'A wireframe of a porous, swollen shell with rounded openings', 'study28h'),
+  'life-g5-28': p('life-g5-28', 'clay · Study 28K', 'Seed 28.', 'A clay render of a long, bowed ply', 'study28k'),
+  'life-g5-7': p('life-g5-7', 'clay · Study 28K', 'Seed 7.', 'The same rule with another seed: a shorter, curling ply', 'study28k'),
+  'life-g5-101': p('life-g5-101', 'clay · Study 28K', 'Seed 101.', 'The same rule with a third seed: a ply curled back on itself', 'study28k'),
+  'life-g5-close': p('life-g5-close', 'clay · Study 28K', 'Clay reveals the ridges.', 'A close clay view of a ply curling over', 'study28k'),
+  'life-g5-material': p('life-g5-material', 'Study 28K', 'Light gathers along the overlap.', 'The same curl in translucent lavender material', 'study28k'),
+  'life-hold': p('life-hold', 'M5A2 · colony 8', 'Standing, still holding its reserve.', 'Two residents seen from above: one upright and full, one slender', 'study43'),
+  'life-release': p('life-release', 'M5A2 · colony 8', 'The crest bows as films detach.', 'The left resident bowed over, films leaving it', 'study43'),
+  'life-relax': p('life-relax', 'M5A2 · colony 8', 'Upright again as its neighbour gives.', 'The left resident upright again; films leave the right one', 'study43'),
+  'life-dormant': p('life-dormant', 'M5A2 · colony 0, resident 2', 'The crest folds close to the ground.', 'A resident folded low and quiet', 'study43'),
+  'life-sense-rest': p('life-sense-rest', 'M3S · live', 'At rest, the visitor at a distance.', 'A resident standing open', 'study24'),
+  'life-sense-gather': p('life-sense-gather', 'M3S · live', 'Gathered into itself as the visitor comes close.', 'The same resident gathered and narrowed', 'study24'),
+  'life-sense-return': p('life-sense-return', 'M3S · live', 'Open again once they step back.', 'The same resident open again', 'study24'),
+  'life-taut-after': p('life-taut-after', 'Study 24 · paused', 'Taut · a narrow, frosted sail.', 'The same resident closed into a narrow, densely frosted sail', 'study24'),
+  'life-slack-after': p('life-slack-after', 'Study 24 · paused', 'Slack · a slight recoil and haze.', 'The same resident with its crest drawn back, faintly hazed', 'study24'),
+  'life-tendril-attend': p('life-tendril-attend', 'Study 26', 'The tip lifts and pauses.', 'A tendril lifted and still above a colony', 'study26'),
+  'life-tendril-return': p('life-tendril-return', 'Study 26', 'A few seconds later, adrift again.', 'The same tendril lowered again', 'study26'),
+  'life-farewell-1': p('life-farewell-1', 'ahab12 · study clock', 'A living arch spans the ground.', "A resident standing as an arch over the colony's ground", 'study84'),
+  'life-farewell-2': p('life-farewell-2', 'ahab12 · study clock', 'Light drains from the crest, leaving clear glass.', 'The arch turned to clear, pale glass', 'study84'),
+  'life-farewell-3': p('life-farewell-3', 'ahab12 · study clock', 'The arch folds towards its foot.', 'The glass arch curling and thinning', 'study84'),
+  'life-farewell-4': p('life-farewell-4', 'ahab12 · study clock', 'A faint trace settles into the residue.', 'Only a faint trace where the arch stood', 'study84'),
+
+  // 03 · Matter Exchange
+  'matter-hero': p('matter-hero', 'ahab9 · live', 'Across the water to colony 1, forty minutes after arrival.', 'Deep violet water in the foreground, glass formations along the far shore, pale residue on the ground to the right', 'study74'),
+  'matter-a-4': p('matter-a-4', 'Study 43 · colony 6', 'A newborn forming on it.', 'A new resident rising where the matter settled', 'study43'),
+  'matter-b-gift': p('matter-b-gift', 'b03final · live', 'A gift in transit inside a vein, from a fuller resident to one in need.', 'A warm, pale parcel of matter moving through a translucent vein in the ground between residents', 'study49'),
+  'matter-record': p('matter-record', 'ahab9 · debug view', 'The record: matter multiplied by the time it has lain.', 'The island with the record overlaid: blue where it is young, violet rising, orange where it is oldest', 'study65'),
+  'matter-formed': p('matter-formed', 'ahab9 · live', 'The formation grown from it, at the same moment.', 'The same view with the accreted formations: mineral skin, glass and crystals where the record is oldest', 'study65'),
+  'matter-time-16': p('matter-time-16', 'ahab9 · live, accelerated ×120', 'The first frills rise between the residents.', "Colony 1's formation early: a few small glass bodies among the residents", 'study74'),
+  'matter-time-40': p('matter-time-40', 'ahab9 · live, accelerated ×120', 'Glass bodies crowd the ground.', 'The same formation fuller, glass bodies crowding the ground', 'study74'),
+  'matter-time-80': p('matter-time-80', 'ahab9 · live, accelerated ×120', 'Gaps open where residents have drawn down the deposit.', 'The same formation thinner where bodies have receded', 'study74'),
+  'matter-time-115': p('matter-time-115', 'ahab9 · live, accelerated ×120', 'The formation begins to fill again.', 'The same formation growing again', 'study74'),
+  'matter-tissue-1': p('matter-tissue-1', 'ahab12 · live, accelerated', 'A low network spreads as matter enters the store.', "A pale tissue spreading low across colony 9's ground", 'study104'),
+  'matter-tissue-2': p('matter-tissue-2', 'ahab12 · live, accelerated', 'The store holds its matter as the ground around it empties.', 'The tissue full and still', 'study104'),
+  'matter-tissue-3': p('matter-tissue-3', 'ahab12 · live, accelerated', 'A gift seeds a pioneer. The outer lobes begin to withdraw.', 'The tissue thinning from its far edge', 'study104'),
+  'matter-tissue-4': p('matter-tissue-4', 'ahab12 · live, accelerated', 'Withdrawn to a remnant at its root.', 'Only a small remnant of tissue at its root', 'study104'),
+  'matter-recovery': p('matter-recovery', 'ahab12 · live, accelerated', 'Colony 9, during the return of the first pair.', "A new resident beside colony 9's arch, the tissue low on the ground", 'study106'),
+  'matter-persistent': p('matter-persistent', 'ahab11 · live', 'Colony 1 stays occupied through sixteen endings.', 'Colony 1 from above, still occupied', 'study77'),
+  'matter-recolonised': p('matter-recolonised', 'ahab11 · live', 'Colony 8 fills again five times, one resident at a time.', 'Colony 8 from above with new residents', 'study77'),
+  'matter-abandoned': p('matter-abandoned', 'ahab11 · live', 'Colony 11 empties after 25 minutes and stays empty.', 'Colony 11 from above, its formations without residents', 'study77'),
+
+  // 04 · Field Notes
+  'notes-walk': {
+    src: firstWalk, size: [1138, 1074], prov: 'Study 11 · prototype', doc: 'study11',
+    caption: 'First walks. At the lower right, the view beyond the edge of the slab.',
+    alt: 'Six early camera tests, from a bright membrane overhead to an empty horizon beyond the terrain.',
   },
-  lightAfter: {
-    src: light,
-    size: [1606, 500],
-    crop: [806, 52, 800, 446],
-    kind: 'capture',
-    doc: 'study09',
-    alt: 'Colonies gathered around a first, fuller colony, with light held in the ground around them',
-    caption: 'Light held in the matter the colonies laid down, not cast from a source.',
+  'notes-construction': {
+    src: construction, size: [1920, 1472], prov: 'Clay · seed 28', doc: 'study28b',
+    caption: 'Studies 28, 28A and 28B. Three detached fans appear in the middle of the second row.',
+    alt: 'Four rows of white clay forms comparing three successive constructions at a fixed seed.',
   },
-  branchingClose: {
-    src: branchingClose,
-    size: [1600, 1000],
-    kind: 'capture',
-    doc: 'study08',
-    alt: "A close-up about two units from a colony's anchor: fine pale micro-branching lying in the colony's ground, partly beneath its surface",
-    caption: "Close, about two units from a colony's anchor: micro-branching lying in its ground, partly beneath the surface.",
+  'notes-film-test': {
+    src: filmTest, size: [2028, 734], prov: 'Study 39 · diagnostic comparison', doc: 'study39',
+    caption: 'Film 16 with the air visible, with the motes hidden, and with the signal marked.',
+    alt: 'Two moments in the drift of a film, each repeated with different layers isolated.',
   },
-  branchingFirst: {
-    src: branchingFirst,
-    size: [1600, 1000],
-    kind: 'capture',
-    doc: 'study08',
-    alt: 'The first branching pass: fine luminous roots spreading from a colony across the ground',
-    caption: 'The first branching pass, set aside: it read as bright lines laid over the terrain.',
+  'notes-hero': p('notes-hero', 'Habitat D · live', 'Arrival in Habitat D, looking across the shallows.', 'A pale, open landscape with a colony of translucent forms and a tendril at its centre, low ridges on the horizon', 'study17'),
+  'notes-history': p('notes-history', 'Explore', 'History at 120 s: colonies established on their record.', 'Colonies standing on a dark landform', 'study05'),
+  'notes-volume': p('notes-volume', 'Explore · Study 03', 'A volume pushed to porosity 0.95: flakes with no parent mass.', 'Disconnected violet flakes against a dark ground', 'study03'),
+  'notes-m3s': p('notes-m3s', 'M3S · live', 'A later walk through M3S, beneath the sheathed tendrils.', 'A pale world with a resident, its tendril and a colony across a shallow', 'study27'),
+  'notes-noticing': p('notes-noticing', 'Study 24', "Approach, retreat and return, traced over one walk.", 'A chart of response against time, rising, falling and rising again', 'study24'),
+  'notes-core': p('notes-core', 'Study 36', 'The mature Core, generated from a synthetic history.', 'A large faceted mass of mineral glass in the Habitat', 'study36'),
+  'notes-accumulation': p('notes-accumulation', 'headless · Study 64', 'Where matter actually lies, and for how long.', 'Maps of residue over the island, brightest where it has lain longest', 'study64'),
+  'notes-rundown': p('notes-rundown', 'headless · Study 75', 'ahab9 over eight hours: the last resident ends at 3:59.', 'A chart of residents by state, all ended within four hours', 'study75'),
+  'notes-renewal': p('notes-renewal', 'headless · Study 76', 'Residents alive, with and without renewal.', 'A chart: without renewal the population falls to none; with it, it holds', 'study76'),
+  'notes-atmo-2130': p('notes-atmo-2130', 'ahab12 · live', '21 h 30 · Afterglow.', 'The same view under a peach dusk', 'study107'),
+
+  // 05 · Fragments
+  'frag-hero': p('frag-hero', 'ahab9 · live', 'Colony 1 from a low angle.', 'Translucent membranes and an arching tendril against a deep violet sky, bright where light passes through them', 'study74'),
+  'world-channel': {
+    src: PLATES['./plates/world-channel.webp'], size: [1376, 768],
+    prov: 'AI-generated concept study · Gemini', caption: 'A last thread of light in the valley.',
+    alt: 'A bright channel winds through a shadowed valley beneath translucent arches', doc: 'register',
   },
-  volume: {
-    src: volume,
-    size: [1856, 923],
-    crop: [40, 150, 1380, 760],
-    kind: 'capture',
-    doc: 'study03',
-    alt: 'The volume study: a continuous mass with local fracture',
-    caption: 'The volume study: a continuous mass with local fracture.',
+  'world-basin': {
+    src: PLATES['./plates/world-basin.webp'], size: [1376, 768],
+    prov: 'AI-generated concept study · Gemini', caption: 'The Silent Basin.',
+    alt: 'A silver channel winds towards translucent arches beneath layers of mist and distant hills', doc: 'register',
   },
-  stillsLie: still(1, '30 s', '#1 lies down.'),
-  stillsSettled: still(3, '62 s', 'Its films have settled: a faint contour, and residue beside it.'),
-  stillsRises: still(5, '92 s', '#4 rises on the residue and takes it up.'),
-  recordOn: {
-    src: stageApp,
-    size: [1210, 962],
-    crop: [0, 513, 600, 445],
-    kind: 'capture',
-    doc: 'study10',
-    alt: 'At 94 s with the record kept: #4 stands on the residue',
-    caption: 'Record kept: at 94 s, #4 stands on the residue.',
+  'world-dusk': {
+    src: PLATES['./plates/world-dusk.webp'], size: [1672, 941],
+    prov: 'AI-generated concept study · ChatGPT', caption: 'A colony dissolving into dusk.',
+    alt: 'Overlapping translucent membranes recede into deep rose and violet mist', doc: 'register',
   },
-  recordOff: {
-    src: stageApp,
-    size: [1210, 962],
-    crop: [610, 513, 598, 445],
-    kind: 'capture',
-    doc: 'study10',
-    alt: 'At 94 s with the record switched off: the same films settled, nothing has formed',
-    caption: 'Record off: the same films settled, and nothing forms.',
-  },
-  record: {
-    src: record,
-    size: [848, 1314],
-    kind: 'data',
-    doc: 'study10',
-    alt: "The record from the simulation's data: with feedback on, #1's residue lies by its contour and #4 rises from it; with it off, the same films settle and nothing forms",
-    caption: "From the simulation's data: the residue, the contour and the new resident, with the record kept, off, and with only #1's residue erased.",
-  },
-  tissueMap: {
-    src: tissueMap,
-    size: [1448, 764],
-    kind: 'data',
-    doc: 'study10',
-    alt: "Top down, from the simulation's data: the tissue begins at #1's base, explores and branches, reaches colonies 1 and 2 and fuses, thickens along the paths that carry most, and thins elsewhere",
-    caption: "Top down, 90 to 900 s: the tissue begins where matter entered the ground, reaches colonies 1 and 2, thickens where it carries most and thins elsewhere.",
-  },
-  tissueTrunk: {
-    src: tissueMap,
-    size: [1448, 764],
-    crop: [0, 400, 478, 342],
-    kind: 'data',
-    doc: 'study10',
-    alt: 'The shared tissue at 400 s, top down: the paths that carry most have thickened into a trunk',
-    caption: '400 s, top down: the paths that carry most have thickened into a trunk.',
-  },
-  tissueThumb: {
-    src: tissueMap,
-    size: [1448, 764],
-    crop: [970, 400, 478, 342],
-    kind: 'data',
-    doc: 'study10',
-    alt: 'The shared tissue at 900 s, top down: dormant traces remain',
-    caption: '900 s: dormant traces remain.',
-  },
-  tissueArrives: {
-    src: tissueClose,
-    size: [1608, 1008],
-    crop: [0, 22, 800, 478],
-    kind: 'capture',
-    doc: 'study10',
-    alt: 'At colony 1, 276 s: the tissue arrives and its pocket fills',
-    caption: '276 s, colony 1: the tissue arrives; its pocket fills.',
-  },
-  tissueRises: {
-    src: tissueClose,
-    size: [1608, 1008],
-    crop: [806, 22, 802, 478],
-    kind: 'capture',
-    doc: 'study10',
-    alt: 'At colony 1, 300 s: a new resident rises from what the tissue carried',
-    caption: '300 s, colony 1: a new resident rises from what the tissue carried.',
-  },
-  tissueMoving: {
-    src: tissueClose,
-    size: [1608, 1008],
-    crop: [0, 528, 800, 470],
-    kind: 'capture',
-    doc: 'study10',
-    alt: 'Near colony 2 at 296 s: a pale band of tissue in the ground, with matter moving inside it',
-    caption: '296 s, near colony 2: matter moving inside the tissue.',
-  },
-  greyboxTried: {
-    src: greyboxTried,
-    size: [2262, 474],
-    kind: 'capture',
-    doc: 'study10',
-    alt: 'Five forms tried for the tissue above ground before the one kept, in plain grey, close and low',
-    caption: 'Five forms tried for the tissue above ground before the one kept, in plain grey: geometry before material.',
-  },
-  greyboxViews: {
-    src: greyboxViews,
-    size: [2230, 814],
-    kind: 'capture',
-    doc: 'study10',
-    alt: 'The tissue greybox at 300 s beside the ground-level tissue, in five views',
-    caption: 'The tissue greybox beside the ground-level tissue, in five views.',
-  },
-  foldSection: {
-    src: foldSection,
-    size: [1080, 983],
-    kind: 'diagram',
-    doc: 'study10',
-    alt: 'The fold study section, to scale: a long trailing edge, a hump, a crest that rolls over an undercut, an inner skin',
-    caption: 'A fold study for the tissue, in section, as built; superseded by the greybox.',
-  },
-  dreamOrganism: {
-    src: dreamOrganism,
-    size: [1448, 1086],
-    kind: 'concept',
-    doc: 'references',
-    alt: 'Concept study, Dream Organism: a trace-grown colony',
-    caption: 'Dream Organism: growth as trace, gather, accrete, wrap. Guidance for study 05.',
-  },
-  membraneBloom: {
-    src: membraneBloom,
-    size: [1448, 1086],
-    kind: 'concept',
-    doc: 'references',
-    alt: 'Concept study, Membrane Bloom: translucent skins, folded blooms, apertures',
-    caption: 'Membrane Bloom: translucent skins, folded blooms, apertures. Loose guidance for the membranes of study 05.',
-  },
-  bridgework: {
-    src: bridgework,
-    size: [1448, 1086],
-    kind: 'concept',
-    doc: 'references',
-    alt: 'Concept study, Bridgework: spans, tensile connections, porous structure',
-    caption: 'Bridgework: spans, tensile connections. For study 05.',
-  },
-  branchingConcept: {
-    src: branchingConcept,
-    size: [1448, 1086],
-    kind: 'concept',
-    doc: 'references',
-    alt: 'Concept study for branching at a colony: beaded roots, veins rising into the membranes',
-    caption: 'Branching at a colony: beaded roots, veins rising into the membranes. For study 08.',
-  },
-  voxConcept: {
-    src: voxConcept,
-    size: [1672, 941],
-    kind: 'concept',
-    doc: 'references',
-    alt: 'Concept study for the volume: a lobed mass with few large openings',
-    caption: 'Cohesive substrate: a lobed mass, few large openings. For study 03.',
-  },
-  habitat: {
-    src: habitat,
-    size: [1536, 1024],
-    kind: 'design',
-    doc: 'handoff',
-    alt: 'Design board 01, One shared habitat: local endings change distant beginnings',
-    caption: 'One shared habitat: local endings change distant beginnings.',
-  },
-  remains: {
-    src: remains,
-    size: [1536, 1024],
-    kind: 'design',
-    doc: 'handoff',
-    alt: 'Design board 02, What remains becomes a condition: one place, six moments',
-    caption: 'What remains becomes a condition: one place, six moments.',
-  },
-  readings: {
-    src: readings,
-    size: [1536, 1024],
-    kind: 'design',
-    doc: 'handoff',
-    alt: 'Design board 03, Three readings of time: age, present state, and the history of a place',
-    caption: 'Three readings of time: age, present state, and the history of a place.',
-  },
-  body: {
-    src: body,
-    size: [1536, 1024],
-    kind: 'design',
-    doc: 'handoff',
-    alt: 'Design board 04, The ground has a body: residents emerge on a body that outlasts them',
-    caption: 'The ground has a body: residents emerge on a body that outlasts them. A proposal; the emergent core it shows is not built.',
-  },
-  generations: {
-    src: generations,
-    size: [1536, 1024],
-    kind: 'design',
-    doc: 'handoff',
-    alt: 'Design board 05, One body, many generations: continuity does not mean an unchanging state',
-    caption: 'One body, many generations: continuity does not mean an unchanging state.',
-  },
-  conduitStudy: {
-    src: conduitStudy,
-    size: [1448, 1086],
-    kind: 'design',
-    doc: 'study10',
-    alt: 'Design board, Shared conduit study: local release can support distant emergence',
-    caption: 'Shared conduit study: local release can support distant emergence.',
-  },
+  'frag-dream': p('frag-dream', AI_CONCEPT, 'Dream Organism: growth as trace, gather, accrete, wrap.', 'A concept board of a luminous, coral-like colony with detail panels', 'references'),
+  'frag-body': p('frag-body', AI_DESIGN, 'The ground has a body: residents emerge on a body that outlasts them.', 'A design board of membranes rising from a continuous body in the ground', 'references'),
+  'frag-ahab6': p('frag-ahab6', 'Study 71', "Bodies built from the residents' own membranes, read as fans.", 'Formations of fanned membrane bodies over a colony', 'study71'),
+  'frag-library': p('frag-library', 'staged · Study 100', "An authored mantle on colony 9's arch.", 'A smooth lavender mantle lifted on one side beside a ghosted arch, on a pale grid', 'study100'),
+
+  // Archives (closed by default)
+  'arch-morph-board': p('arch-morph-board', 'Study 28', 'Four tendencies grown by one generator.', 'Four colonies of different membrane tendencies side by side', 'study28'),
+  'arch-farewell-board': p('arch-farewell-board', 'ahab12 · live', 'The farewell in ecological time: three residents after their end events.', 'Three rows of frames of three residents fading after they end', 'study85'),
+  'arch-layers-1': p('arch-layers-1', 'ahab9 · live', 'The same moment without the formations.', 'The island without its formations', 'study65'),
+  'arch-layers-3': p('arch-layers-3', 'ahab9 · live', 'With the skin only.', 'The island with only its mineral skin', 'study65'),
+  'arch-layers-4': p('arch-layers-4', 'ahab9 · live', 'With the skin and glass.', 'The island with skin and glass bodies', 'study65'),
+  'arch-recovery-chart': p('arch-recovery-chart', 'headless · Study 107', "Colony 9 over 48 hours: its residents, its tissue's store, the conditions the observer reads.", 'Charts of colony 9 recovering twice and of the observed conditions', 'study107'),
+  'arch-signal-debug': p('arch-signal-debug', 'debug view · Study 39', 'One real signal, followed.', 'A signal debug panel beside a colony', 'study39'),
+  'arch-caustics': p('arch-caustics', 'ahab12 · replayed', 'Study 107H. Light patterns on water and ground, set aside.', 'Views with light patterns on the ground and water', 'checklist'),
+  'arch-tidal': p('arch-tidal', 'b03tide · live', 'Tidal lamination: rejected as unfinished geometry (B03b-2).', 'Views of stacked laminae on the ground', 'study49'),
+  'arch-ahab3': p('arch-ahab3', 'ahab3 · live', 'One accumulated material from the ground up (ahab3): less convincing.', 'Views of formations as continuous mineral crust', 'study64'),
+  'ai-membrane-bloom': p('ai-membrane-bloom', AI_CONCEPT, 'Membrane Bloom: translucent skins, folded blooms, apertures.', 'A concept board of translucent folded blooms', 'references'),
+  'ai-bridgework': p('ai-bridgework', AI_CONCEPT, 'Bridgework: spans, tensile connections.', 'A concept board of luminous spans and tensile connections', 'references'),
+  'ai-branching': p('ai-branching', AI_CONCEPT, 'Branching at a colony: beaded roots, veins rising into membranes.', 'A concept image of beaded roots spreading from a colony', 'references'),
+  'ai-vox': p('ai-vox', AI_CONCEPT, 'A cohesive substrate: a lobed mass with few large openings.', 'A concept board of a lobed mass', 'references'),
+  'ai-habitat': p('ai-habitat', AI_DESIGN, 'One shared habitat: local endings change distant beginnings.', 'A design board of membranes across a shared ground', 'references'),
+  'ai-remains': p('ai-remains', AI_DESIGN, 'What remains becomes a condition: one place, six moments.', 'A design board of one place at six moments', 'references'),
+  'ai-readings': p('ai-readings', AI_DESIGN, 'Three readings of time: age, present state, the history of a place.', 'A design board of three readings of time', 'references'),
+  'ai-generations': p('ai-generations', AI_DESIGN, 'One body, many generations.', 'A design board of generations on one body', 'references'),
+  'ai-conduit': p('ai-conduit', AI_DESIGN, 'A shared conduit: local release supporting distant emergence.', 'A design board of a conduit between colonies', 'references'),
 }
 
 /**
- * The portal's five chapter illustrations. Conceptual images supplied for
- * the Atlas: they give each chapter an identity, and are not screenshots of
- * the app nor evidence from its simulation. `size` is the cropped copy's
- * pixels (its visible content, with a little margin).
+ * The portal's five chapter illustrations. AI-generated conceptual images that give each chapter an identity; they
+ * are not screenshots of the app nor evidence from its simulation (disclosed in the asset register).
+ * `size` is the cropped copy's pixels (its visible content, with a little margin).
  */
 export const PORTAL = {
   world: {

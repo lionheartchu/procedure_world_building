@@ -1,12 +1,14 @@
-import { ASSETS, KINDS } from './assets'
+import { useState } from 'react'
+import donor from './exchange-g5-101.webp'
+import newborn from './exchange-g5-7.webp'
+import { ASSETS } from './assets'
 import { CHAPTERS } from './content'
-import { AtlasHeader, ChapterIndex, DocRef, Figure, Link, Picture } from './parts'
+import { AtlasHeader, Caption, ChapterIndex, DocRef, Figure, Link, Picture } from './parts'
 
 /**
- * One chapter, from its entry in content.js: its number, title and a short
- * introduction beside one annotated image; one mechanism; a few chosen
- * images; two observations and two open questions; its sources; an archive
- * of further material, closed until asked for; the neighbouring chapters.
+ * One chapter, from its entry in content.js: its number, title and a short introduction beside one annotated image;
+ * a few curated sections of the project's own images; two observations and two open questions; further reading; an
+ * archive of dense sheets and boards, closed until asked for; the neighbouring chapters.
  */
 
 /** The chapter's image, with its numbered notes pinned to what they describe. */
@@ -33,12 +35,7 @@ function Hero({ chapter }) {
           </div>
         ))}
       </div>
-      <figcaption>
-        <span className={`atlas-kind kind-${asset.kind}`}>{KINDS[asset.kind]}</span>
-        {asset.credit && <span className="atlas-credit">{asset.credit}</span>}
-        <span className="atlas-caption">{asset.caption}</span>
-        <DocRef doc={asset.doc} />
-      </figcaption>
+      <Caption asset={asset} />
       {hero.notes.length > 0 && (
         // The notes again, as a list, for narrow screens and for reading.
         <ol className="hero-notes-list">
@@ -53,20 +50,30 @@ function Hero({ chapter }) {
   )
 }
 
-function Head({ title, status }) {
+/** A section's heading; research after the Final Review says so, quietly. */
+function Head({ title, extended }) {
   return (
     <header className="block-head">
       <h2>{title}</h2>
-      {status && <span className="atlas-status">{status}</span>}
+      {extended && <span className="atlas-extended">Extended research · {extended === true ? 'ahab12' : extended}</span>}
     </header>
   )
+}
+
+/** A section's opening lines. */
+function Lede({ text }) {
+  if (!text) return null
+  return [].concat(text).map((t) => (
+    <p key={t} className="block-lede">
+      {t}
+    </p>
+  ))
 }
 
 /** Steps in one direction, joined by a single line. */
 function Chain({ block }) {
   return (
-    <section className="block block-chain">
-      <Head title={block.title} />
+    <>
       <ol className="chain" style={{ '--n': block.items.length }}>
         {block.items.map((item, k) => (
           <li key={item.title}>
@@ -77,280 +84,439 @@ function Chain({ block }) {
         ))}
       </ol>
       {block.note && <p className="block-note">{block.note}</p>}
-    </section>
+    </>
   )
 }
 
-/** Four steps around a loop: a drawn ring, the steps at its quarters. */
-function Cycle({ block }) {
+/** Moments of one process, in order, each with its own line; one line of provenance beneath. */
+function Sequence({ block }) {
   return (
-    <section className="block block-cycle">
-      <Head title={block.title} status={block.status} />
-      <div className="cycle">
-        <svg className="cycle-ring" viewBox="0 0 400 400" aria-hidden="true">
-          <ellipse cx="200" cy="200" rx="150" ry="132" />
-          <path className="cycle-arc" d="M 200 68 A 150 132 0 0 1 350 200" />
-          {[0, 1, 2, 3].map((k) => {
-            const a = (k * Math.PI) / 2 - Math.PI / 2
-            return <circle key={k} cx={200 + 150 * Math.cos(a)} cy={200 + 132 * Math.sin(a)} r="5.5" />
-          })}
-        </svg>
-        <ol className="cycle-steps">
-          {block.items.map((item, k) => (
-            <li key={item.title} className={`cycle-step at-${k}`}>
-              <span className="cycle-number">{String(k + 1).padStart(2, '0')}</span>
-              <h3>{item.title}</h3>
-              <p>{item.text}</p>
-            </li>
-          ))}
-        </ol>
-      </div>
-    </section>
-  )
-}
-
-/** A resident's stages as a timeline, and three frames from the demo. */
-function Stages({ block }) {
-  return (
-    <section className="block block-stages">
-      <Head title={block.title} status={block.status} />
-      <ol className="stages">
-        {block.stages.map((stage) => (
-          <li key={stage.name}>
-            <span className="stage-time">{stage.time}</span>
-            <span className="stage-name">{stage.name}</span>
-            <span className="stage-text">{stage.text}</span>
-          </li>
-        ))}
-      </ol>
-      <ol className="frames">
+    <>
+      <ol className={`sequence layout-${block.layout ?? 'row'}`} style={{ '--n': block.frames.length }}>
         {block.frames.map((id, k) => (
           <li key={id}>
-            <Picture asset={ASSETS[id]} />
-            <span className="frame-time">{block.times[k]}</span>
-            <span className="frame-text">{ASSETS[id].caption}</span>
+            <Picture asset={ASSETS[id]} enlarge={block.enlarge} />
+            <span className="sequence-step">{block.steps?.[k] ?? String(k + 1).padStart(2, '0')}</span>
+            <span className="sequence-text">{ASSETS[id].caption}</span>
           </li>
         ))}
       </ol>
-      <p className="frames-source">
-        <span className={`atlas-kind kind-${ASSETS[block.frames[0]].kind}`}>{KINDS[ASSETS[block.frames[0]].kind]}</span>
-        Frames from the demo, with the record kept. <DocRef doc={ASSETS[block.frames[0]].doc} />
+      <p className="sequence-source">
+        <span className="atlas-prov">{block.prov ?? ASSETS[block.frames[0]].prov}</span>
+        <DocRef doc={block.doc ?? ASSETS[block.frames[0]].doc} />
       </p>
-    </section>
+    </>
   )
 }
 
-/** Two or three chosen images. */
-function Evidence({ block }) {
+/** Images at different scales on one grid: a composition, not a row of cards. */
+function Mosaic({ block }) {
   return (
-    <section className={`block block-evidence layout-${block.layout ?? 'offset'}`}>
-      <Head title={block.title} />
-      {block.text && <p className="block-lede">{block.text}</p>}
-      <div className={`evidence count-${block.items.length}`}>
-        {block.items.map((id) => (
-          <Figure key={id} id={id} />
+    <div className="mosaic">
+      {block.items.map((item) => (
+        <Figure key={item.asset} id={item.asset} name={item.name} className="mosaic-item" style={{ '--span': item.span, '--lift': item.lift ?? 0 }} />
+      ))}
+    </div>
+  )
+}
+
+/** Two ways of meeting one thing, side by side. */
+function Pair({ block }) {
+  return (
+    <div className="pair">
+      {block.items.map((item) => (
+        <article key={item.asset} className="pair-item">
+          <Figure id={item.asset} />
+          {item.title && <h3>{item.title}</h3>}
+          {item.text && <p>{item.text}</p>}
+        </article>
+      ))}
+    </div>
+  )
+}
+
+/** Forms set out as on a specimen plate: families, one rule at three seeds, the form against its material. */
+function Specimens({ block }) {
+  return (
+    <div className="specimens">
+      <div className="specimen-families">
+        {block.families.map((id) => (
+          <Figure key={id} id={id} className="specimen" />
         ))}
       </div>
-    </section>
-  )
-}
-
-function Status({ block }) {
-  return (
-    <section className="block block-status">
-      <Head title={block.title} />
-      <ul className="status-list">
-        {block.items.map((item) => (
-          <li key={item.label}>
-            <span className="status-label">{item.label}</span>
-            <span className={`status-state state-${item.state.toLowerCase().replace(/[^a-z]+/g, '-')}`}>{item.state}</span>
-            <span className="status-note">{item.note}</span>
-          </li>
+      <div className="specimen-seeds">
+        <h3>{block.seeds.title}</h3>
+        <div className="specimen-row">
+          {block.seeds.items.map((id) => (
+            <figure key={id} className="specimen-seed">
+              <Picture asset={ASSETS[id]} />
+              <figcaption>{ASSETS[id].caption}</figcaption>
+            </figure>
+          ))}
+        </div>
+        <p className="specimen-note">{block.seeds.note} <DocRef doc={block.doc} /></p>
+      </div>
+      <div className="specimen-detail">
+        {block.detail.map((id) => (
+          <figure key={id} className="specimen-close">
+            <Picture asset={ASSETS[id]} />
+            <figcaption>{ASSETS[id].caption}</figcaption>
+          </figure>
         ))}
-      </ul>
-    </section>
+        <p className="specimen-note">
+          {block.detailNote} <DocRef doc={block.doc} />
+        </p>
+      </div>
+    </div>
   )
 }
 
-function Studies({ block }) {
+/** Two images of one moment, one over the other; a handle moves the boundary between them. */
+function Compare({ block }) {
+  const [at, setAt] = useState(50)
+  const a = ASSETS[block.before]
+  const b = ASSETS[block.after]
   return (
-    <section className="block block-studies">
-      <Head title={block.title} />
-      <ol className="studies">
-        {block.items.map((item) => (
-          <li key={item.number}>
-            <span className="study-number">{item.number}</span>
-            <span className="study-thumb">
-              {item.asset ? <Picture asset={ASSETS[item.asset]} ratio={1.6} /> : <span className="study-empty">no capture</span>}
-            </span>
-            <span className="study-body">
-              <span className="study-title">{item.title}</span>
-              <span className="study-text">{item.text}</span>
-            </span>
-            <span className="study-state">{item.state}</span>
-            <DocRef doc={item.doc} label="Read" />
-          </li>
-        ))}
-      </ol>
-    </section>
+    <figure className="compare">
+      <div className="compare-frame" style={{ aspectRatio: `${b.size[0]} / ${b.size[1]}` }}>
+        <img src={b.src} alt={b.alt} loading="lazy" decoding="async" />
+        <img className="compare-top" src={a.src} alt={a.alt} loading="lazy" decoding="async" style={{ clipPath: `inset(0 ${100 - at}% 0 0)` }} />
+        <span className="compare-rule" style={{ left: `${at}%` }} aria-hidden="true" />
+        <span className="compare-label is-before">{block.labels[0]}</span>
+        <span className="compare-label is-after">{block.labels[1]}</span>
+        <input
+          className="compare-range"
+          type="range"
+          min="0"
+          max="100"
+          value={at}
+          onChange={(event) => setAt(Number(event.target.value))}
+          aria-label={`${block.labels[0]} and ${block.labels[1]}: move to compare`}
+        />
+      </div>
+      <figcaption>
+        <span className="atlas-caption">{block.caption}</span>
+        <span className="atlas-prov">{b.prov}</span>
+        <DocRef doc={b.doc} />
+      </figcaption>
+    </figure>
   )
 }
 
+/** Short texts side by side. */
+function Columns({ block }) {
+  return (
+    <div className="columns">
+      {block.columns.map((c) => (
+        <div key={c.title} className="column">
+          <h3>{c.title}</h3>
+          <p>{c.text}</p>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** One image, given room. */
+function Feature({ block }) {
+  return <Figure id={block.asset} enlarge={block.enlarge} className={`feature${block.wide ? ' is-wide' : ''}`} />
+}
+
+function Threads({ block }) {
+  return (
+    <ol className="threads">
+      {block.items.map((item) => (
+        <li key={item.title} className="thread">
+          <div className="thread-works">
+            <h3>{item.title}</h3>
+            {item.works.map((work) => (
+              <a key={work.title} href={work.href} target="_blank" rel="noreferrer">
+                <cite>{work.title}</cite> <span aria-hidden="true">↗</span>
+                <small>{work.by}</small>
+              </a>
+            ))}
+          </div>
+          {item.video && (
+            <figure>
+              <iframe title={item.credit} loading="lazy" src={item.video} allowFullScreen />
+              <figcaption>{item.credit}</figcaption>
+            </figure>
+          )}
+          {item.plates && (
+            <div className={`thread-plates plates-${item.plates}`}>
+              {item.works.map((work) => (
+                <figure key={work.plate}>
+                  <a href={work.href} target="_blank" rel="noreferrer">
+                    <img src={`/atlas-references/${work.plate}`} alt={work.alt} />
+                  </a>
+                  <figcaption>
+                    {work.by} · <a href={work.href} target="_blank" rel="noreferrer"><cite>{work.title}</cite></a>
+                    <br />{work.source}
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          )}
+          {item.image && (
+            <figure>
+              <img src={item.image} alt={item.alt} />
+              <figcaption>
+                <a href={item.source} target="_blank" rel="noreferrer">{item.credit}</a> ·{' '}
+                {item.terms ? <a href={item.terms} target="_blank" rel="noreferrer">{item.license}</a> : item.license}
+                {' · '}{item.detail ?? 'Resized'}
+              </figcaption>
+            </figure>
+          )}
+          <div className="thread-note">
+            <p>{item.note}</p>
+            {item.supplement && (
+              <a className="atlas-docref" href={item.supplement.href} target="_blank" rel="noreferrer">
+                {item.supplement.label} ↗
+              </a>
+            )}
+            {item.doc && <DocRef doc={item.doc} />}
+          </div>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+/** The research journey as turning points: what changed in the thinking, with its evidence and its studies. */
+function Notes({ block }) {
+  return (
+    <ol className="turns">
+      {block.items.map((item, k) => (
+        <li key={item.title} className={`turn${item.extended ? ' is-extended' : ''}`}>
+          <div className="turn-text">
+            <span className="turn-number">{String(k + 1).padStart(2, '0')}</span>
+            <h3>{item.title}</h3>
+            <p className="turn-studies">
+              Studies
+              {item.docs.map((doc) => (
+                <DocRef key={doc} doc={doc} label={doc.slice(5).toUpperCase()} />
+              ))}
+              {item.extended && <span className="atlas-extended">Extended research</span>}
+            </p>
+            <p>{item.text}</p>
+            <p className="turn-decision">{item.decision}</p>
+          </div>
+          <div className={`turn-images count-${item.assets.length}`}>
+            {item.assets.map((id) => (
+              <Figure key={id} id={id} enlarge />
+            ))}
+          </div>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+/** Labelled images of one kind. */
 function Collection({ block }) {
   return (
-    <section className="block block-collection">
-      <Head title={block.title} />
-      <p className="block-lede">{block.note}</p>
-      <div className="collection">
-        {block.items.map((id) => (
-          <Figure key={id} id={id} />
-        ))}
-      </div>
-    </section>
+    <div className="collection">
+      {block.items.map((id) => (
+        <Figure key={id} id={id} />
+      ))}
+    </div>
   )
 }
 
-function List({ block }) {
+/** Passes that were tried and left, each with what it redirected. */
+function SetAside({ block }) {
   return (
-    <section className="block block-list">
-      <Head title={block.title} />
-      {block.note && <p className="block-lede">{block.note}</p>}
-      <ul className="fine-list">
-        {block.items.map((item) => (
-          <li key={item}>{item}</li>
-        ))}
-      </ul>
-    </section>
-  )
-}
-
-/**
- * External works, two to a row as in a collection: each with what it is,
- * who made it, what was seen in it and what was taken. A work the project
- * keeps no image of says so in place of the image.
- */
-function Precedents({ block }) {
-  return (
-    <section className="block block-precedents">
-      <Head title={block.title} />
-      {block.note && <p className="block-lede">{block.note}</p>}
-      <div className="precedents">
-        {block.items.map((item) => {
-          const asset = item.asset ? ASSETS[item.asset] : null
-          return (
-            <figure key={item.title} className="atlas-figure precedent">
-              {asset ? <Picture asset={asset} ratio={16 / 9} /> : <span className="precedent-empty">Image not reproduced here</span>}
-              <figcaption>
-                <span className="atlas-kind kind-external">{KINDS.external}</span>
-                <span className="precedent-name">
-                  <cite>{item.title}</cite> · {item.by}, {item.year}
-                  {item.where && <span className="precedent-where">, {item.where}</span>}
-                </span>
-                {item.href && (
-                  <a className="atlas-docref" href={item.href} target="_blank" rel="noreferrer">
-                    The work's page
-                  </a>
-                )}
-              </figcaption>
-              <dl className="precedent-notes">
-                <dt>Observed</dt>
-                <dd>{item.saw}</dd>
-                <dt>Translated</dt>
-                <dd>{item.took}</dd>
-              </dl>
-            </figure>
-          )
-        })}
-      </div>
-    </section>
-  )
-}
-
-/** Research studied for its mechanism: what it is, what was borrowed, what was not. */
-function Research({ block }) {
-  return (
-    <section className="block block-research">
-      <Head title={block.title} />
-      {block.note && <p className="block-lede">{block.note}</p>}
-      <div className="research">
-        {block.items.map((item) => (
-          <article key={item.title} className="research-item">
-            <h3>
-              {item.binomial ? <i>{item.title}</i> : item.title}
-              {item.aside && <span className="research-aside"> · {item.aside}</span>}
-            </h3>
-            <p className="research-basis">{item.basis}</p>
-            <dl className="precedent-notes">
-              <dt>Borrowed</dt>
-              <dd>{item.borrowed}</dd>
-              <dt>Not claimed</dt>
-              <dd>{item.limit}</dd>
-            </dl>
-            <DocRef doc={item.doc} />
-          </article>
-        ))}
-      </div>
-      {block.sources && (
-        <p className="research-sources">
-          <span className="research-sources-label">Sources</span>
-          {block.sources.map((s) => (
-            <a key={s.url} className="atlas-docref" href={s.url} target="_blank" rel="noreferrer">
-              {s.label}
-            </a>
-          ))}
-        </p>
-      )}
-    </section>
-  )
-}
-
-/** Reference → observed principle → design translation → how far it has got, one row each. */
-function Translation({ block }) {
-  return (
-    <section className="block block-translation">
-      <Head title={block.title} />
-      {block.note && <p className="block-lede">{block.note}</p>}
-      <ol className="translation">
-        <li className="translation-head" aria-hidden="true">
-          <span>Reference</span>
-          <span>Observed principle</span>
-          <span>Design translation</span>
-          <span>Status</span>
+    <ul className="set-aside">
+      {block.items.map((item) => (
+        <li key={item.asset}>
+          <Picture asset={ASSETS[item.asset]} enlarge />
+          <p>{item.text}</p>
+          <p className="set-aside-source">
+            <span className="atlas-prov">{ASSETS[item.asset].prov}</span>
+            {(item.docs ?? [ASSETS[item.asset].doc]).map((d) => (
+              <DocRef key={d} doc={d} />
+            ))}
+          </p>
         </li>
-        {block.items.map((item) => (
-          <li key={item.reference}>
-            <cite className={`translation-reference${item.plain ? ' is-plain' : ''}`}>{item.reference}</cite>
-            <span className="translation-principle" data-label="Observed">
-              {item.principle}
-            </span>
-            <span className="translation-design" data-label="Became">
-              {item.translation}
-            </span>
-            <span className="translation-status">
-              <span className={`status-state state-${item.state.toLowerCase().replace(/[^a-z]+/g, '-')}`}>{item.state}</span>
-              <span className="status-note">
-                {item.note} · <DocRef doc={item.doc} />
-              </span>
-            </span>
-          </li>
-        ))}
-      </ol>
-    </section>
+      ))}
+    </ul>
   )
 }
 
-const BLOCKS = {
+/** The complete record, elsewhere. */
+function Links({ block }) {
+  return (
+    <ul className="record-links">
+      {block.items.map((d) => (
+        <li key={d}>
+          <DocRef doc={d} />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** Study 43, colony 6. The paths show relationships, not sampled coordinates. */
+function Exchange({ block }) {
+  return (
+    <div className="exchange">
+      <figure className="exchange-drawing">
+        <svg viewBox="0 0 960 365" role="img" aria-label="A donor releases films into the air. They settle to the east and form a newborn. Later the donor sends support through a vein to that same newborn.">
+          <defs>
+            <linearGradient id="fold" x1="0" y1="0" x2="0.8" y2="1">
+              <stop stopColor="#fff" />
+              <stop offset=".48" stopColor="#afa9db" stopOpacity=".48" />
+              <stop offset="1" stopColor="#574c8c" stopOpacity=".12" />
+            </linearGradient>
+            <radialGradient id="deposit">
+              <stop stopColor="#8476b9" stopOpacity=".62" />
+              <stop offset="1" stopColor="#bab1df" stopOpacity="0" />
+            </radialGradient>
+          </defs>
+          <g fill="none" stroke="#a19ac3" strokeWidth=".8">
+            {Array.from({ length: 8 }, (_, i) => (
+              <path key={i} d={`M15 ${226+i*2} Q150 ${209+i*4} 294 ${222+i} T610 ${225+i*3} T945 ${219+i*2}`} opacity={1-i/10} />
+            ))}
+          </g>
+          <ellipse cx="758" cy="225" rx="138" ry="26" fill="url(#deposit)" />
+          <image href={donor} x="85" y="80" width="264" height="147" />
+          <image href={newborn} x="744" y="143" width="149" height="83" />
+          <path d="M309 101 C453 -20 641 63 754 219" fill="none" stroke="#8075b3" strokeDasharray="3 6" strokeWidth="1.5" />
+          <g fill="url(#fold)" stroke="#7566a1" strokeWidth=".9">
+            <path d="M339 69 Q356 80 379 53 L385 65 Q361 82 346 86Z" />
+            <path d="M416 47 C436 57 443 28 463 47 L455 56 C442 40 434 67 414 54Z" />
+            <path d="M502 43 C516 54 528 41 547 60 L543 69 Q519 49 501 58Z" />
+            <path d="M607 84 Q613 105 643 107 L639 122 Q613 111 607 84Z" />
+            <path d="M673 130 Q706 146 694 162 L684 155 Q695 146 673 130Z" />
+            <path d="M717 178 Q739 174 735 202 L724 195 Q732 184 717 178Z" />
+          </g>
+          <path d="M566 61 l14 13 -19 -2" fill="none" stroke="#655892" strokeWidth="2" />
+          <g fill="none" stroke="#9b7643">
+            <path d="M112 221 C261 364 370 261 472 286 S679 325 758 221" strokeWidth="9" opacity=".18" />
+            <path d="M112 221 C261 364 370 261 472 286 S679 325 758 221" strokeWidth="1.5" />
+            <path d="M678 278 l16 -5 -10 14" strokeWidth="2" />
+            <circle cx="472" cy="286" r="7" fill="#f4dfad" />
+          </g>
+          <g textAnchor="middle" fill="currentColor" fontSize="28" fontStyle="italic">
+            <text x="457" y="28">Airborne films</text>
+            <text x="465" y="342">Support through a vein</text>
+            <text x="90" y="279">Donor</text>
+            <text x="824" y="271">Newborn</text>
+          </g>
+        </svg>
+        <figcaption>Conceptual drawing · <DocRef doc="study43" label="Colony 6, Study 43" /> · Forms from{' '}
+          <DocRef doc="study28k" label="Study 28K, G5 seeds 101 and 7" /></figcaption>
+      </figure>
+      <div className="exchange-evidence">
+        <article>
+          <h3>Carried east</h3>
+          <p>{block.air}</p>
+          <Figure id="matter-a-4" enlarge />
+        </article>
+        <article>
+          <h3>Sent in reply</h3>
+          <p>{block.ground}</p>
+          <Figure id="matter-b-gift" enlarge />
+        </article>
+      </div>
+    </div>
+  )
+}
+
+function Lifeline({ block }) {
+  return (
+    <ol className="lifeline">
+      {block.items.map(({ asset, title, text }) => (
+        <li key={asset}>
+          <Picture asset={ASSETS[asset]} ratio={1} />
+          <h3>{title}</h3>
+          <p>{text}</p>
+          <DocRef doc={ASSETS[asset].doc} label={ASSETS[asset].prov} />
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+function Growth() {
+  const asset = ASSETS['life-growth']
+  const stages = ['Foot', 'Bud', 'Cup', 'Opening', 'Arch', 'Tail']
+  return (
+    <figure className="atlas-figure">
+      <div className="growth-frames">
+        {stages.map((alt, i) => (
+          <Picture key={alt} asset={{ ...asset, alt, crop: [(i % 3) * 500, Math.floor(i / 3) * 250, 500, 250] }} />
+        ))}
+      </div>
+      <Caption asset={asset} />
+    </figure>
+  )
+}
+
+/** Still frames from a single viewpoint. Only the recorded moments are selectable. */
+function Moments({ block }) {
+  const [current, setCurrent] = useState(block.initial ?? 0)
+  const asset = ASSETS[block.frames[current]]
+  return (
+    <figure className="moments atlas-figure">
+      <Picture asset={asset} enlarge />
+      <div className="moment-strip" role="group" aria-label={block.label ?? block.prov}>
+        {block.frames.map((id, index) => (
+          <button type="button" key={id} aria-pressed={index === current} onClick={() => setCurrent(index)}>
+            <Picture asset={{ ...ASSETS[id], alt: '' }} />
+            {block.steps[index]}
+          </button>
+        ))}
+      </div>
+      <figcaption aria-live="polite">
+        <span className="atlas-caption">{asset.caption}</span>
+        <span className="atlas-prov">{block.prov}</span>
+        <DocRef doc={block.doc ?? asset.doc} />
+      </figcaption>
+    </figure>
+  )
+}
+
+const PARTS = {
+  exchange: Exchange,
+  lifeline: Lifeline,
+  growth: Growth,
+  moments: Moments,
   chain: Chain,
-  cycle: Cycle,
-  stages: Stages,
-  evidence: Evidence,
-  status: Status,
-  studies: Studies,
+  sequence: Sequence,
+  mosaic: Mosaic,
+  pair: Pair,
+  specimens: Specimens,
+  compare: Compare,
+  columns: Columns,
+  feature: Feature,
+  threads: Threads,
+  notes: Notes,
   collection: Collection,
-  list: List,
-  precedents: Precedents,
-  research: Research,
-  translation: Translation,
+  setAside: SetAside,
+  links: Links,
+}
+
+/** A section: a heading, its lines, and one or more parts, each with an optional label and lines of its own. */
+function Section({ block }) {
+  const parts = block.parts ?? [block]
+  return (
+    <section className={`block block-${block.type ?? 'section'}`}>
+      <Head title={block.title} extended={block.extended} />
+      <Lede text={block.text} />
+      {parts.map((part, k) => {
+        const Part = PARTS[part.type]
+        if (!Part) return null
+        return (
+          <div key={k} className={`part part-${part.type}`}>
+            {part.label && <h3 className="part-label">{part.label}</h3>}
+            {part !== block && <Lede text={part.text} />}
+            <Part block={part} />
+          </div>
+        )
+      })}
+    </section>
+  )
 }
 
 export default function Chapter({ chapter }) {
@@ -380,10 +546,9 @@ export default function Chapter({ chapter }) {
       </section>
 
       <div className="chapter-blocks">
-        {chapter.blocks.map((block) => {
-          const Block = BLOCKS[block.type]
-          return Block ? <Block key={block.title} block={block} /> : null
-        })}
+        {chapter.blocks.map((block) => (
+          <Section key={block.title} block={block} />
+        ))}
       </div>
 
       <section className="chapter-notes">
@@ -424,7 +589,7 @@ export default function Chapter({ chapter }) {
             </summary>
             <div className="archive-grid">
               {chapter.archive.map((id) => (
-                <Figure key={id} id={id} />
+                <Figure key={id} id={id} enlarge />
               ))}
             </div>
           </details>

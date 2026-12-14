@@ -47,11 +47,11 @@ What Residual Ecology publishes, where it comes from, and on what terms.
 |---|---|---|---|---|
 | **Figtree** | The Figtree Project Authors (github.com/erikdkennedy/figtree) | Interface type | SIL Open Font License 1.1 | Loaded, not redistributed (Google Fonts) |
 | **Syne** | The Syne Project Authors (gitlab.com/bonjour-monde/fonderie/syne-typeface) | Display type | SIL Open Font License 1.1 | Loaded, not redistributed (Google Fonts) |
-| **Cormorant Garamond** | The Cormorant Project Authors (github.com/CatharsisFonts/Cormorant); designed by Christian Thalmann | The Atlas's serif | SIL Open Font License 1.1 | Loaded, not redistributed (Google Fonts, when the Atlas opens) |
+| **Cormorant Garamond** | [Christian Thalmann](https://github.com/google/fonts/blob/main/ofl/cormorantgaramond/METADATA.pb) · [Copyright 2015 The Cormorant Project Authors](https://github.com/google/fonts/blob/main/ofl/cormorantgaramond/OFL.txt) | The Atlas's serif | SIL Open Font License 1.1 | Loaded, not redistributed (Google Fonts, when the Atlas opens) |
 | **Atlas portal illustrations** (5) | AI-generated; the originals' content credentials (C2PA) record OpenAI and ChatGPT. How they were made is not otherwise recorded | The Atlas portal | The generating service's terms | Published, AI-generated. Shown without a provenance line on the page, by design; disclosed here and in the README |
-| **AI-generated concept and design studies** (11) | See §6 | The Atlas | The generating service's terms | Published, AI-generated; labelled "AI-generated concept study" or "AI-generated design study" on the page |
-| **External references** (5 works) | See §5 | The Atlas, Fragments chapter | No permission to redistribute recorded | Cited by link: each work's own page, no image |
-| **Captures and figures** (21) | The project | The Atlas | — | Published, own work |
+| **AI-generated concept and design studies** (11 submission originals plus 3 Phase II studies) | See §6 | The Atlas | The generating service's terms | Published, AI-generated; labelled "AI-generated concept study" or "AI-generated design study" on the page |
+| **External references** | See §5 and §6 | Fragments | Terms recorded per source | Seven artwork images pending publication review, scientific plates, official players and links |
+| **Captures and figures** | The project | The Atlas | — | Published, own work |
 | **Third-party notices** | Generated from the production build | [`/third-party-notices.txt`](https://residual-ecology.web.app/third-party-notices.txt) | — | Published |
 
 The morphology study pages also name Cormorant Garamond; it is loaded only when the Atlas opens.
@@ -88,8 +88,7 @@ production build bundles, each with its licence text, and the site serves it at 
 
 ## 5. External references
 
-Others' work, studied for one quality each and translated rather than copied. Neither the repository nor the Atlas
-reproduces their images; each is credited with a link.
+Others' work, studied for one quality each and translated rather than copied. The December 8 submission links to these works. The Fragments release candidate below includes seven excerpts.
 
 | Work | Creator | Link | Used for |
 |---|---|---|---|
@@ -104,10 +103,10 @@ reproduces their images; each is credited with a link.
 | *Navedenga* (1998) | Ernesto Neto | [Tanya Bonakdar Gallery](https://www.tanyabonakdargallery.com/exhibitions/27-ernesto-neto-navedenga-and-the-ovaloids-tanya-bonakdar-gallery-new-york/) | Membrane tension (Study 28G) |
 | *Continuous Form within a Form* | Ruth Asawa | [ruthasawa.com](https://ruthasawa.com/art/sculpture/) | Interior and exterior space (Study 28G) |
 | *Aguahoja* | Neri Oxman | [oxman.com](https://www.oxman.com/projects/aguahoja) | One continuous material (tendril and sheath; B03) |
-| Mycelium and *Physarum* | Research articles; a Wikimedia Commons photograph (Tim Tim, CC BY-SA 4.0) | In the reference library and Study 10 | Mechanisms of redistribution (studies 10, 47, 102) |
+| Mycelium and *Physarum* | Research articles; a Wikimedia Commons illustration (Tim Tim, CC BY-SA 4.0) | In the reference library and Study 10 | Mechanisms of redistribution (studies 10, 47, 102) |
 
 **Earlier copies in the public history.** The repository published images of the works above until 8 December 2026,
-and three images of unrecorded source until 2 December. They are no longer in the repository or the site, but older
+and three images of unrecorded source until 2 December. The December 8 cleanup removed them from that release, but older
 commits still contain them; removing them would mean rewriting the public history, which has not been done.
 
 ## 6. AI-generated images
@@ -126,6 +125,34 @@ credentials record; no exclusive rights are claimed.
 | **Collective-morphogenesis pack** (5 diagrams) | None found | `docs/references/collective-morphogenesis/` | Process diagrams | Published; maker not recorded |
 | **Atmosphere references** (`emergence_ref1`, `quiet_ref1`) | Emergence: Google SynthID; Quiet: OpenAI, ChatGPT | Local only | Atmospheric colour (Study 107D) | Private |
 | **Palette reference** (`dust_ref1`) | Google SynthID | Local only | Palette (Study 91) | Private |
+
+### Atlas revision · 14 December 2026 · local review
+
+**Imagined worlds.** AI-generated atmosphere studies, separate from simulation evidence. Source names and tools follow the December 4 Phase II handoff, `visual/02_concept_exploration/`. No private reference boards included. Both Gemini WebPs are unchanged. The ChatGPT PNG was converted to WebP at native dimensions in `react-app/src/atlas/plates/`.
+
+- `world-channel.webp` · Gemini · `Gemini_image(20261204-045532).webp`
+- `world-basin.webp` · Gemini · The Silent Basin · `Gemini_image(20261204-045631).webp`
+- `world-dusk.webp` · ChatGPT · `ChatGPT_dusk_over_the_translucent_alien_colony.png`
+
+**Reference plates.** The December 8 inventory below describes the submission. The Atlas uses these separately sourced files in `react-app/public/atlas-references/`, with linked credits in Fragments.
+
+- [Turritopsis dohrnii](https://commons.wikimedia.org/wiki/File:Turritopsisdohrnii.jpeg) · Dr. Karen J. Osborn, Smithsonian Open Access · [CC0](https://creativecommons.org/publicdomain/zero/1.0/). `dohrnii.jpg` is a 2040 × 1360 detail from the original photograph.
+- [Matsumoto et al., 2019, figure 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC6893190/) · Turritopsis life cycle · PMC JPEG unchanged · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- See [Atlas image credits](../atlas-content.md#fragments-review--14-december-2026) for the other three licensed or public-domain plates and the official players.
+
+### Fragments artwork images · release candidate
+
+One reading-size image per work accompanies commentary on its influence. No open licence or express permission for redistribution was found for these seven files. Credits identify sources, without granting rights. The original reference packs stay private. Before publishing the page or repository, decide whether these specific excerpts are justified for criticism and study in the intended context or obtain permission. Under [US fair-use guidance](https://www.copyright.gov/fair-use/), educational purpose and limited size matter alongside the creative nature of the works, extent taken (including complete photographs) and market effect.
+
+| Work and direct source | Image held in the project | Status and scope |
+|---|---|---|
+| Sabrina Ratté · [Plane of Incidence](https://sabrinaratte.com/PLANE-OF-INCIDENCE-2024) | `incidence.jpg` · October Atlas `ratte1`, `Plane of Incidence1.jpg` at 3ef8c41 | One 600 px still. Original acquisition page unrecorded. |
+| Jakob Kudsk Steensen · [The Ephemeral Lake](https://www.jakobsteensen.com/theephemerallake) | `ephemeral.webp` · October Atlas `The Ephemeral Lake.webp` at 3ef8c41 | One 800 px still. No press reuse grant established. |
+| Karin Mørch · [Big Amorphous Peridot](https://www.vesselgallery.com/object-details/888402/18958/karin-m%C3%B8rch-big-amorphous-peridot) | `peridot.jpg` · Core Reference Pack KM01 · Vessel Gallery | Existing 377 px screenshot crop. Gallery label verified, photographer unrecorded. |
+| Michael Behrens · [Seaforms](https://www.michael-behrens.com/en/seaforms/) | `seaforms.jpg` · Core Reference Pack MB01 | Existing 449 px gallery screenshot crop. Series level attribution only. Exact catalogue number, gallery page and photographer unconfirmed. |
+| Nervous System · [Floraform](https://n-e-r-v-o-u-s.com/projects/floraform/) | `floraform.webp` · Visual Research Archive v1 U04 | 640 px growth sequence. Project site carries Nervous System copyright. |
+| Alisa Andrasek / Wonderlab · [XenoCells](https://www.alisaandrasek.com/projects/xenocells) | `xenocells.webp` · Visual Research Archive v1 U01 | 520 px photograph. Project attribution confirmed, photographer unrecorded. |
+| Neri Oxman and The Mediated Matter Group · [Aguahoja](https://www.oxman.com/projects/aguahoja) | `aguahoja.webp` · Visual Research Archive v1 U05 | 720 px mapping plate matched to the OXMAN project page. Images courtesy of Neri Oxman and The Mediated Matter Group. |
 
 ## 7. Material kept private
 
