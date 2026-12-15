@@ -268,7 +268,7 @@ research runs are described in [research/README.md](research/README.md).
   textures or sounds. The Atlas also shows:
   - captures of the app;
   - AI-generated concept studies and design boards, labelled as such;
-  - credited reference images, official embeds and links (see the [asset register](docs/guide/asset-and-reference-register.md) for terms and pending publication decisions);
+  - credited reference images, official embeds and links (see the [asset register](docs/guide/asset-and-reference-register.md) for terms and unresolved rights questions);
   - five chapter illustrations on its portal: AI-generated conceptual illustrations, not screenshots, simulation
     evidence or procedural output ([atlas-content](docs/atlas-content.md#portal-illustrations-22-october-2026)).
 - **Soundtrack (final video only):** 'Meanwhile' by Scott Buckley – released under CC-BY 4.0.

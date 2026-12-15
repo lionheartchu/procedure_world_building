@@ -8,6 +8,8 @@ Check the affected route and interactions at desktop and narrow widths for visua
 
 Preserve ahab9 (course final), ahab12 (extended research), FREEZE-A/B, 107J (107K/L are explorations), the published PDF and production. Follow the December direction in docs/atlas-content.md.
 
-## Current handoff · 2026-12-14
+## Current handoff · 2026-12-15
 
-Use /Users/lionheart/Desktop/my-world/pwb_hw0-atlas on atlas/consolidation. All five chapters are approved, including The Silent Basin. C09 run archiving remains open. Verify the Firebase preview before production. Review the seven third-party images in docs/guide/asset-and-reference-register.md before publication. No production release or push without explicit instruction. Keep Study 84’s visual clock distinct from 85’s live endings, the 40:30 layers distinct from elapsed time, and 104’s store separate from 106’s recovery run.
+The five-chapter Atlas was published on GitHub main and Firebase Hosting at eb7fed0. Preserve this release, including The Silent Basin. Confirm branch and worktree status before new work. C09 run archiving remains open. Publication approval does not establish redistribution permission for the seven artwork images. Preserve their credits and uncertainties in docs/guide/asset-and-reference-register.md.
+
+Keep Study 84’s visual clock distinct from 85’s live endings, the 40:30 layers distinct from elapsed time, and 104’s store separate from 106’s recovery run.

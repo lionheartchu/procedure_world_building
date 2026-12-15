@@ -312,3 +312,9 @@ Experiments not adopted stay documented and switchable, inert by default.
 107L sought (pearlescent atmospheric refraction, diluted ink, a very faint aurora) is not reachable through the current
 wisp system, which is a faint medium of fine strands in a pale world. It would need its own medium, designed as one,
 separate from the wisps. It is recorded here, not begun.
+
+## 15 December 2026 · Atlas publication
+
+The [Atlas](https://residual-ecology.web.app/atlas) editorial consolidation is complete on main and Firebase Hosting (eb7fed0). World, Life Cycles, Matter Exchange, Field Notes and Fragments present the course final and subsequent research together with their evidence distinguished. The [asset register](docs/guide/asset-and-reference-register.md) retains image credits and outstanding rights questions.
+
+This release leaves ahab9, ahab12, the 107J visual freeze and the submitted booklet intact. The curated chapters do not capture an individual run. That part of C09 and the research questions about longer histories and visitor perception remain open.

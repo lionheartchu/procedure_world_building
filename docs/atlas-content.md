@@ -2,7 +2,7 @@
 
 ## Fragments review · 14 December 2026
 
-All five chapters are visually and editorially approved, including The Silent Basin (Gemini). Lead Fragments with external works and research, then distinguish project proposals and AI concept studies. Use official players for DRIFT and ABZÛ, with independent source links. Seven artwork images are included for critical review with public release pending. Consult the [register](guide/asset-and-reference-register.md#fragments-artwork-images--local-review-only) before publication. Keep the unsourced files removed by ba9df5a out of the site. The submission register describes the earlier release.
+All five chapters were published on 15 December 2026 at eb7fed0, including The Silent Basin (Gemini). Lead Fragments with external works and research, then distinguish project proposals and AI concept studies. Use official players for DRIFT and ABZÛ, with independent source links. Seven artwork images are included for critical commentary. Consult the [register](guide/asset-and-reference-register.md#fragments-artwork-images) for unresolved rights questions. Keep the unsourced files removed by ba9df5a out of the site. The submission register describes the earlier release.
 
 The three plates below in `react-app/public/atlas-references/` are resized only. Keep the linked credits beside each image in the chapter.
 

@@ -1,6 +1,8 @@
 # Residual Ecology — Working Checklist
 
-## Current status (8 December 2026)
+## Current status (15 December 2026)
+
+- **Atlas published.** [Five approved chapters](https://residual-ecology.web.app/atlas) on GitHub main and Firebase Hosting at `eb7fed0`. The publication decision leaves the [recorded artwork rights uncertainties](guide/asset-and-reference-register.md) open.
 
 - **Published.** `main` and the [live site](https://residual-ecology.web.app) carry the Final Review release and the
   research that followed. The [course booklet](booklet/layout/residual-ecology-booklet.pdf) is final, dated 8 December
@@ -2001,6 +2003,7 @@ Performance, reproducibility and simulation integrity are considered throughout.
 - [ ] **C09 — Atlas & world archive.** The world's history kept and presented: the Atlas, and a record a run leaves
   behind.
   - [x] 2026-12-14 · Five Atlas chapters approved, including the final Gemini selection in Fragments. Run archiving remains open. Preview verification and rights review are separate from production approval.
+  - [x] 2026-12-15 · Editorial consolidation published at eb7fed0. C09 remains open only for the record left by a run.
 
 ## Cross-cutting art direction
 

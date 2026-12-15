@@ -50,7 +50,7 @@ What Residual Ecology publishes, where it comes from, and on what terms.
 | **Cormorant Garamond** | [Christian Thalmann](https://github.com/google/fonts/blob/main/ofl/cormorantgaramond/METADATA.pb) · [Copyright 2015 The Cormorant Project Authors](https://github.com/google/fonts/blob/main/ofl/cormorantgaramond/OFL.txt) | The Atlas's serif | SIL Open Font License 1.1 | Loaded, not redistributed (Google Fonts, when the Atlas opens) |
 | **Atlas portal illustrations** (5) | AI-generated; the originals' content credentials (C2PA) record OpenAI and ChatGPT. How they were made is not otherwise recorded | The Atlas portal | The generating service's terms | Published, AI-generated. Shown without a provenance line on the page, by design; disclosed here and in the README |
 | **AI-generated concept and design studies** (11 submission originals plus 3 Phase II studies) | See §6 | The Atlas | The generating service's terms | Published, AI-generated; labelled "AI-generated concept study" or "AI-generated design study" on the page |
-| **External references** | See §5 and §6 | Fragments | Terms recorded per source | Seven artwork images pending publication review, scientific plates, official players and links |
+| **External references** | See §5 and §6 | Fragments | Terms recorded per source | Seven artwork images published with rights questions recorded below, scientific plates, official players and links |
 | **Captures and figures** | The project | The Atlas | — | Published, own work |
 | **Third-party notices** | Generated from the production build | [`/third-party-notices.txt`](https://residual-ecology.web.app/third-party-notices.txt) | — | Published |
 
@@ -88,7 +88,7 @@ production build bundles, each with its licence text, and the site serves it at 
 
 ## 5. External references
 
-Others' work, studied for one quality each and translated rather than copied. The December 8 submission links to these works. The Fragments release candidate below includes seven excerpts.
+Others' work, studied for one quality each and translated rather than copied. The December 8 submission links to these works. The published Atlas below includes seven excerpts.
 
 | Work | Creator | Link | Used for |
 |---|---|---|---|
@@ -126,7 +126,7 @@ credentials record; no exclusive rights are claimed.
 | **Atmosphere references** (`emergence_ref1`, `quiet_ref1`) | Emergence: Google SynthID; Quiet: OpenAI, ChatGPT | Local only | Atmospheric colour (Study 107D) | Private |
 | **Palette reference** (`dust_ref1`) | Google SynthID | Local only | Palette (Study 91) | Private |
 
-### Atlas revision · 14 December 2026 · local review
+### Atlas revision · 15 December 2026 · published
 
 **Imagined worlds.** AI-generated atmosphere studies, separate from simulation evidence. Source names and tools follow the December 4 Phase II handoff, `visual/02_concept_exploration/`. No private reference boards included. Both Gemini WebPs are unchanged. The ChatGPT PNG was converted to WebP at native dimensions in `react-app/src/atlas/plates/`.
 
@@ -140,9 +140,9 @@ credentials record; no exclusive rights are claimed.
 - [Matsumoto et al., 2019, figure 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC6893190/) · Turritopsis life cycle · PMC JPEG unchanged · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - See [Atlas image credits](../atlas-content.md#fragments-review--14-december-2026) for the other three licensed or public-domain plates and the official players.
 
-### Fragments artwork images · release candidate
+### Fragments artwork images
 
-One reading-size image per work accompanies commentary on its influence. No open licence or express permission for redistribution was found for these seven files. Credits identify sources, without granting rights. The original reference packs stay private. Before publishing the page or repository, decide whether these specific excerpts are justified for criticism and study in the intended context or obtain permission. Under [US fair-use guidance](https://www.copyright.gov/fair-use/), educational purpose and limited size matter alongside the creative nature of the works, extent taken (including complete photographs) and market effect.
+One reading-size image per work accompanies commentary on its influence. No open licence or express permission for redistribution was found for these seven files. Credits identify sources, without granting rights. The original reference packs stay private. The project author approved publication on 15 December 2026 for critical commentary. This does not resolve permission or establish a legal determination of fair use. Under [US fair-use guidance](https://www.copyright.gov/fair-use/), educational purpose and limited size matter alongside the creative nature of the works, extent taken (including complete photographs) and market effect.
 
 | Work and direct source | Image held in the project | Status and scope |
 |---|---|---|
